@@ -4,13 +4,17 @@
  */
 import { buildReservoirCurves, EacCurve } from "@koyna/hydrology";
 import eacCsv from "../../../data/reference/koyna_eac.csv";
+import curveCsv from "../../../data/reference/koyna_reservoir_curve.csv";
 import { createApp } from "./app.js";
 
 interface Env {
   CORS_ORIGIN?: string;
 }
 
-const curves = buildReservoirCurves(EacCurve.fromCsv(eacCsv, "Koyna EAC"));
+const curves = buildReservoirCurves(
+  EacCurve.fromCsv(eacCsv, "Koyna EAC"),
+  EacCurve.fromCsv(curveCsv, "Koyna reservoir curve (mass-consistent)"),
+);
 let app: ReturnType<typeof createApp> | undefined;
 
 export default {

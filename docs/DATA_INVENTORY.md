@@ -8,7 +8,7 @@ Transcribed from the planning sheet (page 1). Status: ⬜ not started · 🟨 in
 | 2 | DEM (SRTM 30 m) | GEE `USGS/SRTMGL1_003` | COG, 256×256 tiles | ⬜ | DSM: includes canopy |
 | 3 | DTM (FABDEM 30 m) | FABDEM (forest & buildings removed) | COG, 256×256 tiles | ⬜ | Preferred for hydrology |
 | 4 | LULC | Bhuvan LULC 50k / ESA WorldCover (GEE) | COG, 256×256 tiles | ⬜ | Used for Curve Number |
-| 5 | Salient features of dam | Dam authority / WRD sheet | Excel → JSON/GeoJSON | ⬜ | FRL, MDDL, capacity, spillway |
+| 5 | Salient features of dam | Thatte; CWC; WRD | `data/reference/koyna_salient_features.json` | ✅ | Received 2026-11-22; validates EAC capacity = live storage |
 | 6 | Dam drawings | Project drawings | DXF → GeoJSON | ⬜ | Convert with GDAL/ezdxf |
 | 7 | Dam catchment digitisation | Delineation from FABDEM | GeoJSON | ⬜ | Compare with official area |
 | 8 | Village boundaries | datameet (`datameet.org`) | GeoJSON (from SHP) | ⬜ | Clip to catchment |
@@ -19,6 +19,8 @@ Transcribed from the planning sheet (page 1). Status: ⬜ not started · 🟨 in
 | 13 | Reservoir level, storage, inflow, outflow, rain (daily) | CWC FFS `032-UKDPUNE` — see SOURCE_CWC_FFS.md | Time series | 🟨 | Found 2026-11-22; daily since 2017; ingestion not built yet |
 | 14 | Pan evaporation | IMD / dam observatory | Time series | ⬜ | Evaporation loss term |
 | 15 | Related projects | Literature | Docs | ⬜ | Koyna HEP stages I–IV, Western diversion |
+| 16 | Curve Number (CN) grid | Project engineer | Raster | 🟨 | Offered 2026-11-22; for GR4J parameter regionalisation |
+| 17 | Mass-consistent reservoir curve | Derived (scripts/build_reservoir_curve.py) | `data/reference/koyna_reservoir_curve.csv` | ✅ | A = dV/dh, 579.1–664.45 m |
 
 ## Open questions for the product engineer
 1. **RTDAS access:** do we get an API or feed, or periodic Excel exports? How many stations, and which are inside or outside the catchment?

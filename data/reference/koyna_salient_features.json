@@ -1,0 +1,79 @@
+{
+  "_source": "Provided by project engineer 2026-11-22. References: C.D. Thatte, Impacts of Koyna Dam; CWC technical reports; WRD & ESDD Maharashtra; IMD Mausam. Storage–elevation data: WRD Pune flood control website.",
+  "dam": {
+    "name": "Koyna Dam",
+    "reservoir": "Shivsagar",
+    "location": "Koynanagar, Tal. Patan, Dist. Satara, Maharashtra",
+    "purpose": ["hydroelectric", "irrigation"],
+    "type": "concrete gravity (rubble concrete)",
+    "latitude_range": "17°25'–17°30' N",
+    "longitude_range": "73°38'–73°45' E",
+    "length_m": 807.72,
+    "top_width_m": [10.70, 14.80],
+    "max_height_above_riverbed_m": 85.35,
+    "max_height_above_foundation_m": 103.02
+  },
+  "catchment_area_km2": 891.78,
+  "storage": {
+    "gross_mcm": 2797.4,
+    "gross_tmc": 98.78,
+    "live_mcm": 2652.4,
+    "live_tmc": 93.6,
+    "dead_mcm": 145.0,
+    "dead_tmc": 5.12,
+    "spillway_crest_to_gate_top_mcm": 725,
+    "water_spread_at_frl_km2": 115.35
+  },
+  "levels_m": {
+    "frl_design": 657.90,
+    "frl_design_ft": 2158.5,
+    "frl_cwc_ffs_operational": 659.43,
+    "mwl": 661.337,
+    "mwl_ft": 2170,
+    "mddl": 609.6,
+    "mddl_ft": 2000,
+    "top_of_bund": 664.484,
+    "top_of_bund_ft": 2180,
+    "spillway_crest": 650.3,
+    "spillway_crest_ft": 2133.5,
+    "lowest_riverbed": 579.1,
+    "lowest_riverbed_ft": 1990,
+    "deepest_foundation": 561.73,
+    "deepest_foundation_ft": 1842.94
+  },
+  "design_inflow_cumecs": 13500,
+  "spillway": {
+    "type": "ogee",
+    "gates": 6,
+    "gate_type": "Tainter (radial), with flaps",
+    "gate_width_m": 12.50,
+    "gate_height_m": 9.00,
+    "design_discharge_cumecs": 5500,
+    "design_head_m": 11.037,
+    "approach_depth_m": 7.6,
+    "approach_loss_m": 0.15,
+    "discharge_coefficient": 0.7,
+    "apron_elevation_m": 561.44,
+    "apron_length_m": 30
+  },
+  "outlet_conduit": {
+    "_note": "listed as 'powerhouse inlet' (dam-foot / river outlet conduit)",
+    "inlet_elevation_m": 600.9,
+    "outlet_elevation_m": 595.9,
+    "diameter_m": 7.6,
+    "length_m": 97.66,
+    "manning_n": 0.014
+  },
+  "intake": "double lake tapping; 2 intake tunnels + intake structure (western diversion to Koyna HEP)",
+  "manning_n_by_lulc": {
+    "_reference": "Brunner (2016), HEC-RAS Hydraulic Reference Manual",
+    "1_permanent_water": [0.020, 0.050],
+    "2_tree_cover": [0.10, 0.20],
+    "3_shrubland": [0.05, 0.10],
+    "4_grassland": [0.03, 0.05],
+    "5_cropland": [0.03, 0.05],
+    "6_urban": [0.15, 0.30],
+    "7_bare_sparse": [0.02, 0.04],
+    "8_herbaceous_wetland": [0.08, 0.15]
+  }
+}

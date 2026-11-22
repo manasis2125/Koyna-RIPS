@@ -12,10 +12,14 @@ import { dailyFromCsv } from "@koyna/sources";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const eacPath = process.env.EAC_CSV_PATH || path.join(repoRoot, "data/reference/koyna_eac.csv");
+const curvePath = path.join(repoRoot, "data/reference/koyna_reservoir_curve.csv");
 
 const rawRows = dailyFromCsv(readFileSync(path.join(repoRoot, "data/ffs/koyna_daily.csv"), "utf8"));
-const curves = buildReservoirCurves(EacCurve.fromCsv(readFileSync(eacPath, "utf8"), "Koyna EAC"));
-const { rows, issues } = qcDaily(rawRows, curves.official);
+const curves = buildReservoirCurves(
+  EacCurve.fromCsv(readFileSync(eacPath, "utf8"), "Koyna EAC"),
+  EacCurve.fromCsv(readFileSync(curvePath, "utf8"), "Koyna reservoir curve (mass-consistent)"),
+);
+const { rows, issues } = qcDaily(rawRows, curves.consistent);
 const tally: Record<string, number> = {};
 for (const i of issues) tally[i.reason] = (tally[i.reason] ?? 0) + 1;
 console.log("QC removed:", JSON.stringify(tally));
