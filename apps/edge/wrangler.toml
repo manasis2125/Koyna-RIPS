@@ -1,0 +1,12 @@
+name = "koyna-rifs-edge"
+main = "src/index.ts"
+compatibility_date = "2026-09-01"
+
+[vars]
+CORS_ORIGIN = "http://localhost:3000"
+
+# The EAC table is bundled into the Worker as text.
+[[rules]]
+type = "Text"
+globs = ["**/*.csv"]
+fallthrough = true

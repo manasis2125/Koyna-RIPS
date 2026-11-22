@@ -1,0 +1,12 @@
+{
+  "name": "@koyna/scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ingest:ffs": "tsx ingest-ffs.ts",
+    "validate:backcalc": "tsx validate-backcalc.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": { "@koyna/hydrology": "*", "@koyna/sources": "*" }
+}

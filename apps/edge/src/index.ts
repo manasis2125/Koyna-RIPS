@@ -1,0 +1,21 @@
+/**
+ * Cloudflare Worker entry — Koyna RIFS backend.
+ * Today: REST API. Next: scheduled ingestion (cron), inbound webhooks, GitHub workflow triggers.
+ */
+import { buildReservoirCurves, EacCurve } from "@koyna/hydrology";
+import eacCsv from "../../../data/reference/koyna_eac.csv";
+import { createApp } from "./app.js";
+
+interface Env {
+  CORS_ORIGIN?: string;
+}
+
+const curves = buildReservoirCurves(EacCurve.fromCsv(eacCsv, "Koyna EAC"));
+let app: ReturnType<typeof createApp> | undefined;
+
+export default {
+  fetch(request: Request, env: Env, ctx: unknown) {
+    app ??= createApp(curves, env.CORS_ORIGIN ?? "http://localhost:3000");
+    return app.fetch(request, env, ctx as never);
+  },
+};

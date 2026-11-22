@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+data/*
+!data/.gitkeep
+!data/reference/
+*.tif
+*.log
+.DS_Store
+.wrangler/
+.dev.vars

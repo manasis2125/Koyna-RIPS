@@ -1,0 +1,29 @@
+# Koyna RIFS — Reservoir Inflow Forecasting System
+
+72-hour inflow forecast, forecast reservoir level and 3D terrain view for Koyna Dam (Krishna basin, Maharashtra).
+
+- Structure and hosting: [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md)
+- Hydrology design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Data: [docs/DATA_INVENTORY.md](docs/DATA_INVENTORY.md), [docs/SOURCE_CWC_FFS.md](docs/SOURCE_CWC_FFS.md)
+
+## Quick start
+Requires Node 22+.
+
+```bash
+npm install
+npm test                 # all workspaces
+npm run typecheck
+npm run dev:edge         # API on http://localhost:8787 (Cloudflare Worker, local)
+npm run ingest:ffs       # pull CWC FFS daily data → data/ffs/ (git-ignored)
+npm run validate:backcalc
+```
+
+## Layout
+| Path | What |
+|---|---|
+| `apps/edge` | Cloudflare Worker backend (Hono): API; cron + webhooks next |
+| `apps/web` | Next.js frontend (planned) |
+| `packages/hydrology` | EAC, water balance, QC, metrics |
+| `packages/sources` | CWC FFS client + daily table |
+| `models/`, `gis/`, `hecras/`, `supabase/` | planned (see their READMEs) |
+| `scripts/` | local tools: ingest, validation, EAC QC |
