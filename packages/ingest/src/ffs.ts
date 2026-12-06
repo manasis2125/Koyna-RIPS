@@ -77,7 +77,7 @@ export function safeMessage(e: unknown): string {
  */
 export async function ingestFfs(
   db: Db,
-  opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number; curves?: ReservoirCurves } = {},
+  opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number; curves?: ReservoirCurves; now?: Date } = {},
 ): Promise<IngestResult> {
   const codes = opts.codes ?? FFS_CODES;
   const fetcher: Fetcher = opts.fetcher ?? ((code, o) => fetchSeries(code, o));
@@ -123,9 +123,12 @@ export async function ingestFfs(
   }
 
   counts.days = [...days].sort();
-  if (opts.curves && counts.days.length > 0) {
+  // Recompute a range every run (even with nothing new) so a failed recompute is retried and a revised level refreshes the next day.
+  const from = opts.since ? opts.since.slice(0, 10) : counts.days[0];
+  if (opts.curves && from) {
+    const to = new Date((opts.now ?? new Date()).getTime() + IST_MS).toISOString().slice(0, 10);
     try {
-      counts.derived = await recomputeInflow(db, counts.days, opts.curves);
+      if (from <= to) counts.derived = await recomputeInflow(db, from, to, opts.curves);
     } catch (e) {
       errors.push(`inflow: ${safeMessage(e)}`);
     }

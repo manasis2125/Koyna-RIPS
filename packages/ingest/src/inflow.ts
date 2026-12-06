@@ -33,7 +33,10 @@ export function computeInflow(rows: DailyRow[], curves: ReservoirCurves): Derive
     if (r.outflowCumecs === null) flags.push("outflow_missing");
     if (flags.length > 0) return { day: r.date, inflowCumecs: null, flags, inputs };
     const res = results.get(r.date)!;
-    return { day: r.date, inflowCumecs: res.inflowCumecs, flags: [...res.flags], inputs };
+    const f: string[] = [...res.flags];
+    // Every null carries a reason: a complete day with no earlier complete day in the input has no ΔS.
+    if (res.inflowCumecs === null && f.length === 0) f.push("no_prior_day");
+    return { day: r.date, inflowCumecs: res.inflowCumecs, flags: f, inputs };
   });
 }
 
@@ -60,16 +63,15 @@ select t.day, $2::text, t.inflow,
 on conflict (day, method_version) do update
    set inflow_cumecs = excluded.inflow_cumecs, flags = excluded.flags, inputs = excluded.inputs, computed_at = now()`;
 
+/** Days of context read before `from`, so the spike check and ΔS work at the window edge. */
+export const CONTEXT_DAYS = 3;
+
 /**
- * Recompute and upsert the derived inflow for `days`. Reads one extra prior day (only to give the first day its ΔS);
- * results are written only for the requested days. Returns rows written.
+ * Recompute the derived inflow over [from, to] (YYYY-MM-DD) and upsert it. Reads CONTEXT_DAYS extra days before
+ * `from` and one after `to` (the spike check needs both neighbours) for context only; results are written only for days inside [from, to]. Returns rows written.
  */
-export async function recomputeInflow(db: Db, days: string[], curves: ReservoirCurves): Promise<number> {
-  if (days.length === 0) return 0;
-  const sorted = [...days].sort();
-  const from = shiftDay(sorted[0]!, -1);
-  const to = sorted[sorted.length - 1]!;
-  const res = await db.query<ViewRow>(SELECT_DAILY_SQL, [from, to]);
+export async function recomputeInflow(db: Db, from: string, to: string, curves: ReservoirCurves): Promise<number> {
+  const res = await db.query<ViewRow>(SELECT_DAILY_SQL, [shiftDay(from, -CONTEXT_DAYS), shiftDay(to, 1)]);
   const rows: DailyRow[] = res.rows.map((r) => ({
     date: String(r.day).slice(0, 10),
     levelM: r.level_m === null ? null : Number(r.level_m),
@@ -78,8 +80,7 @@ export async function recomputeInflow(db: Db, days: string[], curves: ReservoirC
     outflowCumecs: r.outflow_cumecs === null ? null : Number(r.outflow_cumecs),
     rainMm: null,
   }));
-  const wanted = new Set(days);
-  const out = computeInflow(rows, curves).filter((d) => wanted.has(d.day));
+  const out = computeInflow(rows, curves).filter((d) => d.day >= from && d.day <= to);
   if (out.length === 0) return 0;
   await db.query(UPSERT_INFLOW_SQL, [
     out.map((d) => d.day),
