@@ -13,7 +13,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    sqlfile.run("0003_api_views.sql", "4e77c1a7a4887e7996ebdab77d798c5d948820cf4b442c2f22c1e504740be02e")
+    sqlfile.run("0003_api_views.sql", "b46497f704a90891818408f93f972f67d1e70c441388063408888522f38a2d44")
 
 
 def downgrade() -> None:

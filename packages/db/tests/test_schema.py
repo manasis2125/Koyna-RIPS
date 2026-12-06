@@ -99,7 +99,9 @@ def _reading(conn, code, ts, value, ingested_at, qc="raw"):
     )
 
 
-T0 = "2026-07-01 02:30:00+00"  # 08:00 IST on 2026-07-01
+# Test days sit in 1960 (IST is +05:30 then) so they never collide with real data on the branch.
+DAY = "1960-01-01"
+T0 = "1960-01-01 02:30:00+00"  # 08:00 IST on DAY
 
 
 def test_upgrade_applies_cleanly_and_rerun_is_noop():
@@ -120,62 +122,76 @@ def test_rifs_api_reads_views_not_base_tables():
 
 def test_rifs_ingest_is_append_only():
     with _tx() as conn:
-        _reading(conn, "HHS", T0, 650.0, "2026-07-01 10:00+00")
+        _reading(conn, "HHS", T0, 650.0, "1960-01-02 10:00+00")
         conn.execute("insert into ops.audit (actor, action) values ('t', 'x')")
         conn.execute("set local role rifs_ingest")
         _expect(conn, "update obs.reading set value = 1", "42501")
         _expect(conn, "delete from ops.audit", "42501")
-        _reading(conn, "HHS", T0, 650.1, "2026-07-01 11:00+00")
+        _reading(conn, "HHS", T0, 650.1, "1960-01-02 11:00+00")
 
 
 def test_null_value_shows_null_not_zero():
     with _tx() as conn:
-        _reading(conn, "HHS", T0, None, "2026-07-01 10:00+00")
-        row = conn.execute("select level_m from api.reservoir_daily where day = '2026-07-01'").fetchone()
+        _reading(conn, "HHS", T0, None, "1960-01-02 10:00+00")
+        row = conn.execute("select level_m from api.reservoir_daily where day = '1960-01-01'").fetchone()
         assert row is not None and row[0] is None
 
 
 def test_latest_ingest_wins_and_history_kept():
     with _tx() as conn:
-        _reading(conn, "HHS", T0, 650.0, "2026-07-01 10:00+00")
-        _reading(conn, "HHS", T0, 650.2, "2026-07-01 11:00+00")
-        assert conn.execute("select level_m from api.reservoir_daily where day = '2026-07-01'").fetchone()[0] == 650.2
-        assert conn.execute("select count(*) from obs.reading").fetchone()[0] == 2
+        _reading(conn, "HHS", T0, 650.0, "1960-01-02 10:00+00")
+        _reading(conn, "HHS", T0, 650.2, "1960-01-02 11:00+00")
+        assert conn.execute("select level_m from api.reservoir_daily where day = '1960-01-01'").fetchone()[0] == 650.2
+        assert conn.execute("select count(*) from obs.reading where station_id = '032-UKDPUNE' and code = 'HHS' and obs_time = %s", (T0,)).fetchone()[0] == 2
 
 
 def test_view_columns_and_labels():
     with _tx() as conn:
-        _reading(conn, "HHS", T0, 650.0, "2026-07-01 10:00+00")
-        _reading(conn, "FIN", T0, 120.0, "2026-07-01 10:00+00")
-        conn.execute("insert into der.inflow (day, method_version, inflow_cumecs) values ('2026-07-01', 'wb-1', -5)")
+        _reading(conn, "HHS", T0, 650.0, "1960-01-02 10:00+00")
+        _reading(conn, "FIN", T0, 120.0, "1960-01-02 10:00+00")
+        conn.execute("insert into der.inflow (day, method_version, inflow_cumecs) values ('1960-01-01', 'wb-1', -5)")
         r = conn.execute(
             "select level_m, inflow_measured_cumecs, inflow_derived_cumecs, label_level, label_inflow_derived, method_version "
-            "from api.reservoir_daily where day = '2026-07-01'"
+            "from api.reservoir_daily where day = '1960-01-01'"
         ).fetchone()
         assert r == (650.0, 120.0, -5.0, "measured", "derived", "wb-1"), r
 
 
 def test_fou_outflow_used_when_no_fol():
     with _tx() as conn:
-        _reading(conn, "FOU", T0, 77.0, "2026-07-01 10:00+00")
-        assert conn.execute("select outflow_cumecs from api.reservoir_daily where day = '2026-07-01'").fetchone()[0] == 77.0
-        _reading(conn, "FOL", T0, 80.0, "2026-07-01 10:00+00")
-        assert conn.execute("select outflow_cumecs from api.reservoir_daily where day = '2026-07-01'").fetchone()[0] == 80.0
+        _reading(conn, "FOU", T0, 77.0, "1960-01-02 10:00+00")
+        assert conn.execute("select outflow_cumecs from api.reservoir_daily where day = '1960-01-01'").fetchone()[0] == 77.0
+        _reading(conn, "FOL", T0, 80.0, "1960-01-02 10:00+00")
+        assert conn.execute("select outflow_cumecs from api.reservoir_daily where day = '1960-01-01'").fetchone()[0] == 80.0
+
+
+def test_derived_flags_exposed():
+    with _tx() as conn:
+        conn.execute("insert into der.inflow (day, method_version, inflow_cumecs, flags) values ('1960-01-01', 'wb-1', -5, '{negative_inflow}')")
+        r = conn.execute("select inflow_derived_cumecs, inflow_derived_flags from api.reservoir_daily where day = '1960-01-01'").fetchone()
+        assert r == (-5.0, ["negative_inflow"]), r
+
+
+def test_fol_null_does_not_fall_back_to_fou():
+    with _tx() as conn:
+        _reading(conn, "FOL", T0, None, "1960-01-02 10:00+00")
+        _reading(conn, "FOU", T0, 77.0, "1960-01-02 10:00+00")
+        assert conn.execute("select outflow_cumecs from api.reservoir_daily where day = '1960-01-01'").fetchone()[0] is None
 
 
 def test_forecast_latest_uses_newest_ok_run():
     with _tx() as conn:
-        old = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('ifs', '2026-07-01 00:00+00', 'v1', 'ok') returning id").fetchone()[0]
-        new = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('ifs', '2026-07-02 00:00+00', 'v1', 'failed') returning id").fetchone()[0]
+        old = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('zz-test-model', '2026-07-01 00:00+00', 'v1', 'ok') returning id").fetchone()[0]
+        new = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('zz-test-model', '2026-07-02 00:00+00', 'v1', 'failed') returning id").fetchone()[0]
         conn.execute("insert into fc.inflow values (%s, '2026-07-03 00:00+00', 50, 10.0)", (old,))
         conn.execute("insert into fc.inflow values (%s, '2026-07-03 00:00+00', 50, 99.0)", (new,))
-        rows = conn.execute("select inflow_cumecs, label, disclaimer_key from api.forecast_latest").fetchall()
-        assert rows == [(10.0, "forecast", "not_official_warning")], rows
+        rows = conn.execute("select inflow_cumecs, label, disclaimer_key, pipeline_version from api.forecast_latest where model = 'zz-test-model'").fetchall()
+        assert rows == [(10.0, "forecast", "not_official_warning", "v1")], rows
 
 
 def test_bad_quantile_is_check_violation():
     with _tx() as conn:
-        run = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('ifs', now(), 'v1', 'ok') returning id").fetchone()[0]
+        run = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('zz-test-model', now(), 'v1', 'ok') returning id").fetchone()[0]
         _expect(conn, "insert into fc.rain values (%s, 'T01', now(), 25, 1.0)", "23514", (run,))
 
 
@@ -196,8 +212,12 @@ def test_failing_revision_leaves_nothing():
         )
         try:
             _upgrade(script_dir)
-        except Exception:
-            pass
+        except Exception as e:  # must be the division error from select 1/0, not a harness failure
+            chain, cur = [], e
+            while cur is not None and cur not in chain:
+                chain.append(cur)
+                cur = cur.__cause__ or cur.__context__ or getattr(cur, "orig", None)
+            assert any(getattr(c, "sqlstate", None) == "22012" or "division by zero" in str(c) for c in chain),                 f"unexpected failure (not division by zero): {type(e).__name__}"
         else:
             raise AssertionError("the failing revision must raise")
     with _connect() as conn:

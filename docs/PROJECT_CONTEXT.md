@@ -127,7 +127,7 @@ Rules:
 | `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
 | `gis/` | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
 | `hecras/` | HEC-RAS runner | ⬜ |
-| `packages/db/migrations/` | SQL migrations + RLS (planned) | ⬜ replaces `supabase/` |
+| `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (written, not yet applied) | 🟨 replaces `supabase/` |
 | `docs/orw/` | thesis outline builder | 🟨 |
 | `.github/workflows/ci.yml` | typecheck + test + edge build | ✅ |
 
