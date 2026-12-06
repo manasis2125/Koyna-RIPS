@@ -42,7 +42,7 @@ export function windowStart(now: Date, days: number): string {
 
 const istDate = (t: unknown): string => new Date(new Date(t as string | Date).getTime() + IST_MS).toISOString().slice(0, 10);
 
-/** One statement per code: dedupe the batch (last occurrence wins), compare with the newest stored row, insert if absent or different. */
+/** One atomic statement per code (so no explicit transaction, safe on a pool). Dedupe the batch (last occurrence wins), compare with the newest stored row, insert if absent or different. */
 export const INSERT_IF_CHANGED_SQL = `
 insert into obs.reading (station_id, code, obs_time, value, unit, qc_flag, source_ref)
 select $4::text, $5::text, b.obs_time, b.value, $6::text, b.qc_flag, $7::text
@@ -63,6 +63,16 @@ select $4::text, $5::text, b.obs_time, b.value, $6::text, b.qc_flag, $7::text
     or b.qc_flag is distinct from s.qc_flag
 returning obs_time`;
 
+/** Error text for storage: URLs removed (they can carry query strings), capped at 300 characters. */
+export function safeMessage(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e);
+  return m.replace(/https?:\/\/\S+/g, "[url]").slice(0, 300);
+}
+
+/**
+ * Ingest every code once. Overlapping runs may store a duplicate unchanged row; that is harmless because the
+ * newest row wins. The hourly cron plus a manually started backfill keep runs from overlapping in practice.
+ */
 export async function ingestFfs(
   db: Db,
   opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number } = {},
@@ -79,46 +89,46 @@ export async function ingestFfs(
 
   for (const code of codes) {
     try {
-      const { records, skipped } = await fetcher(code, { since: opts.since, timeoutMs: opts.timeoutMs });
+      const fetched = await fetcher(code, { since: opts.since, timeoutMs: opts.timeoutMs });
+      // Never store a reading under a code it does not carry.
+      const records = fetched.records.filter((r) => r.code === code);
+      const mismatched = fetched.records.length - records.length;
       // Same (time) twice in one response: keep the last occurrence in input order.
       const byTime = new Map<string, FfsRecord>();
       for (const r of records) byTime.set(r.time, r);
       const batch = [...byTime.values()];
       let inserted: unknown[] = [];
       if (batch.length > 0) {
-        await db.query("begin");
-        try {
-          const res = await db.query<{ obs_time: unknown }>(INSERT_IF_CHANGED_SQL, [
-            batch.map((r) => toIsoIst(r.time)),
-            batch.map((r) => r.value),
-            batch.map((r) => r.qcFlag),
-            KOYNA_STATION,
-            code,
-            UNITS[code] ?? null,
-            `cwc-ffs:${code}`,
-          ]);
-          await db.query("commit");
-          inserted = res.rows.map((x) => x.obs_time);
-        } catch (e) {
-          await db.query("rollback");
-          throw e;
-        }
+        const res = await db.query<{ obs_time: unknown }>(INSERT_IF_CHANGED_SQL, [
+          batch.map((r) => toIsoIst(r.time)),
+          batch.map((r) => r.value),
+          batch.map((r) => r.qcFlag),
+          KOYNA_STATION,
+          code,
+          UNITS[code] ?? null,
+          `cwc-ffs:${code}`,
+        ]);
+        inserted = res.rows.map((x) => x.obs_time);
       }
-      counts.fetched += records.length;
-      counts.skipped += skipped;
+      counts.fetched += fetched.records.length;
+      counts.skipped += fetched.skipped + mismatched;
       counts.inserted += inserted.length;
       counts.unchanged += batch.length - inserted.length;
       for (const t of inserted) days.add(istDate(t));
     } catch (e) {
-      errors.push(`${code}: ${e instanceof Error ? e.message : String(e)}`);
+      errors.push(`${code}: ${safeMessage(e)}`);
     }
   }
 
   counts.days = [...days].sort();
   const status = errors.length > 0 ? "failed" : "ok";
-  await db.query(
+  try {
+    await db.query(
     "update ops.ingest_run set finished_at = now(), rows = $2, status = $3, error = $4, counts = $5::jsonb where id = $1",
     [runId, counts.inserted, status, errors.length ? errors.join("; ") : null, JSON.stringify(counts)],
-  );
+    );
+  } catch (e) {
+    throw new Error(`ingest run ${runId} could not be closed (${safeMessage(e)}); run errors: ${errors.join("; ") || "none"}`);
+  }
   return { runId, status, counts, errors };
 }
