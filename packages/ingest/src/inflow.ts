@@ -26,16 +26,24 @@ export function computeInflow(rows: DailyRow[], curves: ReservoirCurves): Derive
       { expectedIntervalHours: 24 },
     ).map((r) => [r.time.slice(0, 10), r]),
   );
+  const levelByDay = new Map(clean.map((r) => [r.date, r.levelM]));
+  const nextDay = (d: string): string => {
+    const t = new Date(`${d}T00:00:00Z`);
+    t.setUTCDate(t.getUTCDate() + 1);
+    return t.toISOString().slice(0, 10);
+  };
   return clean.slice(1).map((r) => {
     const inputs = { levelM: r.levelM, outflowCumecs: r.outflowCumecs, curve: CURVE_LABEL };
     const flags: string[] = [];
     if (r.levelM === null) flags.push("level_missing");
     if (r.outflowCumecs === null) flags.push("outflow_missing");
-    if (flags.length > 0) return { day: r.date, inflowCumecs: null, flags, inputs };
+    // Provisional: the spike check needs the next day's level; without it this value may still be revised by QC.
+    if (levelByDay.get(nextDay(r.date)) == null) flags.push("provisional");
+    if (r.levelM === null || r.outflowCumecs === null) return { day: r.date, inflowCumecs: null, flags, inputs };
     const res = results.get(r.date)!;
-    const f: string[] = [...res.flags];
+    const f: string[] = [...res.flags, ...flags];
     // Every null carries a reason: a complete day with no earlier complete day in the input has no ΔS.
-    if (res.inflowCumecs === null && f.length === 0) f.push("no_prior_day");
+    if (res.inflowCumecs === null && res.flags.length === 0) f.push("no_prior_day");
     return { day: r.date, inflowCumecs: res.inflowCumecs, flags: f, inputs };
   });
 }

@@ -28,9 +28,14 @@ test("matches backCalculateInflow on a clean week", () => {
   got.forEach((g, i) => {
     assert.equal(g.day, rows[i + 1]!.date);
     assert.equal(g.inflowCumecs, want[i]!.inflowCumecs);
-    assert.deepEqual(g.flags, want[i]!.flags);
+    assert.deepEqual(g.flags, [...want[i]!.flags, ...(i === got.length - 1 ? ["provisional"] : [])]);
     assert.equal(g.inputs.curve, "koyna_reservoir_curve.csv (mass-consistent)");
   });
+});
+
+test("the last day of a clean week is provisional, the others are not", () => {
+  const out = computeInflow(week(), curves);
+  out.forEach((r, i) => assert.equal(r.flags.includes("provisional"), i === out.length - 1, r.day));
 });
 
 test("missing outflow gives null with outflow_missing", () => {
