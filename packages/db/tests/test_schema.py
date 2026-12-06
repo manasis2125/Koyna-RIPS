@@ -195,6 +195,67 @@ def test_bad_quantile_is_check_violation():
         _expect(conn, "insert into fc.rain values (%s, 'T01', now(), 25, 1.0)", "23514", (run,))
 
 
+_APP_SCHEMAS = "('ref','obs','der','fc','ops')"
+
+
+def test_every_base_table_has_rls():
+    with _tx() as conn:
+        rows = conn.execute(
+            "select n.nspname || '.' || c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+            f"where c.relkind in ('r','p') and n.nspname in {_APP_SCHEMAS} and not c.relrowsecurity "
+            "and not (n.nspname = 'ops' and c.relname = 'alembic_version')"
+        ).fetchall()
+        assert not rows, f"tables without RLS: {rows}"
+
+
+def test_rifs_api_has_no_base_table_access_and_selects_all_views():
+    with _tx() as conn:
+        privs = ("select", "insert", "update", "delete", "truncate", "references", "trigger")
+        bad = []
+        for (t,) in conn.execute(
+            "select quote_ident(n.nspname) || '.' || quote_ident(c.relname) from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+            f"where c.relkind in ('r','p','v','m','f') and n.nspname in {_APP_SCHEMAS}"
+        ).fetchall():
+            for p in privs:
+                if conn.execute("select has_table_privilege('rifs_api', %s, %s)", (t, p)).fetchone()[0]:
+                    bad.append((t, p))
+        assert not bad, f"rifs_api has base-table privileges: {bad}"
+        api_rels = conn.execute(
+            "select quote_ident(n.nspname) || '.' || quote_ident(c.relname) from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+            "where c.relkind in ('r','p','v','m','f') and n.nspname = 'api'"
+        ).fetchall()
+        assert api_rels, "api schema has no relations"
+        for (t,) in api_rels:
+            assert conn.execute("select has_table_privilege('rifs_api', %s, 'select')", (t,)).fetchone()[0], f"rifs_api cannot select {t}"
+
+
+def test_no_role_can_update_or_delete_append_only_tables():
+    with _tx() as conn:
+        for role in ("rifs_ingest", "rifs_api", "rifs_admin", "public"):
+            for t in ("obs.reading", "obs.generation", "ops.audit"):
+                for p in ("update", "delete"):
+                    assert not conn.execute("select has_table_privilege(%s, %s, %s)", (role, t, p)).fetchone()[0], f"{role} has {p} on {t}"
+
+
+def test_group_roles_cannot_log_in():
+    with _tx() as conn:
+        rows = dict(conn.execute("select rolname, rolcanlogin from pg_roles where rolname in ('rifs_ingest','rifs_api','rifs_admin')").fetchall())
+        assert set(rows) == {"rifs_ingest", "rifs_api", "rifs_admin"}, rows
+        assert not any(rows.values()), rows
+
+
+def test_rifs_admin_privileges_match_design():
+    with _tx() as conn:
+        has = lambda t, p: conn.execute("select has_table_privilege('rifs_admin', %s, %s)", (t, p)).fetchone()[0]
+        assert has("obs.reading", "select")
+        assert has("ops.audit", "insert")
+        assert not has("obs.reading", "update")
+        conn.execute("set local role rifs_admin")
+        conn.execute("select count(*) from obs.reading").fetchone()
+        conn.execute("insert into ops.audit (actor, action) values ('t', 'x')")
+        _expect(conn, "update obs.reading set value = 1", "42501")
+
+
 def test_failing_revision_leaves_nothing():
     _url()
     _upgrade()

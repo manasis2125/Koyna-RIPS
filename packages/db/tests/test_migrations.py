@@ -114,6 +114,25 @@ def test_revisions_chain_and_pins_match_sql():
     assert not orphans, f"orphan SQL files without a revision: {sorted(orphans)}"
 
 
+# Once a revision is applied to production, its entry here may never change; a schema change
+# needs a new revision. (0001-0003 applied to Neon production 2026-12-06.)
+FROZEN_PINS = {
+    "0001": "76c67fb152619901ce58e3ad2893384e57a0dd84cea87c1c26bb9f24b09509be",
+    "0002": "8e67f819b0ddd692e9e8ff5fee71cf959c0dc72275f1dec44f4ee79cf5a207d0",
+    "0003": "b46497f704a90891818408f93f972f67d1e70c441388063408888522f38a2d44",
+}
+
+
+def test_applied_revisions_are_frozen():
+    for rev, frozen in FROZEN_PINS.items():
+        sql_files = list((MIGRATIONS / "sql").glob(f"{rev}_*.sql"))
+        py_files = list((MIGRATIONS / "versions").glob(f"{rev}_*.py"))
+        assert len(sql_files) == 1 and len(py_files) == 1, f"{rev}: expected one sql and one version file"
+        assert sqlfile.sha256(sql_files[0]) == frozen, f"{sql_files[0].name}: applied SQL was edited"
+        run = re.search(r"""sqlfile\.run\(\s*["']([^"']+)["'],\s*["']([0-9a-f]{64})["']""", py_files[0].read_text(encoding="utf-8"))
+        assert run and run.group(2) == frozen, f"{py_files[0].name}: pinned hash differs from the frozen value"
+
+
 def test_script_directory_single_linear_head():
     cfg = Config()
     cfg.set_main_option("script_location", str(MIGRATIONS))
