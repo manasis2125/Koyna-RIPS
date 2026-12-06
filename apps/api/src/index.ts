@@ -35,7 +35,12 @@ let app: ReturnType<typeof createApp> | undefined;
 
 export default {
   fetch(request: Request, env: Env, ctx: unknown) {
-    app ??= createApp(curves, env.CORS_ORIGIN ?? "http://localhost:3000");
+    // env captured at first fetch: the Hyperdrive string is fixed per deployment.
+    app ??= createApp(curves, env.CORS_ORIGIN ?? "http://localhost:3000", async () => {
+      const client = new pg.Client({ connectionString: env.HD_API.connectionString });
+      await client.connect();
+      return client;
+    });
     return app.fetch(request, env, ctx as never);
   },
 
