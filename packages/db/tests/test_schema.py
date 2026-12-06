@@ -99,7 +99,7 @@ def _reading(conn, code, ts, value, ingested_at, qc="raw"):
     )
 
 
-HEAD = "0004"  # latest revision; bump with each new revision
+HEAD = "0005"  # latest revision; bump with each new revision
 
 # Test days sit in 1960 (IST is +05:30 then) so they never collide with real data on the branch.
 DAY = "1960-01-01"
@@ -314,6 +314,45 @@ def test_failing_revision_leaves_nothing():
     with _connect() as conn:
         assert _version(conn) == HEAD
         assert conn.execute("select to_regclass('ops.zz_failing_rev')").fetchone()[0] is None
+
+
+def test_station_seeded():
+    _url()
+    _upgrade()
+    with _connect() as conn:
+        row = conn.execute("select name, source from ref.station where id = '032-UKDPUNE'").fetchone()
+        assert row == ("Koyna (Shivsagar) Dam", "CWC FFS")
+
+
+def test_ingest_run_has_counts():
+    with _tx() as conn:
+        row = conn.execute("select data_type, is_nullable from information_schema.columns "
+                           "where table_schema = 'ops' and table_name = 'ingest_run' and column_name = 'counts'").fetchone()
+        assert row == ("jsonb", "YES")
+
+
+def test_ingest_status_reports_newest_value_time():
+    with _tx() as conn:
+        # far-future times so they are the newest readings whatever else is on the branch
+        _reading(conn, "HHS", "2999-01-01 02:30:00+00", 600.0, "2999-01-02 00:00:00+00")
+        _reading(conn, "HHS", "2999-01-02 02:30:00+00", None, "2999-01-02 00:00:00+00")
+        conn.execute("insert into ops.ingest_run (source, status, counts) values ('cwc-ffs-test', 'ok', '{\"inserted\": 2}')")
+        row = conn.execute("select newest_obs_time = timestamptz '2999-01-01 02:30:00+00', label, last_status, last_counts "
+                           "from api.ingest_status where source = 'cwc-ffs-test'").fetchone()
+        assert row[0] is True and row[1] == "measured" and row[2] == "ok" and row[3] == {"inserted": 2}
+
+
+def test_rifs_ingest_reads_reservoir_daily():
+    with _tx() as conn:
+        conn.execute("set local role rifs_ingest")
+        conn.execute("select * from api.reservoir_daily limit 1").fetchall()
+
+
+def test_rifs_api_reads_ingest_status():
+    with _tx() as conn:
+        conn.execute("set local role rifs_api")
+        conn.execute("select * from api.ingest_status").fetchall()
+        _expect(conn, "select * from ops.ingest_run", "42501")
 
 
 if __name__ == "__main__":
