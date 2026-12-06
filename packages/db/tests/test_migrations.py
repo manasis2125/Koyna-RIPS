@@ -115,11 +115,12 @@ def test_revisions_chain_and_pins_match_sql():
 
 
 # Once a revision is applied to production, its entry here may never change; a schema change
-# needs a new revision. (0001-0003 applied to Neon production 2026-12-06.)
+# needs a new revision. (0001-0004 applied to Neon production 2026-12-06.)
 FROZEN_PINS = {
     "0001": "76c67fb152619901ce58e3ad2893384e57a0dd84cea87c1c26bb9f24b09509be",
     "0002": "8e67f819b0ddd692e9e8ff5fee71cf959c0dc72275f1dec44f4ee79cf5a207d0",
     "0003": "b46497f704a90891818408f93f972f67d1e70c441388063408888522f38a2d44",
+    "0004": "9596a149664739ad96349af5789deed4918e464b77293d79ef0c7a85faa9252d",
 }
 
 

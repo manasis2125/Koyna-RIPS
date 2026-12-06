@@ -127,7 +127,7 @@ Rules:
 | `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
 | `gis/` | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
 | `hecras/` | HEC-RAS runner | ⬜ |
-| `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (0001–0003 applied to Neon production 2026-12-06; ingest/forecast writers not built) | 🟨 |
+| `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (0001–0004 applied to Neon production 2026-12-06; ingest/forecast writers not built) | 🟨 |
 | `docs/orw/` | thesis outline builder | 🟨 |
 | `.github/workflows/ci.yml` | typecheck + test + edge build | ✅ |
 

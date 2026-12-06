@@ -30,7 +30,7 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 - Forecast rain is bias-corrected per model and lead day (`models/koyna_model/forecast_bias.py`, factors in `data/model/forecast_rain_factors.json`): ECMWF IFS primary (k ≈ 1.5–1.8), GFS secondary (k 2.5–3.6, weak NSE). Operational forecast pipeline not built.
 - Western powerhouse draw is not in `FOL`; CEA daily hydro-reservoir report (Sub-Report-6) gives Koyna cumulative generation and can be converted to a derived draw (~1.43 MU/MCM). Not yet ingested.
 - Reservoir hydraulics hyd-1.0 (spillway rating, outlet capacity, powerhouse draw, level-pool routing) exists in TypeScript (authoritative) with a Python port held equal by a golden fixture; the spillway rating is **derived, design-based, unvalidated** (no gate-opening records), the powerhouse draw needs the CEA ingest, and the routing back-test is deferred.
-- Database schema: Alembic revisions 0001–0003 are applied to Neon production (2026-12-06) and the schema tests pass on a Neon branch; the forecast and ingest writers are **not built**. Frontend, auth, forecast pipeline, 3D viewer, HAND, HEC-RAS are **not built**.
+- Database schema: Alembic revisions 0001–0004 are applied to Neon production (2026-12-06) and the schema tests pass on a Neon branch; the forecast and ingest writers are **not built**. Frontend, auth, forecast pipeline, 3D viewer, HAND, HEC-RAS are **not built**.
 
 ## Where things live
 
