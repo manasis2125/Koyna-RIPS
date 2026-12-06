@@ -11,15 +11,41 @@ const raw = (dataTime: string, datatypeCode: string, dataValue: number | null, d
 });
 
 describe("normaliseRecords", () => {
-  it("keeps only time/code/value and drops the operator IP address", () => {
-    const [r] = normaliseRecords([raw("2026-11-22T08:00:00", "HHS", 654.43)]);
-    assert.deepEqual(r, { time: "2026-11-22T08:00:00", code: "HHS", value: 654.43 });
-    assert.ok(!JSON.stringify(r).includes("203.0.113.7"));
+  const T = "2026-11-22T08:00:00";
+
+  it("validated value wins and is flagged", () => {
+    const { records } = normaliseRecords([raw(T, "HHS", 651.0, 651.2)]);
+    assert.deepEqual(records, [{ time: T, code: "HHS", value: 651.2, qcFlag: "validated" }]);
   });
 
-  it("prefers the validated value and skips nulls", () => {
-    const out = normaliseRecords([raw("2026-11-22T08:00:00", "FIN", 10, 12), raw("2026-11-23T08:00:00", "FIN", null)]);
-    assert.deepEqual(out.map((r) => r.value), [12]);
+  it("raw value flagged raw", () => {
+    const { records } = normaliseRecords([raw(T, "HHS", 654.43)]);
+    assert.deepEqual(records, [{ time: T, code: "HHS", value: 654.43, qcFlag: "raw" }]);
+  });
+
+  it("null value kept as null", () => {
+    const { records, skipped } = normaliseRecords([raw(T, "FIN", null, null)]);
+    assert.deepEqual(records, [{ time: T, code: "FIN", value: null, qcFlag: "raw" }]);
+    assert.equal(skipped, 0);
+  });
+
+  it("skips unparseable", () => {
+    const bad = { ...raw(T, "FIN", null), dataValue: "abc" };
+    const out = normaliseRecords([bad]);
+    assert.equal(out.records.length, 0);
+    assert.equal(out.skipped, 1);
+  });
+
+  it("skips malformed time", () => {
+    const out = normaliseRecords([raw("2026-11-22 08:00", "FIN", 5)]);
+    assert.equal(out.records.length, 0);
+    assert.equal(out.skipped, 1);
+  });
+
+  it("drops operator fields", () => {
+    const { records } = normaliseRecords([raw(T, "HHS", 654.43)]);
+    assert.deepEqual(Object.keys(records[0]!).sort(), ["code", "qcFlag", "time", "value"]);
+    assert.ok(!JSON.stringify(records).includes("203.0.113.7"));
   });
 
   it("rejects a non-array payload", () => {
@@ -37,7 +63,8 @@ describe("buildUrl", () => {
 });
 
 describe("toDailyRows", () => {
-  const rec = (time: string, code: string, value: number): FfsRecord => ({ time, code, value });
+  const rec = (time: string, code: string, value: number | null): FfsRecord =>
+    ({ time, code, value, qcFlag: "raw" });
 
   it("builds one row per date, picking the reading nearest the nominal time", () => {
     const rows = toDailyRows([
@@ -51,6 +78,12 @@ describe("toDailyRows", () => {
     assert.equal(rows[0]!.inflowCumecs, 527);
     assert.equal(rows[0]!.rainMm, 94);
     assert.equal(rows[0]!.outflowCumecs, null);
+  });
+
+  it("toDailyRows ignores null values", () => {
+    const rows = toDailyRows([rec("2018-08-27T08:00:00", "HHS", null), rec("2018-08-27T09:00:00", "HHS", 640.1), rec("2018-08-28T08:00:00", "FIN", null)]);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]!.levelM, 640.1);
   });
 
   it("uses FOL in preference to the legacy FOU outflow code", () => {

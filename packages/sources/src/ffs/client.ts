@@ -16,13 +16,16 @@ export interface FfsRecord {
   /** IST wall-clock time, "YYYY-MM-DDTHH:mm:ss" */
   time: string;
   code: string;
-  value: number;
+  /** null when CWC reported the reading as empty */
+  value: number | null;
+  /** "validated" when the value comes from CWC's validated field, otherwise "raw" */
+  qcFlag: "validated" | "raw";
 }
 
 interface RawRecord {
   id: { dataTime: string; datatypeCode: string; stationCode: string };
-  dataValue: number | null;
-  dataValidatedValue: number | null;
+  dataValue: number | string | null;
+  dataValidatedValue: number | string | null;
 }
 
 const expr = (fieldName: string, operator: string, value: string) =>
@@ -36,22 +39,35 @@ export function buildUrl(stationCode: string, code: string, since?: string): str
     `&specification=${encodeURIComponent(JSON.stringify(spec))}`;
 }
 
-/** Keep only the fields we use; prefer the validated value when CWC has provided one. */
-export function normaliseRecords(raw: unknown): FfsRecord[] {
+const TIME_RE = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/;
+
+/**
+ * Keep only the fields we use. The validated value wins when CWC has provided one.
+ * Reported nulls are kept (value null); unparseable values and malformed times are skipped and counted.
+ */
+export function normaliseRecords(raw: unknown): { records: FfsRecord[]; skipped: number } {
   if (!Array.isArray(raw)) throw new Error("FFS: expected a JSON array");
-  const out: FfsRecord[] = [];
+  const records: FfsRecord[] = [];
+  let skipped = 0;
   for (const r of raw as RawRecord[]) {
-    const value = r.dataValidatedValue ?? r.dataValue;
-    if (value === null || value === undefined || !Number.isFinite(Number(value))) continue;
-    out.push({ time: r.id.dataTime, code: r.id.datatypeCode, value: Number(value) });
+    const time = r?.id?.dataTime;
+    const code = r?.id?.datatypeCode;
+    if (typeof time !== "string" || !TIME_RE.test(time) || typeof code !== "string") { skipped++; continue; }
+    const validated = r.dataValidatedValue ?? null;
+    const picked = validated ?? r.dataValue ?? null;
+    const qcFlag = validated !== null ? "validated" : "raw";
+    if (picked === null) { records.push({ time, code, value: null, qcFlag }); continue; }
+    const value = typeof picked === "number" ? picked : typeof picked === "string" && picked.trim() !== "" ? Number(picked) : NaN;
+    if (!Number.isFinite(value)) { skipped++; continue; }
+    records.push({ time, code, value, qcFlag });
   }
-  return out;
+  return { records, skipped };
 }
 
 export async function fetchSeries(
   code: string,
   { stationCode = KOYNA_STATION, since, timeoutMs = 60_000 }: { stationCode?: string; since?: string; timeoutMs?: number } = {},
-): Promise<FfsRecord[]> {
+): Promise<{ records: FfsRecord[]; skipped: number }> {
   const res = await fetch(buildUrl(stationCode, code, since), {
     headers: { accept: "application/json", "class-name": "NewEntryDataDto", "user-agent": "koyna-rifs/0.1" },
     signal: AbortSignal.timeout(timeoutMs),

@@ -29,7 +29,7 @@ export function toDailyRows(records: FfsRecord[]): DailyRow[] {
     const target = minutesOfDay(src.nominal);
     for (const r of records) {
       const priority = src.codes.indexOf(r.code);
-      if (priority < 0) continue;
+      if (priority < 0 || r.value === null) continue;
       const date = r.time.slice(0, 10);
       // codes earlier in the list win; within a code, the reading closest to the nominal time wins
       const score = priority * 10_000 + Math.abs(minutesOfDay(r.time.slice(11, 16)) - target);

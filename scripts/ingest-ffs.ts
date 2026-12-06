@@ -24,8 +24,8 @@ if (!full && existing.length) {
 console.log(`FFS ${KOYNA_STATION}: ${full ? "full history" : `since ${since}`}`);
 const records: FfsRecord[] = [];
 for (const code of FFS_CODES) {
-  const r = await fetchSeries(code, { since });
-  console.log(`  ${code}: ${r.length} records${r.length ? ` (${r[0]!.time} … ${r.at(-1)!.time})` : ""}`);
+  const { records: r, skipped } = await fetchSeries(code, { since });
+  console.log(`  ${code}: ${r.length} records, ${skipped} skipped${r.length ? ` (${r[0]!.time} … ${r.at(-1)!.time})` : ""}`);
   records.push(...r);
 }
 
