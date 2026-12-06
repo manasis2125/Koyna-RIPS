@@ -294,6 +294,8 @@ than a demo with invented hydrographs.
 - `prefers-reduced-motion` respected; no autoplay; no flashing.
 - Semantic headings, skip link, landmark regions, `lang="en-IN"`.
 - Touch targets ≥ 44 px on mobile.
+- Print: figures keep their meaning (colour-exact), chrome is hidden via `[data-print="hide"]`, and dark tokens
+  are screen-only so paper always gets the light palette.
 
 ---
 

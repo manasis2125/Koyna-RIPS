@@ -60,30 +60,35 @@
   --data-evap: oklch(0.66 0.09 85);
 }
 
-[data-theme="dark"] {
-  color-scheme: dark;
+/* Dark tokens are screen-only: paper is white, so a printed page must never inherit them.
+   Scoping them here is what lets the print block below stay a handful of rules instead of
+   re-declaring the whole light palette. */
+@media not print {
+  [data-theme="dark"] {
+    color-scheme: dark;
 
-  --bg: oklch(0.17 0.015 250);
-  --surface: oklch(0.21 0.015 250);
-  --surface-2: oklch(0.245 0.015 250);
-  --ink: oklch(0.93 0.008 250);
-  --ink-2: oklch(0.76 0.012 250);
-  --ink-3: oklch(0.63 0.012 250);
-  --line: oklch(0.29 0.012 250);
-  --line-strong: oklch(0.39 0.012 250);
+    --bg: oklch(0.17 0.015 250);
+    --surface: oklch(0.21 0.015 250);
+    --surface-2: oklch(0.245 0.015 250);
+    --ink: oklch(0.93 0.008 250);
+    --ink-2: oklch(0.76 0.012 250);
+    --ink-3: oklch(0.63 0.012 250);
+    --line: oklch(0.29 0.012 250);
+    --line-strong: oklch(0.39 0.012 250);
 
-  --brand: oklch(0.74 0.09 235);
-  --brand-soft: oklch(0.28 0.04 235);
-  --accent: oklch(0.7 0.14 45);
-  --warn: oklch(0.79 0.13 80);
-  --danger: oklch(0.69 0.16 25);
-  --ok: oklch(0.72 0.11 155);
+    --brand: oklch(0.74 0.09 235);
+    --brand-soft: oklch(0.28 0.04 235);
+    --accent: oklch(0.7 0.14 45);
+    --warn: oklch(0.79 0.13 80);
+    --danger: oklch(0.69 0.16 25);
+    --ok: oklch(0.72 0.11 155);
 
-  --data-level: oklch(0.68 0.12 245);
-  --data-inflow: oklch(0.73 0.11 195);
-  --data-outflow: oklch(0.73 0.14 45);
-  --data-rain: oklch(0.71 0.12 275);
-  --data-evap: oklch(0.82 0.09 85);
+    --data-level: oklch(0.68 0.12 245);
+    --data-inflow: oklch(0.73 0.11 195);
+    --data-outflow: oklch(0.73 0.14 45);
+    --data-rain: oklch(0.71 0.12 275);
+    --data-evap: oklch(0.82 0.09 85);
+  }
 }
 
 @layer base {
@@ -205,5 +210,49 @@
     color: var(--brand);
     text-decoration: underline;
     text-underline-offset: 2px;
+  }
+}
+
+/* Print: a printed page is a reference document, so it keeps the data and drops the chrome.
+   Only chrome opts in with [data-print="hide"] — a blanket `header { display: none }` would
+   also erase Card headers, which are real <header> elements. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  [data-print="hide"] {
+    display: none !important;
+  }
+
+  body {
+    /* The ladder bands and the absorption ribbon carry meaning in their colour, not only in
+       their labels, so the figure must survive the browser's ink-saving default. */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    font-size: 10.5pt;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .shell {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  figure,
+  table,
+  pre {
+    break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
   }
 }

@@ -17,10 +17,17 @@ interface BasinProps {
 type Basins = FeatureCollection<Geometry, BasinProps>;
 type Streams = FeatureCollection<Geometry, { order: number; length_km: number }>;
 
-/** Leaflet paints SVG attributes, where `var(--token)` is unreliable; these mirror the light tokens. */
-const INK = "#2b3a44";
-const BRAND = "#1d4e63";
-const STREAM = "#3f7d96";
+/**
+ * Leaflet paints SVG attributes, where `var(--token)` is unreliable, so the palette is resolved in JS.
+ * Two sets: the light tokens look wrong on dark CARTO tiles (a #1d4e63 basin at 6 % fill disappears),
+ * and the map must follow the theme toggle like every other figure on the page.
+ */
+const PALETTE = {
+  light: { ink: "#2b3a44", brand: "#1d4e63", stream: "#3f7d96", basinFill: 0.06, streamOpacity: 0.65 },
+  dark: { ink: "#c3ced6", brand: "#8fc3da", stream: "#6aa8c0", basinFill: 0.1, streamOpacity: 0.7 },
+} as const;
+
+type Palette = (typeof PALETTE)[keyof typeof PALETTE];
 
 function useIsDark(): boolean {
   const [dark, setDark] = useState(false);
@@ -111,12 +118,13 @@ export default function CatchmentMap() {
   }, []);
 
   const totalArea = useMemo(() => basins?.features.reduce((s, f) => s + f.properties.area_km2, 0) ?? 0, [basins]);
+  const palette: Palette = dark ? PALETTE.dark : PALETTE.light;
 
   const basinStyle = (): PathOptions => ({
-    color: BRAND,
+    color: palette.brand,
     weight: 1.25,
-    fillColor: BRAND,
-    fillOpacity: 0.06,
+    fillColor: palette.brand,
+    fillOpacity: palette.basinFill,
   });
 
   return (
@@ -135,16 +143,19 @@ export default function CatchmentMap() {
         <FitCatchment data={basins ?? catchment} />
 
         {catchment ? (
-          <GeoJSON data={catchment} style={{ color: INK, weight: 1.5, fill: false, dashArray: "5 4", opacity: 0.7 }} />
+          <GeoJSON
+            data={catchment}
+            style={{ color: palette.ink, weight: 1.5, fill: false, dashArray: "5 4", opacity: 0.7 }}
+          />
         ) : null}
 
         {streams ? (
           <GeoJSON
             data={streams}
             style={(feature) => ({
-              color: STREAM,
+              color: palette.stream,
               weight: 0.5 + ((feature?.properties as { order?: number } | undefined)?.order ?? 1) * 0.35,
-              opacity: 0.65,
+              opacity: palette.streamOpacity,
               fill: false,
             })}
           />
@@ -159,7 +170,7 @@ export default function CatchmentMap() {
               key={f.properties.basinid}
               center={[lat, lon]}
               radius={4}
-              pathOptions={{ color: BRAND, fillColor: BRAND, fillOpacity: 1, weight: 1 }}
+              pathOptions={{ color: palette.brand, fillColor: palette.brand, fillOpacity: 1, weight: 1 }}
             >
               <Popup>
                 <div className="min-w-[190px] font-sans text-[12px] leading-5">
@@ -202,13 +213,23 @@ export default function CatchmentMap() {
 
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-[4px] border border-line bg-surface/95 px-2.5 py-2 text-[10.5px] leading-4 text-ink-2 shadow-sm">
         <div className="flex items-center gap-1.5">
-          <span aria-hidden className="h-2.5 w-2.5 rounded-[1px] border border-[#1d4e63] bg-[#1d4e63]/10" /> Basin
+          <span
+            aria-hidden
+            className="h-2.5 w-2.5 rounded-[1px]"
+            style={{ border: `1px solid ${palette.brand}`, backgroundColor: `${palette.brand}1a` }}
+          />{" "}
+          Basin
         </div>
         <div className="flex items-center gap-1.5">
-          <span aria-hidden className="h-[2px] w-3 bg-[#3f7d96]" /> Stream
+          <span aria-hidden className="h-[2px] w-3" style={{ backgroundColor: palette.stream }} /> Stream
         </div>
         <div className="flex items-center gap-1.5">
-          <span aria-hidden className="h-2.5 w-2.5 border border-dashed border-[#2b3a44]" /> Catchment
+          <span
+            aria-hidden
+            className="h-2.5 w-2.5 rounded-[1px] border border-dashed"
+            style={{ borderColor: palette.ink }}
+          />{" "}
+          Catchment
         </div>
       </div>
     </div>

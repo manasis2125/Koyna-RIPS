@@ -19,6 +19,12 @@ const SERIES = [
   { key: "level", label: "Level", unit: "m", color: "var(--data-level)" },
 ] as const;
 
+/** The same numbers as the chart, in a real table — for screen readers, copying, and print. */
+const VIEWS = [
+  { id: "chart", label: "Chart" },
+  { id: "table", label: "Table" },
+] as const;
+
 /** Nice axis ticks: 1/2/5 × 10ⁿ, inside the domain. */
 function niceTicks(min: number, max: number, count = 4): number[] {
   if (!(max > min)) return [min];
@@ -58,6 +64,7 @@ export function HydrographStack({ points, frl, className }: { points: HydroPoint
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(760);
   const [hover, setHover] = useState<number | null>(null);
+  const [view, setView] = useState<(typeof VIEWS)[number]["id"]>("chart");
 
   useEffect(() => {
     const el = ref.current;
@@ -148,16 +155,84 @@ export function HydrographStack({ points, frl, className }: { points: HydroPoint
             <span className="text-ink-3">{s.unit}</span>
           </span>
         ))}
-        <span className="ml-auto hidden text-[11px] text-ink-3 sm:block">Hover for a day</span>
+        <div data-print="hide" className="ml-auto flex items-center gap-2">
+          <span className="hidden text-[11px] text-ink-3 sm:inline">Hover or focus for a day</span>
+          <div role="group" aria-label="Display as" className="flex rounded-[4px] border border-line p-0.5">
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={view === v.id}
+                onClick={() => {
+                  setView(v.id);
+                  setHover(null);
+                }}
+                className={cn(
+                  "h-9 rounded-[3px] px-3 text-[11.5px] transition-colors sm:h-7",
+                  view === v.id ? "bg-surface-2 font-medium text-ink" : "text-ink-3 hover:text-ink",
+                )}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div ref={ref} className="relative w-full">
+      {view === "table" ? (
+        <div className="max-h-[420px] overflow-auto rounded-[4px] border border-line">
+          <table className="w-full min-w-[440px] text-[12px]">
+            <caption className="sr-only">
+              Rainfall, inflow, outflow and reservoir level by day, newest first. A dash means the value was not
+              reported.
+            </caption>
+            <thead className="sticky top-0 bg-surface">
+              <tr className="border-b border-line text-[11px] text-ink-3">
+                <th scope="col" className="px-3 py-2 text-left font-medium">
+                  Date
+                </th>
+                {SERIES.map((s) => (
+                  <th key={s.key} scope="col" className="px-3 py-2 text-right font-medium whitespace-nowrap">
+                    {s.label} <span className="font-normal">{s.unit}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {[...points].reverse().map((p) => (
+                <tr key={p.date} className="border-b border-line/60 last:border-0">
+                  <th
+                    scope="row"
+                    className="px-3 py-1.5 text-left font-mono text-[11px] font-normal whitespace-nowrap text-ink-2"
+                  >
+                    {day(p.date)}
+                  </th>
+                  {SERIES.map((s) => (
+                    <td key={s.key} className="tnum px-3 py-1.5 text-right font-mono text-ink">
+                      {p[s.key] === null ? (
+                        <span className="text-ink-3">—</span>
+                      ) : (
+                        num(p[s.key]!, s.key === "level" ? 2 : 1)
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      {/* Kept mounted while the table is shown so the ResizeObserver keeps a live width. */}
+      <div ref={ref} className={cn("relative w-full", view === "table" && "hidden")}>
         <svg
           width="100%"
           height={height}
           viewBox={`0 0 ${w} ${height}`}
           role="img"
-          aria-label="Rainfall, inflow, outflow and reservoir level over time. Missing days are shown as gaps."
+          tabIndex={0}
+          aria-label="Rainfall, inflow, outflow and reservoir level over time. Missing days are shown as gaps. Use the left and right arrow keys to read individual days."
+          className="rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-2"
           onPointerMove={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             const px = ((e.clientX - rect.left) / rect.width) * w;
@@ -165,6 +240,31 @@ export function HydrographStack({ points, frl, className }: { points: HydroPoint
             setHover(Math.max(0, Math.min(n - 1, i)));
           }}
           onPointerLeave={() => setHover(null)}
+          // Touch has no pointerleave, so a tap would leave the tooltip stuck on screen.
+          onPointerUp={(e) => {
+            if (e.pointerType === "touch") setHover(null);
+          }}
+          onPointerCancel={() => setHover(null)}
+          onFocus={() => setHover((h) => h ?? n - 1)}
+          onBlur={() => setHover(null)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              e.preventDefault();
+              setHover((h) => {
+                const from = h ?? n - 1;
+                const next = e.key === "ArrowLeft" ? from - 1 : from + 1;
+                return Math.max(0, Math.min(n - 1, next));
+              });
+            } else if (e.key === "Home") {
+              e.preventDefault();
+              setHover(0);
+            } else if (e.key === "End") {
+              e.preventDefault();
+              setHover(n - 1);
+            } else if (e.key === "Escape") {
+              setHover(null);
+            }
+          }}
         >
           {/* rain */}
           <text x={margin.left} y={g.rainTop - 1} className="fill-ink-3 text-[10px]">
@@ -264,13 +364,14 @@ export function HydrographStack({ points, frl, className }: { points: HydroPoint
           ) : null}
         </svg>
 
+        {/* Percentages, not SVG user units: the two differ once the container is narrower than 320 px. */}
         {hover !== null && hovered ? (
           <div
             className="pointer-events-none absolute top-1 z-10 w-[178px] rounded-[4px] border border-line bg-surface p-2.5 text-[11.5px] shadow-[0_8px_24px_-12px_rgb(0_0_0/0.35)]"
             style={
-              x(hover) > width * 0.58
-                ? { left: x(hover) - 10, transform: "translateX(-100%)" }
-                : { left: x(hover) + 10 }
+              x(hover) / w > 0.58
+                ? { left: `${(x(hover) / w) * 100}%`, transform: "translateX(calc(-100% - 10px))" }
+                : { left: `${(x(hover) / w) * 100}%`, transform: "translateX(10px)" }
             }
           >
             <div className="mb-1.5 border-b border-line pb-1 font-mono text-[10.5px] text-ink-2">{day(hovered.date)}</div>
@@ -289,6 +390,17 @@ export function HydrographStack({ points, frl, className }: { points: HydroPoint
             </dl>
           </div>
         ) : null}
+
+        {/* Keyboard and screen-reader readout for the same values the tooltip shows. */}
+        <p className="sr-only" aria-live="polite">
+          {hovered
+            ? `${day(hovered.date)}: ${SERIES.map((s) =>
+                hovered[s.key] === null
+                  ? `${s.label} not reported`
+                  : `${s.label} ${num(hovered[s.key]!, s.key === "level" ? 2 : 1)} ${s.unit}`,
+              ).join(", ")}`
+            : ""}
+        </p>
       </div>
     </div>
   );
