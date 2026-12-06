@@ -11,7 +11,7 @@ with latest as (
          station_id, code, obs_time, value, qc_flag, ingested_at
     from obs.reading
    where station_id = '032-UKDPUNE'
-     and code in ('HHS', 'STR', 'FOL', 'FIN')
+     and code in ('HHS', 'STR', 'FOL', 'FOU', 'FIN')
    order by station_id, code, obs_time, ingested_at desc
 ),
 per_day as (
@@ -30,7 +30,7 @@ measured as (
   select day,
          max(value) filter (where code = 'HHS') as level_m,
          max(value) filter (where code = 'STR') as storage_mcm,
-         max(value) filter (where code = 'FOL') as outflow_cumecs,
+         coalesce(max(value) filter (where code = 'FOL'), max(value) filter (where code = 'FOU')) as outflow_cumecs,
          max(value) filter (where code = 'FIN') as inflow_measured_cumecs,
          string_agg(code || ':' || qc_flag, ',' order by code) as qc_flag,
          max(ingested_at) as ingested_at
@@ -61,7 +61,7 @@ comment on view api.reservoir_daily is 'Public daily reservoir series: measured 
 comment on column api.reservoir_daily.day is 'CWC day, IST date of the reading (24 h ending 08:00 IST); the reading nearest 08:00 IST is used, as in packages/sources daily.ts.';
 comment on column api.reservoir_daily.level_m is 'measured: CWC HHS, metres.';
 comment on column api.reservoir_daily.storage_mcm is 'measured: CWC STR, MCM.';
-comment on column api.reservoir_daily.outflow_cumecs is 'measured: CWC FOL, m3/s.';
+comment on column api.reservoir_daily.outflow_cumecs is 'measured: CWC FOL, falling back to FOU (pre-2017 code) for the day, m3/s.';
 comment on column api.reservoir_daily.inflow_measured_cumecs is 'measured: CWC FIN (dam-reported inflow), m3/s.';
 comment on column api.reservoir_daily.inflow_derived_cumecs is 'derived: our water-balance inflow (der.inflow, latest computed_at); negative values are kept and flagged upstream, never clipped.';
 comment on column api.reservoir_daily.qc_flag is 'Provenance of the measured values as code:flag pairs, e.g. FIN:raw,HHS:raw.';

@@ -5,7 +5,7 @@
 -- obs: measured (CWC FFS, CEA)
 create table obs.reading (
   station_id  text not null references ref.station(id),
-  code        text not null check (code in ('HHS', 'FIN', 'FOL', 'STR', 'MPS')),
+  code        text not null check (code in ('HHS', 'FIN', 'FOL', 'FOU', 'STR', 'MPS')),
   obs_time    timestamptz not null,
   value       double precision,
   unit        text,
@@ -18,6 +18,7 @@ create table obs.reading (
 create index reading_code_time_idx on obs.reading (code, obs_time desc);
 
 comment on table obs.reading is 'Measured CWC FFS readings, append-only; latest value per key via view, earlier ingests kept.';
+comment on column obs.reading.code is 'CWC FFS code. FOU is CWC''s pre-2017 outflow code (FOL afterwards).';
 comment on column obs.reading.value is 'NULL = reported missing; missing data stays missing, never interpolated.';
 comment on column obs.reading.obs_time is 'UTC instant. For daily codes the CWC day is 24 h ending 08:00 IST (02:30 UTC).';
 comment on column obs.reading.qc_flag is 'QC changes are new rows, never an UPDATE of an existing row.';

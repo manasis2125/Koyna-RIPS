@@ -43,7 +43,8 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 | `packages/db` | Neon Postgres pool (`pg`), `npm run db:check`; secrets only in `.env.local` |
 | `models/` | Python: forcing, ET, GR4J, diagnostics |
 | `scripts/` | FFS ingest, back-calc validation, reservoir curve |
-| `gis/`, `hecras/`, `supabase/` | Planned; some GIS outputs already in `data/gis/` |
+| `gis/`, `hecras/` | Planned; some GIS outputs already in `data/gis/` |
+| `packages/db/migrations` | Alembic revisions running raw SQL (Neon Postgres) |
 | `docs/` | Design docs + ORW thesis outline |
 | `studies/` | One folder per study (question, method, results, conclusion); aggregate metrics only |
 

@@ -155,6 +155,14 @@ def test_view_columns_and_labels():
         assert r == (650.0, 120.0, -5.0, "measured", "derived", "wb-1"), r
 
 
+def test_fou_outflow_used_when_no_fol():
+    with _tx() as conn:
+        _reading(conn, "FOU", T0, 77.0, "2026-07-01 10:00+00")
+        assert conn.execute("select outflow_cumecs from api.reservoir_daily where day = '2026-07-01'").fetchone()[0] == 77.0
+        _reading(conn, "FOL", T0, 80.0, "2026-07-01 10:00+00")
+        assert conn.execute("select outflow_cumecs from api.reservoir_daily where day = '2026-07-01'").fetchone()[0] == 80.0
+
+
 def test_forecast_latest_uses_newest_ok_run():
     with _tx() as conn:
         old = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('ifs', '2026-07-01 00:00+00', 'v1', 'ok') returning id").fetchone()[0]
