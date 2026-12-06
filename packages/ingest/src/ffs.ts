@@ -77,12 +77,13 @@ export function safeMessage(e: unknown): string {
  */
 export async function ingestFfs(
   db: Db,
-  opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number; curves?: ReservoirCurves; now?: Date } = {},
+  opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number; curves?: ReservoirCurves; now?: Date; source?: string } = {},
 ): Promise<IngestResult> {
   const codes = opts.codes ?? FFS_CODES;
   const fetcher: Fetcher = opts.fetcher ?? ((code, o) => fetchSeries(code, o));
   const run = await db.query<{ id: number | string }>(
-    "insert into ops.ingest_run (source, status) values ('cwc-ffs', 'running') returning id",
+    "insert into ops.ingest_run (source, status) values ($1, 'running') returning id",
+    [opts.source ?? "cwc-ffs"],
   );
   const runId = Number(run.rows[0]!.id);
   const counts: IngestCounts = { fetched: 0, inserted: 0, unchanged: 0, skipped: 0, days: [] };

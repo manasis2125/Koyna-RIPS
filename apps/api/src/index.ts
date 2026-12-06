@@ -1,14 +1,29 @@
 /**
  * Cloudflare Worker entry — Koyna RIFS backend.
- * Today: REST API. Next: scheduled ingestion (cron), inbound webhooks, GitHub workflow triggers.
+ * Today: REST API and hourly CWC FFS ingest (cron). Next: inbound webhooks, GitHub workflow triggers.
  */
 import { buildReservoirCurves, EacCurve } from "@koyna/hydrology";
 import eacCsv from "../../../data/reference/koyna_eac.csv";
 import curveCsv from "../../../data/reference/koyna_reservoir_curve.csv";
+import pg from "pg";
 import { createApp } from "./app.js";
+import { runScheduledIngest } from "./cron.js";
+
+/** Minimal Workers runtime shapes (no @cloudflare/workers-types dependency). */
+interface Hyperdrive {
+  connectionString: string;
+}
+interface ScheduledEvent {
+  cron: string;
+}
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
 
 interface Env {
   CORS_ORIGIN?: string;
+  HD_INGEST: Hyperdrive;
+  HD_API: Hyperdrive;
 }
 
 const curves = buildReservoirCurves(
@@ -21,5 +36,23 @@ export default {
   fetch(request: Request, env: Env, ctx: unknown) {
     app ??= createApp(curves, env.CORS_ORIGIN ?? "http://localhost:3000");
     return app.fetch(request, env, ctx as never);
+  },
+
+  scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(
+      (async () => {
+        const client = new pg.Client({ connectionString: env.HD_INGEST.connectionString });
+        try {
+          await client.connect();
+          const { status, counts } = await runScheduledIngest(client, curves, new Date());
+          console.log(`ffs ingest ${status}`, JSON.stringify(counts));
+        } catch (e) {
+          // Message only: never log the client or env (connection details).
+          console.error("ffs ingest error", e instanceof Error ? e.message.slice(0, 200) : "unknown");
+        } finally {
+          await client.end().catch(() => undefined);
+        }
+      })(),
+    );
   },
 };

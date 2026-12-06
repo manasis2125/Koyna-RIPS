@@ -1,6 +1,7 @@
 name = "koyna-rifs-edge"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
 CORS_ORIGIN = "http://localhost:3000"
@@ -10,3 +11,15 @@ CORS_ORIGIN = "http://localhost:3000"
 type = "Text"
 globs = ["**/*.csv"]
 fallthrough = true
+
+[triggers]
+crons = ["20 * * * *"]
+
+# Placeholder ids: the real Hyperdrive ids are set at deploy.
+[[hyperdrive]]
+binding = "HD_INGEST"
+id = "00000000000000000000000000000000"
+
+[[hyperdrive]]
+binding = "HD_API"
+id = "00000000000000000000000000000000"

@@ -12,6 +12,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:api": "npm run dev -w @koyna/api",
     "ingest:ffs": "npm run ingest:ffs -w @koyna/scripts --",
+    "backfill:ffs": "npm run backfill:ffs -w @koyna/scripts --",
     "validate:backcalc": "npm run validate:backcalc -w @koyna/scripts",
     "qc:eac": "node scripts/qc_eac.mjs data/reference/koyna_eac.csv",
     "db:check": "npm run check -w @koyna/db",

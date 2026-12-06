@@ -124,3 +124,12 @@ test("a failing closing update throws with the original errors", async () => {
   };
   await assert.rejects(ingestFfs(failing, { codes: ["FIN"], fetcher: f }), /FIN: HTTP 500/);
 });
+
+test("records the run under a custom source, default cwc-ffs", async () => {
+  const a = fakeDb();
+  await ingestFfs(a.db, { codes: ["HHS"], fetcher: okFetcher });
+  assert.deepEqual(a.calls[0]!.params, ["cwc-ffs"]);
+  const b = fakeDb();
+  await ingestFfs(b.db, { codes: ["HHS"], fetcher: okFetcher, source: "cwc-ffs:backfill:HHS" });
+  assert.deepEqual(b.calls[0]!.params, ["cwc-ffs:backfill:HHS"]);
+});
