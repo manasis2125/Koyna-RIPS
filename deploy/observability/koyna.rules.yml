@@ -1,0 +1,58 @@
+# Prometheus alerting rules for Koyna RIFS.
+# Thresholds mirror STALE_AFTER_S / CRITICAL_AFTER_S in packages/observability/src/freshness.ts.
+groups:
+  - name: koyna-rifs
+    rules:
+      - alert: KoynaDataStale
+        expr: koyna_data_age_seconds > 129600
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.dataset }} is more than 36 h old"
+          description: "One daily CWC cycle was missed. The public page should already show the stale banner."
+
+      - alert: KoynaDataCritical
+        expr: koyna_data_age_seconds > 259200
+        for: 15m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.dataset }} is more than 72 h old"
+          description: "Two daily cycles missed. Treat published figures as not current."
+
+      - alert: KoynaIngestFailing
+        expr: koyna_ingest_last_failure_timestamp_seconds > koyna_ingest_last_success_timestamp_seconds
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Ingest {{ $labels.source }} is failing"
+          description: "The last failure is newer than the last success. Check ops.ingest_run and the Worker logs."
+
+      - alert: KoynaForecastFailed
+        expr: koyna_forecast_last_run_ok == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Forecast {{ $labels.model }} failed its last run"
+          description: "Do not publish this cycle."
+
+      - alert: KoynaForecastMissing
+        expr: time() - koyna_forecast_last_run_timestamp_seconds > 21600
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No forecast run for {{ $labels.model }} in 6 h"
+          description: "The scheduler may be dead, or the metrics snapshot is stale."
+
+      - alert: KoynaMetricsSnapshotFailing
+        expr: koyna_metrics_snapshot_error == 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Metrics snapshot is failing"
+          description: "The scrape is blind: freshness and run status are unknown."

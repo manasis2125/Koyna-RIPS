@@ -1,21 +1,6 @@
 import { backCalculateInflow, MCM_PER_TMC, type ReservoirCurves } from "@koyna/hydrology";
 import { Hono } from "hono";
-import { z } from "zod";
-
-const isoTime = z.string().refine((s) => !Number.isNaN(Date.parse(s)), "must be an ISO 8601 timestamp");
-
-const backcalcBody = z.object({
-  expectedIntervalHours: z.number().positive().default(24),
-  observations: z.array(z.object({
-    time: isoTime,
-    levelM: z.number(),
-    outflowCumecs: z.number().nonnegative(),
-    evaporationMm: z.number().nonnegative().optional(),
-  })).min(2).max(20000),
-});
-
-const lookupQuery = z.object({ level: z.coerce.number().optional(), capacity: z.coerce.number().optional() })
-  .refine((v) => (v.level === undefined) !== (v.capacity === undefined), "give exactly one of level or capacity");
+import { backcalcBody, lookupQuery } from "../schemas.js";
 
 export function reservoirRoutes(curves: ReservoirCurves) {
   const { official, consistent } = curves;

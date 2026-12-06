@@ -11,6 +11,8 @@
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:edge": "npm run dev -w @koyna/edge",
+    "dev:web": "npm run dev -w @koyna/web",
+    "gis:sync": "node scripts/sync-gis.mjs",
     "ingest:ffs": "npm run ingest:ffs -w @koyna/scripts --",
     "validate:backcalc": "npm run validate:backcalc -w @koyna/scripts",
     "qc:eac": "node scripts/qc_eac.mjs data/reference/koyna_eac.csv",

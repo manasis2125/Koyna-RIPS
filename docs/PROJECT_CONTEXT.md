@@ -117,11 +117,12 @@ Rules:
 
 | Path | What | Status |
 |---|---|---|
-| `apps/edge` | Hono Worker API | 🟨 health, `/reservoir/eac`, `/eac/lookup`, `/reservoir/backcalc` |
-| `apps/web` | Next.js frontend | ⬜ empty (README only) |
+| `apps/edge` | Hono Worker API | 🟨 health, `/reservoir/eac`, `/eac/lookup`, `/reservoir/backcalc`, `/metrics` (Prometheus text), `/openapi.json` (generated 3.1 spec) |
+| `apps/web` | Next.js 16 frontend (public pages, login, admin/portal placeholders) | 🟨 scaffolded: `/`, `/forecast`, `/rainfall`, `/watershed`, `/about`, `/api`, `/login`, `/admin`, `/portal`; builds clean; auth + live data pending |
+| `packages/observability` | Prometheus text encoder, Koyna metric set, freshness thresholds | ✅ tested (16) |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
-| `packages/db` | Neon Postgres pool + `db:check` | 🟨 linked; no schema yet (migrations planned) |
+| `packages/db` | Neon Postgres pool + `db:check`; Alembic runner over raw SQL | 🟨 linked; Alembic scaffold (`migrations/`), no schema revisions yet |
 | `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76) |
 | `scripts/` | ingest, validation, curve builder, hydraulics golden | ✅ |
 | `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
@@ -135,7 +136,9 @@ Rules:
 
 **Current model:** lumped daily GR4J calibrated on ECMWF IFS × rain multiplier **m = 1.49** (x1 582 mm, x3 20 mm, x4 1.86 d); validation 2025–26 KGE **0.76**, NSE **0.79** (3-day 0.86). Forecast-rain bias per lead day: ECMWF IFS primary (k ≈ 1.65–1.79), GFS secondary (k 2.5–3.6, weak NSE); inflow hindcast lead day 1/2/3 KGE **0.76/0.71/0.71** vs persistence 0.70/0.55/0.38. IMD is timing-only.
 
-**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) forecast pipeline, database schema, frontend, 3D, HAND, HEC-RAS not built.
+**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) forecast pipeline, database schema, Neon Auth, 3D, HAND, HEC-RAS not built. The public frontend is scaffolded and builds; it renders reference data + the local CWC table and shows explicit "not available" states for everything that does not exist yet.
+
+**Observability:** `GET /api/metrics` on the Worker serves Prometheus text (`packages/observability`), scraped by Grafana Cloud; alerts in `deploy/observability/koyna.rules.yml`; freshness thresholds (36 h / 72 h) shared with the UI pill. See `docs/OBSERVABILITY.md`.
 
 ## 9. Hydrology invariants
 

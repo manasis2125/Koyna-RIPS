@@ -1,0 +1,209 @@
+@import "tailwindcss";
+
+/* Dark mode is driven by the `data-theme` attribute so the toggle wins over the OS setting.
+   Almost every component uses semantic tokens and needs no `dark:` variant at all. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+
+  --color-level: var(--data-level);
+  --color-inflow: var(--data-inflow);
+  --color-outflow: var(--data-outflow);
+  --color-rain: var(--data-rain);
+  --color-evap: var(--data-evap);
+
+  --radius-card: 6px;
+  --radius-data: 4px;
+}
+
+:root {
+  color-scheme: light;
+
+  --bg: oklch(0.982 0.004 240);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.965 0.005 240);
+  --ink: oklch(0.22 0.02 250);
+  --ink-2: oklch(0.44 0.02 250);
+  --ink-3: oklch(0.6 0.015 250);
+  --line: oklch(0.905 0.008 250);
+  --line-strong: oklch(0.8 0.012 250);
+
+  --brand: oklch(0.38 0.065 235);
+  --brand-soft: oklch(0.94 0.02 235);
+  --accent: oklch(0.55 0.15 42);
+  --warn: oklch(0.62 0.13 72);
+  --danger: oklch(0.54 0.17 25);
+  --ok: oklch(0.52 0.11 155);
+
+  --data-level: oklch(0.45 0.11 245);
+  --data-inflow: oklch(0.5 0.1 195);
+  --data-outflow: oklch(0.56 0.15 45);
+  --data-rain: oklch(0.5 0.12 275);
+  --data-evap: oklch(0.66 0.09 85);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: oklch(0.17 0.015 250);
+  --surface: oklch(0.21 0.015 250);
+  --surface-2: oklch(0.245 0.015 250);
+  --ink: oklch(0.93 0.008 250);
+  --ink-2: oklch(0.76 0.012 250);
+  --ink-3: oklch(0.63 0.012 250);
+  --line: oklch(0.29 0.012 250);
+  --line-strong: oklch(0.39 0.012 250);
+
+  --brand: oklch(0.74 0.09 235);
+  --brand-soft: oklch(0.28 0.04 235);
+  --accent: oklch(0.7 0.14 45);
+  --warn: oklch(0.79 0.13 80);
+  --danger: oklch(0.69 0.16 25);
+  --ok: oklch(0.72 0.11 155);
+
+  --data-level: oklch(0.68 0.12 245);
+  --data-inflow: oklch(0.73 0.11 195);
+  --data-outflow: oklch(0.73 0.14 45);
+  --data-rain: oklch(0.71 0.12 275);
+  --data-evap: oklch(0.82 0.09 85);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .shell {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1440px;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 768px) {
+    .shell {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .shell {
+      padding-inline: 2rem;
+    }
+  }
+
+  .prose-rifs {
+    max-width: 68ch;
+  }
+
+  .prose-rifs p {
+    margin-block: 1rem;
+    color: var(--ink-2);
+  }
+
+  .prose-rifs h2 {
+    margin-block: 2.5rem 0.75rem;
+    font-size: 1.75rem;
+  }
+
+  .prose-rifs h3 {
+    margin-block: 1.75rem 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .prose-rifs ul {
+    margin-block: 1rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+    color: var(--ink-2);
+  }
+
+  .prose-rifs li {
+    margin-block: 0.375rem;
+  }
+
+  .prose-rifs a {
+    color: var(--brand);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}

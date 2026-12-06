@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@koyna/hydrology": "*",
+    "@koyna/observability": "*",
     "hono": "^4.13.20",
     "zod": "^4.6.7"
   },

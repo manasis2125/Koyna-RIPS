@@ -14,3 +14,15 @@ data/*
 __pycache__/
 *.pyc
 .neon
+
+# Next.js
+.next/
+out/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+
+# GIS assets are copied into the web app's public folder by `npm run gis:sync`
+# (see scripts/sync-gis.mjs). The source lives in the git-ignored data/ tree, so
+# the copy is never committed.
+apps/web/public/gis/
