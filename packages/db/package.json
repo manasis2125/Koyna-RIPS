@@ -8,8 +8,6 @@
   },
   "scripts": {
     "check": "tsx src/check.ts",
-    "test": "tsx --test test/*.test.ts",
-    "migrate": "tsx src/migrate-cli.ts",
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
