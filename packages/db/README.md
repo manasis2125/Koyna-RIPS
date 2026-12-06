@@ -14,6 +14,13 @@ Driver: `node-postgres` (`pg`) — works on Vercel (Fluid compute), Neon Functio
 npm run db:check     # connectivity + PostGIS availability; prints no secrets
 ```
 
+## Login roles
+
+`rifs_ingest`, `rifs_api` and `rifs_admin` are NOLOGIN group roles. Create login roles for apps and people
+in SQL, for example `create role <name> login password '...' in role rifs_api;` (or `rifs_ingest` /
+`rifs_admin`). Do not create them through the Neon Console, CLI or API: roles created there are made
+members of `neon_superuser` (per Neon docs; verify before Phase C), which bypasses these grants and RLS.
+
 ## Migrations (Alembic, raw SQL, forward-only)
 
 Revisions live in `migrations/versions/NNNN_*.py`; each runs a pinned `migrations/sql/NNNN_*.sql`
