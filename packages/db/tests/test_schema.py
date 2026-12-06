@@ -99,6 +99,8 @@ def _reading(conn, code, ts, value, ingested_at, qc="raw"):
     )
 
 
+HEAD = "0004"  # latest revision; bump with each new revision
+
 # Test days sit in 1960 (IST is +05:30 then) so they never collide with real data on the branch.
 DAY = "1960-01-01"
 T0 = "1960-01-01 02:30:00+00"  # 08:00 IST on DAY
@@ -109,7 +111,7 @@ def test_upgrade_applies_cleanly_and_rerun_is_noop():
     _upgrade()
     _upgrade()
     with _connect() as conn:
-        assert _version(conn) == "0003"
+        assert _version(conn) == HEAD
 
 
 def test_rifs_api_reads_views_not_base_tables():
@@ -256,6 +258,34 @@ def test_rifs_admin_privileges_match_design():
         _expect(conn, "update obs.reading set value = 1", "42501")
 
 
+
+def test_nan_and_infinity_rejected_null_allowed():
+    with _tx() as conn:
+        for bad in ("NaN", "Infinity", "-Infinity"):
+            _expect(conn, "insert into obs.reading (station_id, code, obs_time, value) values ('032-UKDPUNE', 'HHS', %s, %s::float8)", "23514", (T0, bad))
+        _reading(conn, "HHS", T0, None, "1960-01-02 00:00:00+00")
+        run = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('zz-test-model', now(), 'v1', 'ok') returning id").fetchone()[0]
+        _expect(conn, "insert into fc.rain values (%s, 'T01', now(), 50, 'NaN'::float8)", "23514", (run,))
+        _expect(conn, "insert into der.inflow (day, method_version, inflow_cumecs) values (%s, 'zz-test', 'Infinity'::float8)", "23514", (DAY,))
+
+
+def test_legacy_runner_table_dropped():
+    with _tx() as conn:
+        assert conn.execute("select to_regclass('ops.schema_migrations')").fetchone()[0] is None
+
+
+def test_public_has_no_privilege_on_app_tables():
+    with _tx() as conn:
+        rows = conn.execute(
+            "select table_schema||'.'||table_name, privilege_type from information_schema.role_table_grants "
+            f"where grantee = 'PUBLIC' and table_schema in {_APP_SCHEMAS} or (grantee = 'PUBLIC' and table_schema = 'api')"
+        ).fetchall()
+        assert not rows, f"PUBLIC grants: {rows}"
+        # sanity: the catalog query sees grants at all (rifs_api has SELECT on api views)
+        seen = conn.execute("select count(*) from information_schema.role_table_grants where grantee = 'rifs_api' and table_schema = 'api'").fetchone()[0]
+        assert seen >= 2, "catalog query returned nothing; check is vacuous"
+
+
 def test_failing_revision_leaves_nothing():
     _url()
     _upgrade()
@@ -266,7 +296,7 @@ def test_failing_revision_leaves_nothing():
         (script_dir / "sql" / "0099_fail.sql").write_text(sql, encoding="utf-8")
         pin = hashlib.sha256(sql.encode("utf-8")).hexdigest()
         (script_dir / "versions" / "0099_fail.py").write_text(
-            'import sqlfile\nrevision = "0099"\ndown_revision = "0003"\nbranch_labels = None\ndepends_on = None\n\n'
+            'import sqlfile\nrevision = "0099"\ndown_revision = "0004"\nbranch_labels = None\ndepends_on = None\n\n'
             f'def upgrade():\n    sqlfile.run("0099_fail.sql", "{pin}")\n\n'
             'def downgrade():\n    raise NotImplementedError\n',
             encoding="utf-8",
@@ -282,7 +312,7 @@ def test_failing_revision_leaves_nothing():
         else:
             raise AssertionError("the failing revision must raise")
     with _connect() as conn:
-        assert _version(conn) == "0003"
+        assert _version(conn) == HEAD
         assert conn.execute("select to_regclass('ops.zz_failing_rev')").fetchone()[0] is None
 
 
