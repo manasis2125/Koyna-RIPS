@@ -1,0 +1,209 @@
+"""Live-DB schema tests on a Neon test branch. Run: python packages/db/tests/test_schema.py
+
+Needs TEST_DATABASE_URL (direct URL of a throwaway branch); every test skips without it.
+Each data test runs in one transaction that is rolled back. The URL is never printed.
+"""
+import argparse
+import contextlib
+import hashlib
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+DB = Path(__file__).resolve().parents[1]
+MIGRATIONS = DB / "migrations"
+ENV_VAR = "TEST_DATABASE_URL"
+
+
+class Skip(Exception):
+    pass
+
+
+def _url() -> str:
+    url = os.environ.get(ENV_VAR)
+    if not url:
+        raise Skip(f"{ENV_VAR} is not set (needs a Neon test branch direct URL)")
+    return url
+
+
+def _config(script_dir: Path = MIGRATIONS):
+    """Alembic Config for in-process runs; `-x test=1` makes env.py read TEST_DATABASE_URL."""
+    from alembic.config import Config
+
+    cfg = Config(str(DB / "alembic.ini"))
+    cfg.set_main_option("script_location", str(script_dir))
+    cfg.cmd_opts = argparse.Namespace(x=["test=1"])
+    return cfg
+
+
+def _upgrade(script_dir: Path = MIGRATIONS) -> None:
+    from alembic import command
+
+    cached = sys.modules.pop("sqlfile", None)  # sqlfile.SQL_DIR is fixed at import: reload per script dir
+    try:
+        command.upgrade(_config(script_dir), "head")
+    finally:
+        sys.modules.pop("sqlfile", None)
+        if cached is not None:
+            sys.modules["sqlfile"] = cached
+
+
+def _connect():
+    import psycopg
+
+    return psycopg.connect(_url())
+
+
+def _version(conn) -> str:
+    return conn.execute("select version_num from ops.alembic_version").fetchone()[0]
+
+
+@contextlib.contextmanager
+def _tx():
+    """Connection inside a transaction that is always rolled back, with seed data and role membership."""
+    _url()
+    _upgrade()
+    conn = _connect()
+    try:
+        # PG16+: the role creator has ADMIN but not SET on the group roles; rolled back with the tx.
+        conn.execute("grant rifs_api, rifs_ingest, rifs_admin to current_user")
+        conn.execute("insert into ref.station (id, name, source) values ('032-UKDPUNE', 'Koyna test', 'CWC') on conflict do nothing")
+        conn.execute("insert into ref.subbasin (code, name) values ('T01', 'test basin') on conflict do nothing")
+        yield conn
+    finally:
+        conn.rollback()
+        conn.close()
+
+
+def _expect(conn, sql: str, sqlstate: str, params=None) -> None:
+    """Statement must fail with this SQLSTATE; a savepoint keeps the transaction usable."""
+    import psycopg
+
+    conn.execute("savepoint expect")
+    try:
+        conn.execute(sql, params)
+    except psycopg.Error as e:
+        assert e.sqlstate == sqlstate, f"expected {sqlstate}, got {e.sqlstate}: {sql}"
+        conn.execute("rollback to savepoint expect")
+        return
+    raise AssertionError(f"expected SQLSTATE {sqlstate}, statement succeeded: {sql}")
+
+
+def _reading(conn, code, ts, value, ingested_at, qc="raw"):
+    conn.execute(
+        "insert into obs.reading (station_id, code, obs_time, value, qc_flag, ingested_at) "
+        "values ('032-UKDPUNE', %s, %s, %s, %s, %s)",
+        (code, ts, value, qc, ingested_at),
+    )
+
+
+T0 = "2026-07-01 02:30:00+00"  # 08:00 IST on 2026-07-01
+
+
+def test_upgrade_applies_cleanly_and_rerun_is_noop():
+    _url()
+    _upgrade()
+    _upgrade()
+    with _connect() as conn:
+        assert _version(conn) == "0003"
+
+
+def test_rifs_api_reads_views_not_base_tables():
+    with _tx() as conn:
+        conn.execute("set local role rifs_api")
+        _expect(conn, "select * from obs.reading", "42501")
+        conn.execute("select * from api.reservoir_daily").fetchall()
+        conn.execute("select * from api.forecast_latest").fetchall()
+
+
+def test_rifs_ingest_is_append_only():
+    with _tx() as conn:
+        _reading(conn, "HHS", T0, 650.0, "2026-07-01 10:00+00")
+        conn.execute("insert into ops.audit (actor, action) values ('t', 'x')")
+        conn.execute("set local role rifs_ingest")
+        _expect(conn, "update obs.reading set value = 1", "42501")
+        _expect(conn, "delete from ops.audit", "42501")
+        _reading(conn, "HHS", T0, 650.1, "2026-07-01 11:00+00")
+
+
+def test_null_value_shows_null_not_zero():
+    with _tx() as conn:
+        _reading(conn, "HHS", T0, None, "2026-07-01 10:00+00")
+        row = conn.execute("select level_m from api.reservoir_daily where day = '2026-07-01'").fetchone()
+        assert row is not None and row[0] is None
+
+
+def test_latest_ingest_wins_and_history_kept():
+    with _tx() as conn:
+        _reading(conn, "HHS", T0, 650.0, "2026-07-01 10:00+00")
+        _reading(conn, "HHS", T0, 650.2, "2026-07-01 11:00+00")
+        assert conn.execute("select level_m from api.reservoir_daily where day = '2026-07-01'").fetchone()[0] == 650.2
+        assert conn.execute("select count(*) from obs.reading").fetchone()[0] == 2
+
+
+def test_view_columns_and_labels():
+    with _tx() as conn:
+        _reading(conn, "HHS", T0, 650.0, "2026-07-01 10:00+00")
+        _reading(conn, "FIN", T0, 120.0, "2026-07-01 10:00+00")
+        conn.execute("insert into der.inflow (day, method_version, inflow_cumecs) values ('2026-07-01', 'wb-1', -5)")
+        r = conn.execute(
+            "select level_m, inflow_measured_cumecs, inflow_derived_cumecs, label_level, label_inflow_derived, method_version "
+            "from api.reservoir_daily where day = '2026-07-01'"
+        ).fetchone()
+        assert r == (650.0, 120.0, -5.0, "measured", "derived", "wb-1"), r
+
+
+def test_forecast_latest_uses_newest_ok_run():
+    with _tx() as conn:
+        old = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('ifs', '2026-07-01 00:00+00', 'v1', 'ok') returning id").fetchone()[0]
+        new = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('ifs', '2026-07-02 00:00+00', 'v1', 'failed') returning id").fetchone()[0]
+        conn.execute("insert into fc.inflow values (%s, '2026-07-03 00:00+00', 50, 10.0)", (old,))
+        conn.execute("insert into fc.inflow values (%s, '2026-07-03 00:00+00', 50, 99.0)", (new,))
+        rows = conn.execute("select inflow_cumecs, label, disclaimer_key from api.forecast_latest").fetchall()
+        assert rows == [(10.0, "forecast", "not_official_warning")], rows
+
+
+def test_bad_quantile_is_check_violation():
+    with _tx() as conn:
+        run = conn.execute("insert into fc.run (model, issued_at, pipeline_version, status) values ('ifs', now(), 'v1', 'ok') returning id").fetchone()[0]
+        _expect(conn, "insert into fc.rain values (%s, 'T01', now(), 25, 1.0)", "23514", (run,))
+
+
+def test_failing_revision_leaves_nothing():
+    _url()
+    _upgrade()
+    with tempfile.TemporaryDirectory() as d:
+        script_dir = Path(d) / "migrations"
+        shutil.copytree(MIGRATIONS, script_dir, ignore=shutil.ignore_patterns("__pycache__"))
+        sql = "create table ops.zz_failing_rev (a int);\nselect 1/0;\n"
+        (script_dir / "sql" / "0099_fail.sql").write_text(sql, encoding="utf-8")
+        pin = hashlib.sha256(sql.encode("utf-8")).hexdigest()
+        (script_dir / "versions" / "0099_fail.py").write_text(
+            'import sqlfile\nrevision = "0099"\ndown_revision = "0003"\nbranch_labels = None\ndepends_on = None\n\n'
+            f'def upgrade():\n    sqlfile.run("0099_fail.sql", "{pin}")\n\n'
+            'def downgrade():\n    raise NotImplementedError\n',
+            encoding="utf-8",
+        )
+        try:
+            _upgrade(script_dir)
+        except Exception:
+            pass
+        else:
+            raise AssertionError("the failing revision must raise")
+    with _connect() as conn:
+        assert _version(conn) == "0003"
+        assert conn.execute("select to_regclass('ops.zz_failing_rev')").fetchone()[0] is None
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(MIGRATIONS))
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            try:
+                fn()
+            except Skip as s:
+                print("SKIP", name, "-", s)
+            else:
+                print("ok", name)
