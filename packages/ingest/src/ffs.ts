@@ -3,7 +3,9 @@
  * (obs.reading is append-only; the newest stored row per key is the current value).
  */
 import { FFS_CODES, KOYNA_STATION, fetchSeries, type FfsRecord } from "@koyna/sources";
+import type { ReservoirCurves } from "@koyna/hydrology";
 import type { Db } from "./db.js";
+import { recomputeInflow } from "./inflow.js";
 
 export type Fetcher = (
   code: string,
@@ -75,7 +77,7 @@ export function safeMessage(e: unknown): string {
  */
 export async function ingestFfs(
   db: Db,
-  opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number } = {},
+  opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number; curves?: ReservoirCurves } = {},
 ): Promise<IngestResult> {
   const codes = opts.codes ?? FFS_CODES;
   const fetcher: Fetcher = opts.fetcher ?? ((code, o) => fetchSeries(code, o));
@@ -121,6 +123,13 @@ export async function ingestFfs(
   }
 
   counts.days = [...days].sort();
+  if (opts.curves && counts.days.length > 0) {
+    try {
+      counts.derived = await recomputeInflow(db, counts.days, opts.curves);
+    } catch (e) {
+      errors.push(`inflow: ${safeMessage(e)}`);
+    }
+  }
   const status = errors.length > 0 ? "failed" : "ok";
   try {
     await db.query(

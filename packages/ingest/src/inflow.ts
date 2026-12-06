@@ -1,0 +1,92 @@
+/**
+ * Derived inflow (water balance wb-1.0): I = ΔS/Δt + Q_out, from the measured daily level and outflow.
+ * Missing data stays missing (null + flag); negative inflow is kept and flagged, never clipped.
+ */
+import { backCalculateInflow, qcDaily, type DailyRow, type ReservoirCurves } from "@koyna/hydrology";
+import type { Db } from "./db.js";
+
+export const METHOD_VERSION = "wb-1.0";
+const CURVE_LABEL = "koyna_reservoir_curve.csv (mass-consistent)";
+
+export interface DerivedInflow {
+  day: string;
+  inflowCumecs: number | null;
+  flags: string[];
+  inputs: { levelM: number | null; outflowCumecs: number | null; curve: string };
+}
+
+/** One entry per input day except the first (it has no ΔS). Rows must be sorted by date. QC-removed values count as missing. */
+export function computeInflow(rows: DailyRow[], curves: ReservoirCurves): DerivedInflow[] {
+  const { rows: clean } = qcDaily(rows, curves.consistent);
+  const complete = clean.filter((r) => r.levelM !== null && r.outflowCumecs !== null);
+  const results = new Map(
+    backCalculateInflow(
+      complete.map((r) => ({ time: `${r.date}T08:00:00+05:30`, levelM: r.levelM!, outflowCumecs: r.outflowCumecs! })),
+      curves,
+      { expectedIntervalHours: 24 },
+    ).map((r) => [r.time.slice(0, 10), r]),
+  );
+  return clean.slice(1).map((r) => {
+    const inputs = { levelM: r.levelM, outflowCumecs: r.outflowCumecs, curve: CURVE_LABEL };
+    const flags: string[] = [];
+    if (r.levelM === null) flags.push("level_missing");
+    if (r.outflowCumecs === null) flags.push("outflow_missing");
+    if (flags.length > 0) return { day: r.date, inflowCumecs: null, flags, inputs };
+    const res = results.get(r.date)!;
+    return { day: r.date, inflowCumecs: res.inflowCumecs, flags: [...res.flags], inputs };
+  });
+}
+
+const shiftDay = (day: string, delta: number): string => {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+};
+
+interface ViewRow { day: string; level_m: number | null; outflow_cumecs: number | null }
+
+export const SELECT_DAILY_SQL = `
+select day::text as day, level_m, outflow_cumecs
+  from api.reservoir_daily
+ where day between $1::date and $2::date
+ order by day`;
+
+export const UPSERT_INFLOW_SQL = `
+insert into der.inflow (day, method_version, inflow_cumecs, flags, inputs, computed_at)
+select t.day, $2::text, t.inflow,
+       array(select jsonb_array_elements_text(t.flags)),
+       t.inputs, now()
+  from unnest($1::date[], $3::float8[], $4::jsonb[], $5::jsonb[]) as t(day, inflow, flags, inputs)
+on conflict (day, method_version) do update
+   set inflow_cumecs = excluded.inflow_cumecs, flags = excluded.flags, inputs = excluded.inputs, computed_at = now()`;
+
+/**
+ * Recompute and upsert the derived inflow for `days`. Reads one extra prior day (only to give the first day its ΔS);
+ * results are written only for the requested days. Returns rows written.
+ */
+export async function recomputeInflow(db: Db, days: string[], curves: ReservoirCurves): Promise<number> {
+  if (days.length === 0) return 0;
+  const sorted = [...days].sort();
+  const from = shiftDay(sorted[0]!, -1);
+  const to = sorted[sorted.length - 1]!;
+  const res = await db.query<ViewRow>(SELECT_DAILY_SQL, [from, to]);
+  const rows: DailyRow[] = res.rows.map((r) => ({
+    date: String(r.day).slice(0, 10),
+    levelM: r.level_m === null ? null : Number(r.level_m),
+    storageMcm: null,
+    inflowCumecs: null,
+    outflowCumecs: r.outflow_cumecs === null ? null : Number(r.outflow_cumecs),
+    rainMm: null,
+  }));
+  const wanted = new Set(days);
+  const out = computeInflow(rows, curves).filter((d) => wanted.has(d.day));
+  if (out.length === 0) return 0;
+  await db.query(UPSERT_INFLOW_SQL, [
+    out.map((d) => d.day),
+    METHOD_VERSION,
+    out.map((d) => d.inflowCumecs),
+    out.map((d) => JSON.stringify(d.flags)),
+    out.map((d) => JSON.stringify(d.inputs)),
+  ]);
+  return out.length;
+}
