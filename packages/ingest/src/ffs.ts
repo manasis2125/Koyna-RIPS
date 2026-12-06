@@ -1,0 +1,124 @@
+/**
+ * CWC FFS ingest core: fetch each code, store only readings that are new or changed
+ * (obs.reading is append-only; the newest stored row per key is the current value).
+ */
+import { FFS_CODES, KOYNA_STATION, fetchSeries, type FfsRecord } from "@koyna/sources";
+import type { Db } from "./db.js";
+
+export type Fetcher = (
+  code: string,
+  opts: { since?: string; timeoutMs?: number },
+) => Promise<{ records: FfsRecord[]; skipped: number }>;
+
+export interface IngestCounts {
+  fetched: number;
+  inserted: number;
+  unchanged: number;
+  skipped: number;
+  days: string[];
+  /** Set by the derived-inflow step, not by this module. */
+  derived?: number;
+}
+
+export interface IngestResult {
+  runId: number;
+  status: "ok" | "failed";
+  counts: IngestCounts;
+  errors: string[];
+}
+
+const UNITS: Record<string, string> = { HHS: "m", STR: "MCM", FIN: "m3/s", FOL: "m3/s", FOU: "m3/s", MPS: "mm" };
+const IST_MS = 5.5 * 3600_000;
+
+/** CWC times are IST wall clock without an offset. */
+export const toIsoIst = (time: string): string => `${time}+05:30`;
+
+/** IST wall-clock midnight of (IST today - days), as YYYY-MM-DDT00:00:00. */
+export function windowStart(now: Date, days: number): string {
+  const ist = new Date(now.getTime() + IST_MS);
+  ist.setUTCDate(ist.getUTCDate() - days);
+  return `${ist.toISOString().slice(0, 10)}T00:00:00`;
+}
+
+const istDate = (t: unknown): string => new Date(new Date(t as string | Date).getTime() + IST_MS).toISOString().slice(0, 10);
+
+/** One statement per code: dedupe the batch (last occurrence wins), compare with the newest stored row, insert if absent or different. */
+export const INSERT_IF_CHANGED_SQL = `
+insert into obs.reading (station_id, code, obs_time, value, unit, qc_flag, source_ref)
+select $4::text, $5::text, b.obs_time, b.value, $6::text, b.qc_flag, $7::text
+  from (
+    select distinct on (obs_time) obs_time, value, qc_flag
+      from unnest($1::timestamptz[], $2::float8[], $3::text[]) with ordinality as t(obs_time, value, qc_flag, ord)
+     order by obs_time, ord desc
+  ) b
+  left join lateral (
+    select true as present, r.value, r.qc_flag
+      from obs.reading r
+     where r.station_id = $4::text and r.code = $5::text and r.obs_time = b.obs_time
+     order by r.ingested_at desc
+     limit 1
+  ) s on true
+ where s.present is null
+    or b.value is distinct from s.value
+    or b.qc_flag is distinct from s.qc_flag
+returning obs_time`;
+
+export async function ingestFfs(
+  db: Db,
+  opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number } = {},
+): Promise<IngestResult> {
+  const codes = opts.codes ?? FFS_CODES;
+  const fetcher: Fetcher = opts.fetcher ?? ((code, o) => fetchSeries(code, o));
+  const run = await db.query<{ id: number | string }>(
+    "insert into ops.ingest_run (source, status) values ('cwc-ffs', 'running') returning id",
+  );
+  const runId = Number(run.rows[0]!.id);
+  const counts: IngestCounts = { fetched: 0, inserted: 0, unchanged: 0, skipped: 0, days: [] };
+  const errors: string[] = [];
+  const days = new Set<string>();
+
+  for (const code of codes) {
+    try {
+      const { records, skipped } = await fetcher(code, { since: opts.since, timeoutMs: opts.timeoutMs });
+      // Same (time) twice in one response: keep the last occurrence in input order.
+      const byTime = new Map<string, FfsRecord>();
+      for (const r of records) byTime.set(r.time, r);
+      const batch = [...byTime.values()];
+      let inserted: unknown[] = [];
+      if (batch.length > 0) {
+        await db.query("begin");
+        try {
+          const res = await db.query<{ obs_time: unknown }>(INSERT_IF_CHANGED_SQL, [
+            batch.map((r) => toIsoIst(r.time)),
+            batch.map((r) => r.value),
+            batch.map((r) => r.qcFlag),
+            KOYNA_STATION,
+            code,
+            UNITS[code] ?? null,
+            `cwc-ffs:${code}`,
+          ]);
+          await db.query("commit");
+          inserted = res.rows.map((x) => x.obs_time);
+        } catch (e) {
+          await db.query("rollback");
+          throw e;
+        }
+      }
+      counts.fetched += records.length;
+      counts.skipped += skipped;
+      counts.inserted += inserted.length;
+      counts.unchanged += batch.length - inserted.length;
+      for (const t of inserted) days.add(istDate(t));
+    } catch (e) {
+      errors.push(`${code}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  counts.days = [...days].sort();
+  const status = errors.length > 0 ? "failed" : "ok";
+  await db.query(
+    "update ops.ingest_run set finished_at = now(), rows = $2, status = $3, error = $4, counts = $5::jsonb where id = $1",
+    [runId, counts.inserted, status, errors.length ? errors.join("; ") : null, JSON.stringify(counts)],
+  );
+  return { runId, status, counts, errors };
+}
