@@ -14,7 +14,9 @@
     "ingest:ffs": "npm run ingest:ffs -w @koyna/scripts --",
     "validate:backcalc": "npm run validate:backcalc -w @koyna/scripts",
     "qc:eac": "node scripts/qc_eac.mjs data/reference/koyna_eac.csv",
-    "db:check": "npm run check -w @koyna/db"
+    "db:check": "npm run check -w @koyna/db",
+    "db:migrate": "cd packages/db && python -m alembic upgrade head",
+    "db:migrate:sql": "cd packages/db && python -m alembic upgrade head --sql"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
