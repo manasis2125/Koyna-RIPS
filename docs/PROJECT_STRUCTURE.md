@@ -34,7 +34,7 @@ Public-repo rules:
 ```
 koyna-rifs/
 ├─ apps/
-│  ├─ edge/                Cloudflare Worker (Hono): API, cron ingestion, webhooks, workflow triggers
+│  ├─ api/                 Cloudflare Worker (Hono): API, cron ingestion, webhooks, workflow triggers
 │  └─ web/                 Next.js: (public) dashboard, forecast, reservoir, stations, map; admin/*
 ├─ packages/
 │  ├─ hydrology/           EAC, water balance, QC, metrics, reservoir routing (TypeScript)
