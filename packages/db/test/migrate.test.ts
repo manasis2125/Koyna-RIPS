@@ -23,14 +23,23 @@ test("readMigrations sorts by version and checksums file text", () => {
 });
 
 test("readMigrations rejects bad names and duplicate versions", () => {
-  for (const files of <Record<string, string>[]>[
-    { "1_a.sql": "x" },
-    { "0001-A.sql": "x" },
-    { "0001_a.sql": "x", "0001_b.sql": "y" },
-  ]) {
+  const cases: [Record<string, string>, RegExp][] = [
+    [{ "1_a.sql": "x" }, /invalid migration file name/],
+    [{ "0001-A.sql": "x" }, /invalid migration file name/],
+    [{ "0001_a.sql": "x", "0001_b.sql": "y" }, /duplicate migration version 0001/],
+  ];
+  for (const [files, re] of cases) {
     const dir = fixture(files);
-    try { assert.throws(() => readMigrations(dir)); } finally { rmSync(dir, { recursive: true }); }
+    try { assert.throws(() => readMigrations(dir), re); } finally { rmSync(dir, { recursive: true }); }
   }
+});
+
+test("checksum is identical for CRLF and LF text", () => {
+  const a = fixture({ "0001_a.sql": "select 1;\nselect 2;\n" });
+  const b = fixture({ "0001_a.sql": "select 1;\r\nselect 2;\r\n" });
+  try {
+    assert.equal(readMigrations(a)[0].checksum, readMigrations(b)[0].checksum);
+  } finally { rmSync(a, { recursive: true }); rmSync(b, { recursive: true }); }
 });
 
 const mk = (version: string, sql: string): MigrationFile => ({
@@ -46,5 +55,5 @@ test("planMigrations returns pending files", () => {
 
 test("planMigrations throws on checksum drift or missing file", () => {
   assert.throws(() => planMigrations(files, [{ version: "0001", checksum: "deadbeef" }]), /0001/);
-  assert.throws(() => planMigrations(files, [{ version: "0009", checksum: "x" }]), /0009/);
+  assert.throws(() => planMigrations(files, [{ version: "0009", checksum: "x" }]), /0009.*no file/);
 });

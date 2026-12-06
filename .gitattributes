@@ -3,3 +3,4 @@
 *.png binary
 *.jpg binary
 *.pmtiles binary
+*.sql text eol=lf

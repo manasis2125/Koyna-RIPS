@@ -11,6 +11,9 @@ import type pg from "pg";
 export interface MigrationFile { version: string; name: string; sql: string; checksum: string }
 export interface AppliedMigration { version: string; checksum: string }
 
+/** Session-level advisory lock key so concurrent runners serialise (arbitrary fixed constant). */
+export const MIGRATION_LOCK_KEY = 727_001_001;
+
 const NAME = /^\d{4}_[a-z0-9_]+\.sql$/;
 
 export function readMigrations(dir: string): MigrationFile[] {
@@ -20,7 +23,8 @@ export function readMigrations(dir: string): MigrationFile[] {
     if (!NAME.test(name)) throw new Error(`invalid migration file name: ${name}`);
     const version = name.slice(0, 4);
     if (out.has(version)) throw new Error(`duplicate migration version ${version}: ${out.get(version)!.name} and ${name}`);
-    const sql = readFileSync(join(dir, name), "utf8");
+    // Normalise CRLF so a Windows checkout does not look like drift.
+    const sql = readFileSync(join(dir, name), "utf8").replace(/\r\n/g, "\n");
     out.set(version, { version, name, sql, checksum: createHash("sha256").update(sql).digest("hex") });
   }
   return [...out.values()].sort((a, b) => a.version.localeCompare(b.version));
@@ -48,20 +52,26 @@ export async function applyMigrations(client: pg.ClientBase, files: MigrationFil
        applied_at timestamptz not null default now()
      )`,
   );
-  const { rows } = await client.query<AppliedMigration>("select version, checksum from ops.schema_migrations");
-  const pending = planMigrations(files, rows);
-  const applied: string[] = [];
-  for (const f of pending) {
-    await client.query("BEGIN");
-    try {
-      await client.query(f.sql);
-      await client.query("insert into ops.schema_migrations (version, name, checksum) values ($1, $2, $3)", [f.version, f.name, f.checksum]);
-      await client.query("COMMIT");
-    } catch (e) {
-      await client.query("ROLLBACK").catch(() => undefined);
-      throw new Error(`migration ${f.version} failed: ${e instanceof Error ? e.message : String(e)}`);
+  await client.query("select pg_advisory_lock($1)", [MIGRATION_LOCK_KEY]);
+  try {
+    // Re-read applied rows under the lock so planning sees other runners' work.
+    const { rows } = await client.query<AppliedMigration>("select version, checksum from ops.schema_migrations");
+    const pending = planMigrations(files, rows);
+    const applied: string[] = [];
+    for (const f of pending) {
+      await client.query("BEGIN");
+      try {
+        await client.query(f.sql);
+        await client.query("insert into ops.schema_migrations (version, name, checksum) values ($1, $2, $3)", [f.version, f.name, f.checksum]);
+        await client.query("COMMIT");
+      } catch (e) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw new Error(`migration ${f.version} failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      applied.push(f.version);
     }
-    applied.push(f.version);
+    return applied;
+  } finally {
+    await client.query("select pg_advisory_unlock($1)", [MIGRATION_LOCK_KEY]).catch(() => undefined);
   }
-  return applied;
 }
