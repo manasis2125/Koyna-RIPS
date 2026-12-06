@@ -6,8 +6,8 @@ Create Date: ${create_date}
 """
 import sqlfile
 
-revision = ${repr(up_revision)}
-down_revision = ${repr(down_revision)}
+revision = "${up_revision}"
+down_revision = ${'None' if down_revision is None else '"%s"' % down_revision}
 branch_labels = None
 depends_on = None
 

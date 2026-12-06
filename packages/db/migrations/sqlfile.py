@@ -6,7 +6,8 @@ edited-after-the-fact migration fails loudly instead of silently diverging from 
 import hashlib
 from pathlib import Path
 
-from alembic import op
+from alembic import context, op
+import sqlalchemy as sa
 
 SQL_DIR = Path(__file__).resolve().parent / "sql"
 
@@ -17,10 +18,32 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def run(name: str, expected_sha256: str) -> None:
-    """Execute migrations/sql/<name> after verifying its pinned checksum."""
+def read(name: str, expected_sha256: str) -> str:
+    """Return the LF-normalised text of migrations/sql/<name> after verifying its pinned checksum."""
     path = SQL_DIR / name
     actual = sha256(path)
     if actual != expected_sha256:
         raise RuntimeError(f"{name}: checksum mismatch, expected {expected_sha256}, found {actual}")
-    op.execute(path.read_bytes().decode("utf-8").replace("\r\n", "\n"))
+    return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+
+
+def offline_statement(sql: str):
+    """`--sql` rendering: colons escaped so text() finds no bind params and emits the SQL verbatim."""
+    return sa.text(sql.replace(":", "\\:"))
+
+
+def run(name: str, expected_sha256: str) -> None:
+    """Execute migrations/sql/<name> after verifying its pinned checksum.
+
+    Why not op.execute(str): that goes through text(), which parses `:name` as bind params and
+    breaks JSON literals, comments and $$ bodies. Online we use exec_driver_sql with the
+    `no_parameters` execution option: SQLAlchemy then takes the `do_execute_no_params` branch
+    (engine/base.py `_exec_single_context`) and calls `cursor.execute(sql)` with no params, so
+    psycopg3 uses the simple protocol and accepts multi-statement files (it rejects those when
+    parameters are passed). Offline we emit escaped text() so the output is the literal SQL.
+    """
+    sql = read(name, expected_sha256)
+    if context.is_offline_mode():
+        op.execute(offline_statement(sql))
+    else:
+        op.get_bind().exec_driver_sql(sql, execution_options={"no_parameters": True})

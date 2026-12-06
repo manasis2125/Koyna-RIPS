@@ -22,9 +22,13 @@ def _load_env_local() -> None:
     path = HERE.parents[2] / ".env.local"
     if not path.is_file():
         return
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].lstrip()
+        if "=" not in line:
             continue
         key, _, val = line.partition("=")
         key, val = key.strip(), val.strip()
@@ -36,7 +40,7 @@ def _load_env_local() -> None:
 def _url() -> str:
     """Direct URL: TEST_DATABASE_URL under `-x test=1`, else DATABASE_URL_UNPOOLED. Errors name the variable only."""
     _load_env_local()
-    var = "TEST_DATABASE_URL" if context.get_x_argument(as_dictionary=True).get("test") else "DATABASE_URL_UNPOOLED"
+    var = "TEST_DATABASE_URL" if context.get_x_argument(as_dictionary=True).get("test") == "1" else "DATABASE_URL_UNPOOLED"
     url = os.environ.get(var)
     if not url:
         raise RuntimeError(f"{var} is not set")

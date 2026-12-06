@@ -7,7 +7,17 @@ from unittest import mock
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 sys.path.insert(0, str(MIGRATIONS))
+import sqlalchemy as sa  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from alembic.script import ScriptDirectory  # noqa: E402
+from sqlalchemy.dialects import postgresql  # noqa: E402
+
 import sqlfile  # noqa: E402
+
+TRICKY_SQL = """-- note :foo
+select '{"a":1}'::jsonb, 1::int;
+create function f() returns int language sql as $$ select :y $$;
+"""
 
 
 def test_sha256_ignores_line_endings():
@@ -20,7 +30,7 @@ def test_sha256_ignores_line_endings():
 
 def test_run_rejects_wrong_hash_and_names_file():
     with tempfile.TemporaryDirectory() as d:
-        (Path(d) / "9999_x.sql").write_text("select 1;\n", encoding="utf-8")
+        (Path(d) / "9999_x.sql").write_text("select 1;" + chr(10), encoding="utf-8")
         with mock.patch.object(sqlfile, "SQL_DIR", Path(d)), mock.patch.object(sqlfile.op, "execute") as ex:
             try:
                 sqlfile.run("9999_x.sql", "0" * 64)
@@ -29,8 +39,55 @@ def test_run_rejects_wrong_hash_and_names_file():
             else:
                 raise AssertionError("expected RuntimeError")
             ex.assert_not_called()
-            sqlfile.run("9999_x.sql", sqlfile.sha256(Path(d) / "9999_x.sql"))
-            ex.assert_called_once_with("select 1;\n")
+
+
+def test_offline_rendering_is_literal_sql():
+    stmt = sqlfile.offline_statement(TRICKY_SQL)
+    compiled = stmt.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
+    assert str(compiled) == TRICKY_SQL
+    assert not compiled.params
+
+
+class _Cursor:
+    def __init__(self, log):
+        self.log = log
+        self.description = None
+        self.rowcount = -1
+
+    def execute(self, *args):
+        self.log.append(args)
+
+    def close(self):
+        pass
+
+
+class _Conn:
+    def __init__(self, log):
+        self.log = log
+
+    def cursor(self, *a, **k):
+        return _Cursor(self.log)
+
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
+
+    def close(self):
+        pass
+
+
+def test_online_run_sends_whole_file_without_params():
+    """no_parameters => do_execute_no_params => cursor.execute(sql): simple protocol, multi-statement OK."""
+    log: list = []
+    engine = sa.create_engine("postgresql+psycopg://", creator=lambda: _Conn(log), _initialize=False)
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "9999_x.sql").write_text(TRICKY_SQL, encoding="utf-8")
+        pin = sqlfile.sha256(Path(d) / "9999_x.sql")
+        with engine.connect() as conn, mock.patch.object(sqlfile, "SQL_DIR", Path(d)),                 mock.patch.object(sqlfile.context, "is_offline_mode", return_value=False),                 mock.patch.object(sqlfile.op, "get_bind", return_value=conn):
+            sqlfile.run("9999_x.sql", pin)
+    assert log == [(TRICKY_SQL,)], log
 
 
 def test_revisions_chain_and_pins_match_sql():
@@ -38,11 +95,12 @@ def test_revisions_chain_and_pins_match_sql():
     revs = {}
     for f in sorted((MIGRATIONS / "versions").glob("*.py")):
         src = f.read_text(encoding="utf-8")
-        rev = re.search(r'^revision\s*=\s*"(\d{4})"', src, re.M)
-        down = re.search(r'^down_revision\s*=\s*(None|"(\d{4})")', src, re.M)
-        run = re.search(r'sqlfile\.run\(\s*"([^"]+)",\s*"([0-9a-f]{64})"', src)
+        rev = re.search(r"""^revision\s*=\s*["'](\d{4})["']""", src, re.M)
+        down = re.search(r"""^down_revision\s*=\s*(None|["'](\d{4})["'])""", src, re.M)
+        run = re.search(r"""sqlfile\.run\(\s*["']([^"']+)["'],\s*["']([0-9a-f]{64})["']""", src)
         assert rev and down and run, f"{f.name}: missing revision/down_revision/sqlfile.run"
         assert f.name.startswith(rev.group(1) + "_"), f"{f.name}: filename/revision mismatch"
+        assert run.group(1).startswith(rev.group(1) + "_"), f"{f.name}: SQL name must start with its revision id"
         assert rev.group(1) not in revs, f"{f.name}: duplicate revision"
         revs[rev.group(1)] = (down.group(2), run.group(1), run.group(2))
     ids = sorted(revs)
@@ -51,6 +109,21 @@ def test_revisions_chain_and_pins_match_sql():
         assert revs[r][0] == (ids[i - 1] if i else None), f"{r}: down_revision breaks the chain"
         name, pin = revs[r][1], revs[r][2]
         assert sqlfile.sha256(MIGRATIONS / "sql" / name) == pin, f"{name}: pinned hash != file hash"
+    used = {v[1] for v in revs.values()}
+    orphans = {p.name for p in (MIGRATIONS / "sql").glob("*.sql")} - used
+    assert not orphans, f"orphan SQL files without a revision: {sorted(orphans)}"
+
+
+def test_script_directory_single_linear_head():
+    cfg = Config()
+    cfg.set_main_option("script_location", str(MIGRATIONS))
+    script = ScriptDirectory.from_config(cfg)
+    heads = script.get_heads()
+    assert len(heads) <= 1, f"multiple heads: {heads}"
+    revisions = list(script.walk_revisions())
+    for rev in revisions:
+        assert not isinstance(rev.down_revision, tuple), f"{rev.revision}: merge revision not allowed"
+    assert len(revisions) == len(list((MIGRATIONS / "versions").glob("*.py")))
 
 
 if __name__ == "__main__":
