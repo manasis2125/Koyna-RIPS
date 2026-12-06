@@ -29,6 +29,7 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 - ECMWF IFS rain alone is too low (runoff ratio 1.09–1.48); the calibrated multiplier is the documented bias correction. IMD gridded rain (imdlib) has good timing (r 0.85) but only 22–42% of gauge volume on this orographic catchment; not used for volume.
 - Forecast rain is bias-corrected per model and lead day (`models/koyna_model/forecast_bias.py`, factors in `data/model/forecast_rain_factors.json`): ECMWF IFS primary (k ≈ 1.5–1.8), GFS secondary (k 2.5–3.6, weak NSE). Operational forecast pipeline not built.
 - Western powerhouse draw is not in `FOL`; CEA daily hydro-reservoir report (Sub-Report-6) gives Koyna cumulative generation and can be converted to a derived draw (~1.43 MU/MCM). Not yet ingested.
+- Reservoir hydraulics hyd-1.0 (spillway rating, outlet capacity, powerhouse draw, level-pool routing) exists in TypeScript (authoritative) with a Python port held equal by a golden fixture; the spillway rating is **derived, design-based, unvalidated** (no gate-opening records), the powerhouse draw needs the CEA ingest, and the routing back-test is deferred.
 - Frontend, auth, database schema (Neon linked, PostGIS available, nothing created yet), forecast pipeline, 3D viewer, HAND, HEC-RAS are **not built**.
 
 ## Where things live

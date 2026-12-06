@@ -119,7 +119,7 @@ Rules:
 |---|---|---|
 | `apps/edge` | Hono Worker API | 🟨 health, `/reservoir/eac`, `/eac/lookup`, `/reservoir/backcalc` |
 | `apps/web` | Next.js frontend | ⬜ empty (README only) |
-| `packages/hydrology` | EAC, water balance, QC, metrics | ✅ tested |
+| `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
 | `packages/db` | Neon Postgres pool + connectivity check | 🟨 connected; no schema yet |
 | `models/koyna_model` | forcing, ET, GR4J, diagnostics | 🟨 uncommitted; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76) |

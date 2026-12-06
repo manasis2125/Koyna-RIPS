@@ -6,6 +6,7 @@
   "scripts": {
     "ingest:ffs": "tsx ingest-ffs.ts",
     "validate:backcalc": "tsx validate-backcalc.ts",
+    "golden:hydraulics": "tsx hydraulics-golden.ts",
     "typecheck": "tsc -p ."
   },
   "dependencies": { "@koyna/hydrology": "*", "@koyna/sources": "*" }
