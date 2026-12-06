@@ -16,7 +16,7 @@ lives here (private) instead of in the public repo.
 ## 2. Goals, non-goals, anti-goals
 
 Goals
-- Versioned SQL migrations, applied with the **direct** URL, tested first on a Neon branch.
+- Versioned migrations with **Alembic** executing raw SQL files, applied with the **direct** URL, tested first on a Neon branch.
 - Separate schemas: `ref` (static/reference), `obs` (measured), `der` (derived), `fc` (forecast), `ops` (ingest
   runs, audit log). Neon Auth's own schema is managed by Neon (Phase C).
 - Least-privilege roles: `rifs_ingest` (writes obs/der/fc), `rifs_api` (reads published views only), `rifs_admin`
@@ -37,7 +37,8 @@ Anti-goals
 
 | Approach | Trade-off | Verdict |
 |---|---|---|
-| **A. Plain SQL migrations + ~80-line runner in `packages/db`** (table `ops.schema_migrations`, checksum, one transaction per file) | Language-neutral: Python pipeline and TS API share one schema without an ORM; no new dependency. Less type generation. | **Chosen** |
+| A. Plain SQL migrations + ~80-line runner in `packages/db` (table `ops.schema_migrations`, checksum, one transaction per file) | Language-neutral; no new dependency; custom code. | Built first, **replaced 2026-12-06** by A2 at the user's request |
+| **A2. Alembic revisions that execute raw SQL files** (`op.execute`), one transaction per revision, SHA-256 of each SQL file pinned in its revision, advisory lock in `env.py`, forward-only | Standard, well-known tool (user requirement); SQL stays the source of truth (PostGIS, RLS, grants); no SQLAlchemy models needed. | **Chosen** |
 | B. Drizzle ORM schema + drizzle-kit | Typed TS queries, but Python writers would bypass it; PostGIS and views need raw SQL anyway. | Rejected for now |
 | C. node-pg-migrate / dbmate | Mature, but another tool for ~10 files. | Fallback if the runner grows |
 
