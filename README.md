@@ -1,32 +1,70 @@
 # Koyna RIFS — Reservoir Inflow Forecasting System
 
-90-hour inflow forecast, forecast reservoir level and 3D terrain view for Koyna Dam (Krishna basin, Maharashtra).
+Public-interest monitoring and forecasting for Koyna (Shivsagar) Dam, Maharashtra: how much monsoon water the
+reservoir takes in, holds back and releases, with a 90-hour inflow and level forecast. CWC FFS is the ground truth.
+Public forecasts are not official warnings.
 
-**Start here (canonical project memory):** [AGENTS.md](AGENTS.md) · [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) · [docs/DECISIONS.md](docs/DECISIONS.md)
+## The system in one picture
 
-- Structure and hosting: [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md)
-- Hydrology design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Mass balance: [docs/MODEL_MASS_BALANCE.md](docs/MODEL_MASS_BALANCE.md)
-- Data: [docs/DATA_INVENTORY.md](docs/DATA_INVENTORY.md), [docs/SOURCE_CWC_FFS.md](docs/SOURCE_CWC_FFS.md)
+```
+ CWC FFS (measured)        weather models (ECMWF, GFS)       CEA generation report
+        │                            │                                │
+        ▼                            ▼                                ▼
+ ┌──────────────────────────── ingest + compute (scheduled) ────────────────────────────┐
+ │ packages/sources   CWC client          models/koyna_model   GR4J, forecast rain bias  │
+ │ packages/hydrology water balance (derived inflow), EAC curve, spillway, routing      │
+ └───────────────────────────────────────────┬──────────────────────────────────────────┘
+                                             ▼
+                     Neon Postgres  (packages/db/migrations)
+                     obs = measured · der = derived · fc = forecast · ops = runs/audit
+                     api.* views = the only thing the public API reads
+                                             │
+                                             ▼
+                     apps/api   Cloudflare Worker (Hono): public + admin API
+                                             │
+                                             ▼
+                     apps/web   Next.js on Vercel: public dashboard, official/admin login
+```
 
-## Quick start
-Requires Node 22+.
+## Where everything is
+
+| Folder | What it is | Status |
+|---|---|---|
+| `apps/api` | The backend API (Cloudflare Worker, Hono) | 🟨 health, EAC, lookup, back-calc |
+| `apps/web` | The website (Next.js) | ⬜ to be rebuilt on live API data |
+| `packages/hydrology` | Hydrology + hydraulics in TypeScript: EAC, water balance, QC, spillway, outlet, routing | ✅ tested |
+| `packages/sources` | CWC FFS client and daily table | ✅ tested |
+| `packages/db` | Database: Alembic migrations (raw SQL), schema tests, `db:check` | ✅ applied to Neon (0001–0004) |
+| `models/` | Python: forcing, GR4J, calibration, forecast rain bias, hydraulics port | ✅ calibrated, not scheduled |
+| `scripts/` | One-off tools: FFS ingest to files, back-calc validation, curve builder | ✅ |
+| `studies/` | Numbered studies (question → method → result), aggregate metrics only | 001–004 done |
+| `docs/` | Project memory and design docs | — |
+| `data/` | Local data, git-ignored except `data/reference/` | — |
+| `neon.ts`, `neon/` | Neon services config (auth, realtime, functions, buckets) | 🟨 scaffold |
+
+Not created yet (later phases): `gis/` terrain pipeline, `hecras/` event runs, 3D viewer.
+
+## Read next
+
+1. [AGENTS.md](AGENTS.md) — rules and current reality (short).
+2. [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) — full status; wins when docs disagree.
+3. [docs/DECISIONS.md](docs/DECISIONS.md) — every decision and why.
+4. Detail: [hosting](docs/PROJECT_STRUCTURE.md) · [hydrology design](docs/ARCHITECTURE.md) ·
+   [mass balance](docs/MODEL_MASS_BALANCE.md) · [data](docs/DATA_INVENTORY.md) · [CWC FFS](docs/SOURCE_CWC_FFS.md) ·
+   [database](packages/db/README.md) · [studies](studies/README.md)
+
+## Commands
+
+Requires Node 22+ and Python 3.12.
 
 ```bash
 npm install
-npm test                 # all workspaces
+npm test                 # all TypeScript workspaces
 npm run typecheck
-npm run dev:edge         # API on http://localhost:8787 (Cloudflare Worker, local)
-npm run ingest:ffs       # pull CWC FFS daily data → data/ffs/ (git-ignored)
+npm run dev:api          # API on http://localhost:8787 (Cloudflare Worker, local)
+npm run ingest:ffs       # CWC FFS daily data → data/ffs/ (git-ignored)
 npm run validate:backcalc
+npm run db:check         # connect to Neon (needs .env.local)
+npm run db:migrate       # apply migrations (test on a Neon branch first)
+python models/tests/test_gr4j.py
 ```
-
-## Layout
-| Path | What |
-|---|---|
-| `apps/edge` | Cloudflare Worker backend (Hono): API; cron + webhooks next |
-| `apps/web` | Next.js frontend (planned) |
-| `packages/hydrology` | EAC, water balance, QC, metrics |
-| `packages/sources` | CWC FFS client + daily table |
-| `models/`, `gis/`, `hecras/` | planned (see their READMEs); database migrations are in `packages/db/migrations/` (Neon Postgres) |
-| `scripts/` | local tools: ingest, validation, EAC QC |
