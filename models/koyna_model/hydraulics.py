@@ -47,17 +47,56 @@ def _str(o: dict, key: str, name: str) -> str:
     return v
 
 
+def _pos(o: dict, key: str, name: str) -> float:
+    v = _num(o, key, name)
+    if not v > 0:
+        raise ValueError(f"hydraulics params: {name}.{key} must be > 0, got {v}")
+    return v
+
+
 def load_params(path: str | Path) -> dict:
-    """Read and validate data/reference/koyna_hydraulics.json (same keys as the TypeScript, camelCase)."""
+    """Read and validate data/reference/koyna_hydraulics.json (same keys and checks as the TypeScript, camelCase)."""
     r = _section(json.loads(Path(path).read_text(encoding="utf-8")), "root")
     s, o, h = _section(r.get("spillway"), "spillway"), _section(r.get("outlet"), "outlet"), _section(r.get("powerhouse"), "powerhouse")
+    c = _section(r.get("reservoirCurve"), "reservoirCurve")
+    gates = _num(s, "gates", "spillway")
+    if gates != int(gates) or gates <= 0:
+        raise ValueError(f"hydraulics params: spillway.gates must be a positive integer, got {gates}")
+    spillway = {"source": _str(s, "source", "spillway"), **{k: _num(s, k, "spillway") for k in _SPILLWAY_KEYS}}
+    for k in ("gateWidthM", "gateHeightM", "designDischargeCumecs", "designHeadM", "gateCd"):
+        _pos(s, k, "spillway")
+    spillway["gates"] = int(gates)
+    outlet = {"source": _str(o, "source", "outlet"), **{k: _num(o, k, "outlet") for k in _OUTLET_KEYS}}
+    for k in ("diameterM", "lengthM", "manningN"):
+        _pos(o, k, "outlet")
+    if outlet["entranceK"] < 0:
+        raise ValueError(f"hydraulics params: outlet.entranceK must be >= 0, got {outlet['entranceK']}")
+    rc = {"source": _str(c, "source", "reservoirCurve"), "deadStorageBelowM": _num(c, "deadStorageBelowM", "reservoirCurve"),
+          "extrapolatedAboveM": _num(c, "extrapolatedAboveM", "reservoirCurve")}
+    top = spillway["topOfBundM"]
+    if not spillway["crestM"] < top:
+        raise ValueError(f"hydraulics params: spillway.crestM {spillway['crestM']} must be < spillway.topOfBundM {top}")
+    if not outlet["inletM"] + outlet["diameterM"] < top:
+        raise ValueError(f"hydraulics params: outlet.inletM + outlet.diameterM {outlet['inletM'] + outlet['diameterM']} must be < spillway.topOfBundM {top}")
+    if not rc["deadStorageBelowM"] < rc["extrapolatedAboveM"]:
+        raise ValueError(f"hydraulics params: reservoirCurve.deadStorageBelowM {rc['deadStorageBelowM']} must be < extrapolatedAboveM {rc['extrapolatedAboveM']}")
     return {
         "methodVersion": _str(r, "methodVersion", "root"),
-        "g": _num(r, "g", "root"),
-        "spillway": {"source": _str(s, "source", "spillway"), **{k: _num(s, k, "spillway") for k in _SPILLWAY_KEYS}},
-        "outlet": {"source": _str(o, "source", "outlet"), **{k: _num(o, k, "outlet") for k in _OUTLET_KEYS}},
-        "powerhouse": {"source": _str(h, "source", "powerhouse"), "muPerMcm": _num(h, "muPerMcm", "powerhouse")},
+        "g": _pos(r, "g", "root"),
+        "spillway": spillway,
+        "outlet": outlet,
+        "powerhouse": {"source": _str(h, "source", "powerhouse"), "muPerMcm": _pos(h, "muPerMcm", "powerhouse")},
+        "reservoirCurve": rc,
     }
+
+
+def curve_segment(level_m: float, p: dict) -> str:
+    """Which part of the reservoir curve a level falls on: estimated_dead_storage, fitted or extrapolated."""
+    if level_m < p["reservoirCurve"]["deadStorageBelowM"]:
+        return "estimated_dead_storage"
+    if level_m > p["reservoirCurve"]["extrapolatedAboveM"]:
+        return "extrapolated"
+    return "fitted"
 
 
 def free_flow_coefficient(p: dict) -> float:
@@ -67,7 +106,13 @@ def free_flow_coefficient(p: dict) -> float:
 
 
 def spillway_discharge(level_m: float, openings_m: Sequence[float], p: dict) -> dict:
-    """Radial-gate discharge at a level. Per gate: free flow if open to/above the surface, else min(free, orifice)."""
+    """Radial-gate discharge at a level. Per gate: free flow if open to/above the surface, else min(free, orifice).
+
+    Q is continuous and non-decreasing in level for a fixed opening, and continuous in opening for heads
+    below about 10.5 m. Above that, "opening = gate height means fully raised = free flow" is a stated
+    convention with an upward step at a = 9 m (about 2.7 % per gate at MWL 661.337 m, about 18 % at
+    664.4 m). Unvalidated (no gate records). Result carries label "derived" and validated False.
+    """
     s = p["spillway"]
     if not math.isfinite(level_m):
         raise ValueError(f"spillway: level {level_m} is not finite")
@@ -101,11 +146,14 @@ def spillway_discharge(level_m: float, openings_m: Sequence[float], p: dict) -> 
     total = 0.0
     for g in per_gate:  # same left-to-right order as the TypeScript reduce
         total += g["discharge_cumecs"]
-    return {"discharge_cumecs": total, "per_gate": per_gate, "method_version": HYDRAULICS_METHOD_VERSION}
+    return {"discharge_cumecs": total, "per_gate": per_gate, "method_version": HYDRAULICS_METHOD_VERSION, "label": "derived", "validated": False}
 
 
 def outlet_capacity(level_m: float, p: dict) -> float:
-    """Pressurised capacity (m3/s) of the dam-foot conduit: an upper bound, not the actual release."""
+    """Pressurised capacity (m3/s) of the dam-foot conduit: an upper bound, not the actual release.
+
+    Label is "derived" (returns a float; the golden test wraps it with the label).
+    """
     o = p["outlet"]
     lo = o["inletM"] + o["diameterM"]
     hi = p["spillway"]["topOfBundM"]
@@ -120,7 +168,10 @@ def outlet_capacity(level_m: float, p: dict) -> float:
 
 
 def powerhouse_draw(mu_prev: float, mu_now: float, p: dict) -> float:
-    """Powerhouse water draw (MCM) = delta cumulative MU / MU per MCM. A decreasing counter is an error."""
+    """Powerhouse water draw (MCM) = delta cumulative MU / MU per MCM. A decreasing counter is an error.
+
+    Label is "derived" (returns a float; the golden test wraps it with the label).
+    """
     if not math.isfinite(mu_prev) or not math.isfinite(mu_now):
         raise ValueError(f"powerhouse: cumulative MU must be finite, got {mu_prev} and {mu_now}")
     if mu_now < mu_prev:
@@ -142,6 +193,15 @@ class _Curve:
         self.area = [float(v) for v in cols.iloc[:, 2]]
         if len(self.elev) < 2:
             raise ValueError("EAC curve needs at least 2 rows")
+        if not all(math.isfinite(v) for col in (self.elev, self.cap, self.area) for v in col):
+            raise ValueError("curve: non-finite value in elevation/capacity/area")
+        for i in range(1, len(self.elev)):
+            if not self.elev[i] > self.elev[i - 1]:
+                raise ValueError(f"curve: elevation not increasing at row {i + 1} ({self.elev[i]} m)")
+            if not self.cap[i] > self.cap[i - 1]:
+                raise ValueError(f"curve: capacity not increasing at {self.elev[i]} m")
+            if not self.area[i] > 0:
+                raise ValueError(f"curve: non-positive area at {self.elev[i]} m")
 
     def _interp(self, x: float, xs: list[float], ys: list[float], name: str) -> float:
         if not (xs[0] <= x <= xs[-1]):
@@ -164,9 +224,13 @@ class _Curve:
 def route_level_pool(start_level_m: float, steps: Sequence[dict], dt_hours: float, curve: pd.DataFrame, p: dict) -> list[dict]:
     """Implicit level-pool routing by bisection on the end-of-step storage; mass must close or it raises.
 
-    Each step dict: inflow_cumecs, gate_openings_m (6 values), fixed_release_cumecs, evaporation_mm.
+    Each step dict: inflow_cumecs (m3/s, may be negative: back-calculated inflow is flagged elsewhere),
+    gate_openings_m (6 values), fixed_release_cumecs (m3/s, >= 0; lumps outlet + powerhouse releases,
+    spec 5.4 lists them separately, separate reporting is deferred to the forecast pipeline),
+    evaporation_mm (evaporation DEPTH over the step in mm, not per day; >= 0).
     Returns one dict per step: level_m, storage_mcm, area_km2, spill_cumecs, fixed_release_cumecs,
-    evaporation_mcm, closure_mcm. The bisection rule is fixed (same as the TypeScript) so both agree.
+    evaporation_mcm, closure_mcm, curve_segment (estimated_dead_storage | fitted | extrapolated).
+    Results are DERIVED and unvalidated. The bisection rule is fixed (same as the TypeScript) so both agree.
     """
     if not math.isfinite(dt_hours) or dt_hours <= 0:
         raise ValueError(f"routing: dtHours {dt_hours} must be finite and > 0")
@@ -185,6 +249,10 @@ def route_level_pool(start_level_m: float, steps: Sequence[dict], dt_hours: floa
         for k, key in (("inflowCumecs", "inflow_cumecs"), ("fixedReleaseCumecs", "fixed_release_cumecs"), ("evaporationMm", "evaporation_mm")):
             if not math.isfinite(st[key]):
                 raise ValueError(f"routing step {i}: {k} {st[key]} is not finite")
+        if st["fixed_release_cumecs"] < 0:
+            raise ValueError(f"routing step {i}: fixedReleaseCumecs {st['fixed_release_cumecs']} must be >= 0")
+        if st["evaporation_mm"] < 0:
+            raise ValueError(f"routing step {i}: evaporationMm {st['evaporation_mm']} must be >= 0")
         if any(not math.isfinite(a) for a in st["gate_openings_m"]):
             raise ValueError(f"routing step {i}: gate opening not finite")
 
@@ -221,6 +289,6 @@ def route_level_pool(start_level_m: float, steps: Sequence[dict], dt_hours: floa
         if not abs(closure) < CLOSURE_TOL_MCM:
             raise ValueError(f"routing step {i}: mass balance did not close ({closure} MCM)")
         out.append({"level_m": level, "storage_mcm": s1, "area_km2": area, "spill_cumecs": spill,
-                    "fixed_release_cumecs": st["fixed_release_cumecs"], "evaporation_mcm": evap_mcm, "closure_mcm": closure})
+                    "fixed_release_cumecs": st["fixed_release_cumecs"], "evaporation_mcm": evap_mcm, "closure_mcm": closure, "curve_segment": curve_segment(level, p)})
         s0 = s1
     return out

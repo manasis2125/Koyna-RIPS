@@ -14,6 +14,7 @@ describe("powerhouse draw", () => {
     const r = powerhouseDraw(0, 3523, p);
     close(r.drawMcm, 3523 / 1.43, 1e-9);
     assert.equal(r.methodVersion, "hyd-1.0");
+    assert.equal(r.label, "derived");
   });
 
   it("no generation gives exactly 0", () => {

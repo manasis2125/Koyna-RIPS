@@ -20,6 +20,7 @@ describe("river outlet capacity", () => {
     close(r.dischargeCumecs, expected, 1e-9);
     assert.ok(r.dischargeCumecs > 1000 && r.dischargeCumecs < 1400, `${r.dischargeCumecs}`);
     assert.equal(r.methodVersion, "hyd-1.0");
+    assert.equal(r.label, "derived");
   });
 
   it("is monotonic in level", () => {

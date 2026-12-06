@@ -16,10 +16,20 @@ import type { EacCurve } from "./eac.js";
 import { HYDRAULICS_METHOD_VERSION, spillwayDischarge, type HydraulicsParams } from "./spillway.js";
 
 export interface RoutingStepInput {
+  /** m³/s; may be negative (back-calculated inflow), which is flagged elsewhere, not here. */
   inflowCumecs: number;
   gateOpeningsM: readonly number[];
+  /** m³/s, must be >= 0. Lumps outlet and powerhouse releases (spec §5.4 lists them separately; separate reporting is deferred to the forecast pipeline). */
   fixedReleaseCumecs: number;
+  /** Evaporation DEPTH over the step in mm (not per day), must be >= 0. */
   evaporationMm: number;
+}
+
+/** Classify a level against the reservoir-curve source segments (below dead-storage bound, fitted, extrapolated above). */
+export function curveSegment(levelM: number, p: HydraulicsParams): RoutingStepResult["curveSegment"] {
+  if (levelM < p.reservoirCurve.deadStorageBelowM) return "estimated_dead_storage";
+  if (levelM > p.reservoirCurve.extrapolatedAboveM) return "extrapolated";
+  return "fitted";
 }
 
 export interface RoutingStepResult {
@@ -30,6 +40,8 @@ export interface RoutingStepResult {
   fixedReleaseCumecs: number;
   evaporationMcm: number;
   closureMcm: number;
+  /** Which part of the reservoir curve the end-of-step level falls on; "extrapolated" levels are not from a fitted curve. */
+  curveSegment: "estimated_dead_storage" | "fitted" | "extrapolated";
 }
 
 const CLOSURE_TOL_MCM = 1e-6;
@@ -41,7 +53,7 @@ export function routeLevelPool(
   dtHours: number,
   curve: EacCurve,
   p: HydraulicsParams,
-): { steps: RoutingStepResult[]; methodVersion: typeof HYDRAULICS_METHOD_VERSION } {
+): { steps: RoutingStepResult[]; methodVersion: typeof HYDRAULICS_METHOD_VERSION; label: "derived"; validated: false } {
   if (!Number.isFinite(dtHours) || dtHours <= 0) throw new RangeError(`routing: dtHours ${dtHours} must be finite and > 0`);
   if (steps.length === 0) throw new RangeError("routing: no steps");
   if (!Number.isFinite(startLevelM) || startLevelM < curve.minElevation || startLevelM > curve.maxElevation) {
@@ -56,6 +68,8 @@ export function routeLevelPool(
     for (const [k, v] of [["inflowCumecs", st.inflowCumecs], ["fixedReleaseCumecs", st.fixedReleaseCumecs], ["evaporationMm", st.evaporationMm]] as const) {
       if (!Number.isFinite(v)) throw new RangeError(`routing step ${i}: ${k} ${v} is not finite`);
     }
+    if (st.fixedReleaseCumecs < 0) throw new RangeError(`routing step ${i}: fixedReleaseCumecs ${st.fixedReleaseCumecs} must be >= 0`);
+    if (st.evaporationMm < 0) throw new RangeError(`routing step ${i}: evaporationMm ${st.evaporationMm} must be >= 0`);
     if (st.gateOpeningsM.some((a) => !Number.isFinite(a))) throw new RangeError(`routing step ${i}: gate opening not finite`);
 
     const spillAt = (s: number): { q: number; h: number } => {
@@ -85,8 +99,8 @@ export function routeLevelPool(
     const evapMcm = st.evaporationMm * 1e-3 * area;
     const closure = s1 - s0 - ((st.inflowCumecs - spill - st.fixedReleaseCumecs) * dtS) / 1e6 + evapMcm;
     if (!(Math.abs(closure) < CLOSURE_TOL_MCM)) throw new RangeError(`routing step ${i}: mass balance did not close (${closure} MCM)`);
-    out.push({ levelM: level, storageMcm: s1, areaKm2: area, spillCumecs: spill, fixedReleaseCumecs: st.fixedReleaseCumecs, evaporationMcm: evapMcm, closureMcm: closure });
+    out.push({ levelM: level, storageMcm: s1, areaKm2: area, spillCumecs: spill, fixedReleaseCumecs: st.fixedReleaseCumecs, evaporationMcm: evapMcm, closureMcm: closure, curveSegment: curveSegment(level, p) });
     s0 = s1;
   });
-  return { steps: out, methodVersion: HYDRAULICS_METHOD_VERSION };
+  return { steps: out, methodVersion: HYDRAULICS_METHOD_VERSION, label: "derived", validated: false };
 }

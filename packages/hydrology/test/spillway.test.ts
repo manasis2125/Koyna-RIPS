@@ -84,4 +84,34 @@ describe("spillway rating", () => {
     bad.spillway.crestM = "x";
     assert.throws(() => loadHydraulicsParams(bad));
   });
+
+  it("documented convention: opening = gate height is free flow, an upward step at a = 9 m at high head", () => {
+    const q = (lvl: number, a: number) => spillwayDischarge(lvl, [a, 0, 0, 0, 0, 0], p).dischargeCumecs;
+    assert.ok(q(664.4, 9.0) > q(664.4, 8.999), "expected the documented step at 664.4 m");
+    const lo = q(659.0, 8.999), hi = q(659.0, 9.0);
+    assert.ok(Math.abs(hi - lo) / hi < 1e-6, `unexpected step at 659.0 m: ${lo} vs ${hi}`);
+  });
+
+  it("labels results derived and unvalidated", () => {
+    const r = spillwayDischarge(657.9, six(4), p);
+    assert.equal(r.label, "derived");
+    assert.equal(r.validated, false);
+  });
+
+  it("loadHydraulicsParams rejects physically invalid values", () => {
+    const mut = (f: (b: any) => void) => {
+      const b = JSON.parse(readFileSync(jsonPath, "utf8"));
+      f(b);
+      return () => loadHydraulicsParams(b);
+    };
+    assert.throws(mut((b) => { b.spillway.gates = 0; }), /spillway\.gates.*0/);
+    assert.throws(mut((b) => { b.spillway.gates = 2.5; }), /spillway\.gates.*2\.5/);
+    assert.throws(mut((b) => { b.powerhouse.muPerMcm = 0; }), /powerhouse\.muPerMcm.*0/);
+    assert.throws(mut((b) => { b.spillway.designHeadM = -1; }), /spillway\.designHeadM.*-1/);
+    assert.throws(mut((b) => { b.spillway.crestM = 665; }), /crestM.*topOfBundM/);
+    assert.throws(mut((b) => { b.outlet.inletM = 660; }), /inletM.*topOfBundM/);
+    assert.throws(mut((b) => { b.reservoirCurve.deadStorageBelowM = 700; }), /deadStorageBelowM/);
+    assert.throws(mut((b) => { b.outlet.entranceK = -0.1; }), /entranceK/);
+    assert.doesNotThrow(mut((b) => { b.outlet.entranceK = 0; }));
+  });
 });

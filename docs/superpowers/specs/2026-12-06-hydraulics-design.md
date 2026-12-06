@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 2026-12-06 |
-| Status | draft, awaiting approval |
+| Status | approved 2026-12-06; implemented (hyd-1.0) |
 | Builds on | `packages/hydrology` (EAC, water balance, QC), `data/reference/koyna_salient_features.json` |
 | Feeds | forecast reservoir level (90 h), public/admin API (Phase D), database (Phase B stores outputs) |
 

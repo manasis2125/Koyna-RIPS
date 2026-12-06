@@ -111,7 +111,7 @@ Rules:
 - **Worker:** versioned public API + scheduled ingestion + secure triggers.
 - **Actions:** Python model, GIS builds, HEC-RAS. Heavy jobs are `workflow_dispatch`, not per-request.
 - **Neon Postgres:** system of record for time series, runs, forecasts, users, audit.
-- **R2:** big files. Never in git.
+- **Object storage:** Cloudflare R2 or Neon Object Storage (pending choice); big files, never in git.
 
 ## 8. Repository map and status
 
@@ -121,18 +121,21 @@ Rules:
 | `apps/web` | Next.js frontend | ⬜ empty (README only) |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
-| `packages/db` | Neon Postgres pool + connectivity check | 🟨 connected; no schema yet |
-| `models/koyna_model` | forcing, ET, GR4J, diagnostics | 🟨 uncommitted; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76) |
-| `scripts/` | ingest, validation, curve builder | ✅ |
+| `packages/db` | Neon Postgres pool + `db:check` | 🟨 linked; no schema yet (migrations planned) |
+| `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76) |
+| `scripts/` | ingest, validation, curve builder, hydraulics golden | ✅ |
+| `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
 | `gis/` | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
 | `hecras/` | HEC-RAS runner | ⬜ |
-| `supabase/` | migrations, RLS | ⬜ |
+| `packages/db/migrations/` | SQL migrations + RLS (planned) | ⬜ replaces `supabase/` |
 | `docs/orw/` | thesis outline builder | 🟨 |
 | `.github/workflows/ci.yml` | typecheck + test + edge build | ✅ |
 
 **Current validation:** back-calculated monsoon inflow vs CWC `FIN`: NSE **0.87** daily, **0.95** on 3-day means; KGE 0.93; volume ratio 0.97 (772 / 644 days).
 
-**Blockers:** (a) ~~ECMWF catchment rain too low~~ resolved by a calibrated rain multiplier (m = 1.49, 2026-12-06); (b) powerhouse draw missing; (c) EAC table short; (d) no gauge network; (e) release scenarios undefined.
+**Current model:** lumped daily GR4J calibrated on ECMWF IFS × rain multiplier **m = 1.49** (x1 582 mm, x3 20 mm, x4 1.86 d); validation 2025–26 KGE **0.76**, NSE **0.79** (3-day 0.86). Forecast-rain bias per lead day: ECMWF IFS primary (k ≈ 1.65–1.79), GFS secondary (k 2.5–3.6, weak NSE); inflow hindcast lead day 1/2/3 KGE **0.76/0.71/0.71** vs persistence 0.70/0.55/0.38. IMD is timing-only.
+
+**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) forecast pipeline, database schema, frontend, 3D, HAND, HEC-RAS not built.
 
 ## 9. Hydrology invariants
 
@@ -154,7 +157,7 @@ One Next.js app, route groups `(public)`, `(official)`, `(admin)`.
 | `/` | Dashboard | KPI cards: level, live storage (MCM/TMC), % live, freeboard to FRL 659.43 / MWL 661.337, inflow, outflow, evaporation, 24 h rain, volume absorbed this season. Charts: stage hydrograph, inflow/outflow hydrograph, storage, rainfall hyetograph. Time range: 7 d / 30 d / season / custom | ✅ FFS + EAC + back-calc |
 | `/forecast` | Forecast rainfall | Rain per 19 sub-basins, 0–90 h; observed vs forecast separated; ensemble band later | ⬜ needs forecast ingestion + model |
 | `/rainfall` | Intensity hyetographs | Rainfall intensity vs time for catchment elements (scope TBD: all-at-once vs selector) | 🟨 observed; forecast pending |
-| `/watershed` | Sub-basin state | Saturation (GR4J `S/x1`) + runoff per sub-basin; map + table. **Show all 19** with a "high saturation" filter (pending user approval) | ⬜ needs calibrated model |
+| `/watershed` | Sub-basin state | Saturation (GR4J `S/x1`) + runoff per sub-basin; map + table. **Show all 19** with a "high saturation" filter (pending user approval) | ⬜ needs 19-unit model state (lumped calibration done) |
 | `/3d` | 3D viewer | Three.js terrain; rain → runoff → streams → reservoir → evaporation; replay 2019/2021; live later | ⬜ last phase |
 | `/about` | Project information | Purpose, method, sources, limitations, team, citation | ✅ write now |
 | `/api` | API & documentation | Endpoints, schemas, downloads, citation, rate limits | 🟨 API partly exists |
@@ -198,12 +201,13 @@ Scheduling lives in **Cloudflare Worker cron or GitHub Actions**, not Vercel Cro
 
 ## 13. Data contracts (to build)
 
-Tables (Neon Postgres): `stations`, `observations_daily`, `derived_inflow`, `reservoir_curve_versions`, `catchment_units`, `runs`, `logs`, `forecast_runs`, `forecast_frames`, `events`, `profiles`, `audit_log`, `settings`.
+Schemas (Neon Postgres, per `docs/superpowers/specs/2026-12-06-database-design.md`): `ref` (stations, subbasins, curves), `obs` (measured, append-only), `der` (derived inflow, powerhouse draw), `fc` (forecast runs, rain/inflow/level quantiles), `ops` (migrations, ingest runs, audit), `api` (published views only).
 
-`runs`: `id, type(ingest|forecast|gis|hecras), status, trigger, started_at, finished_at, stats jsonb, error`.
-`logs`: `id, run_id, ts, level, message, context`.
-`forecast_runs`: `id, issued_at, horizon_h, model_version, forcing_version, status, published`.
-`forecast_frames`: `run_id, valid_at, unit_id, precip_mm_hr, runoff_cumecs, sat_frac` + reservoir `level_m, storage_mcm, inflow_cumecs, outflow_cumecs, evap_cumecs`.
+- `obs.reading(station_id, code, obs_time, value null, unit, qc_flag, source_ref, ingested_at)` — append-only; newest per key via view; NULL = reported missing.
+- `der.inflow(day, method_version, inflow_cumecs null, flags, inputs, computed_at)`.
+- `fc.run(id, model, issued_at, pipeline_version, status)`; `fc.rain/inflow/level(run_id, valid_time, quantile_pct 10/50/90/-1, value)`.
+- `ops.ingest_run`, `ops.audit` (append-only).
+- `api.reservoir_daily`, `api.forecast_latest` — the only tables `rifs_api` may read.
 
 3D/timeline contract (one file per run):
 
@@ -265,7 +269,7 @@ The order is deliberate: the ledger and its public presentation are defensible b
 | 7 | Forecast sections before model ready | Show "in development", never fake numbers |
 | 8 | Units and language | m/MCM/TMC/m³/s/mm; English + Marathi TBD |
 | 9 | Public API access | Open with rate limits vs key for heavy queries |
-| 10 | Domain, Vercel/Supabase accounts | Unknown |
+| 10 | Domain, Vercel/Neon accounts | Neon linked; Vercel/domain unknown |
 | 11 | HEC-RAS model availability (mesh, events) | Unknown; 2 events max on hosted Windows |
 | 12 | Permission to republish CWC-derived data | Must confirm before public launch |
 | 13 | Pan evaporation / powerhouse data access | Unknown |

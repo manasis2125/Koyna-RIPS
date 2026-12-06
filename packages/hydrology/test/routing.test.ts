@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { EacCurve } from "../src/eac.js";
-import { routeLevelPool, type RoutingStepInput } from "../src/routing.js";
+import { curveSegment, routeLevelPool, type RoutingStepInput } from "../src/routing.js";
 import { loadHydraulicsParams, spillwayDischarge } from "../src/spillway.js";
 
 const ref = (f: string) => path.resolve(import.meta.dirname, "../../../data/reference", f);
@@ -61,5 +61,32 @@ describe("level-pool routing", () => {
     assert.throws(() => routeLevelPool(curve.maxElevation + 1, [step()], 1, curve, p), RangeError);
     assert.throws(() => routeLevelPool(curve.minElevation - 1, [step()], 1, curve, p), RangeError);
     assert.throws(() => routeLevelPool(640, [step({ gateOpeningsM: [1, 2] })], 1, curve, p), RangeError);
+  });
+
+  it("rejects negative release and evaporation with the step index, allows negative inflow", () => {
+    const mk = (o: Partial<RoutingStepInput>) => [step(), step(), step(o)];
+    assert.throws(() => routeLevelPool(640, mk({ fixedReleaseCumecs: -1 }), 1, curve, p), (e: unknown) => e instanceof RangeError && /step 2/.test(e.message) && /fixedReleaseCumecs/.test(e.message));
+    assert.throws(() => routeLevelPool(640, mk({ evaporationMm: -0.1 }), 1, curve, p), (e: unknown) => e instanceof RangeError && /step 2/.test(e.message) && /evaporationMm/.test(e.message));
+    assert.doesNotThrow(() => routeLevelPool(640, mk({ inflowCumecs: -5 }), 1, curve, p));
+  });
+
+  it("labels results derived and unvalidated", () => {
+    const r = routeLevelPool(640, [step()], 1, curve, p);
+    assert.equal(r.label, "derived");
+    assert.equal(r.validated, false);
+  });
+
+  it("flags the reservoir-curve segment per step (boundaries and extrapolation)", () => {
+    assert.equal(curveSegment(640, p), "fitted");
+    assert.equal(curveSegment(609.6, p), "fitted");
+    assert.equal(curveSegment(659.4, p), "fitted");
+    assert.equal(curveSegment(609.5999, p), "estimated_dead_storage");
+    assert.equal(curveSegment(659.4001, p), "extrapolated");
+    assert.equal(routeLevelPool(640, [step()], 1, curve, p).steps[0]!.curveSegment, "fitted");
+    assert.equal(routeLevelPool(609.0, [step()], 1, curve, p).steps[0]!.curveSegment, "estimated_dead_storage");
+    // a step that fills from the fitted range into the extrapolated range is flagged extrapolated
+    const r = routeLevelPool(659.3, [step({ inflowCumecs: 3000 })], 24, curve, p);
+    assert.ok(r.steps[0]!.levelM > 659.4);
+    assert.equal(r.steps[0]!.curveSegment, "extrapolated");
   });
 });

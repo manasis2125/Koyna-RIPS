@@ -4,7 +4,8 @@
   "spillway": { "source": "salient features (Thatte; WRD); unvalidated: no gate-opening records",
     "crestM": 650.3, "gates": 6, "gateWidthM": 12.5, "gateHeightM": 9.0,
     "designDischargeCumecs": 5500, "designHeadM": 11.037, "gateCd": 0.7, "topOfBundM": 664.484 },
-  "outlet": { "source": "salient features: dam-foot conduit; free outfall assumed",
+  "outlet": { "source": "salient features: dam-foot conduit, free outfall assumed; entranceK = 0.5 is an assumed textbook value, all other outlet values are from the salient features",
     "inletM": 600.9, "outletM": 595.9, "diameterM": 7.6, "lengthM": 97.66, "manningN": 0.014, "entranceK": 0.5 },
-  "powerhouse": { "source": "CEA DGR6 3523 MU vs 87 TMC (DECISIONS 2026-12-06)", "muPerMcm": 1.43 }
+  "powerhouse": { "source": "CEA DGR6 3523 MU vs 87 TMC (DECISIONS 2026-12-06)", "muPerMcm": 1.43 },
+  "reservoirCurve": { "source": "data/reference/koyna_reservoir_curve.csv source column", "deadStorageBelowM": 609.6, "extrapolatedAboveM": 659.4 }
 }

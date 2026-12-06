@@ -49,7 +49,9 @@
       "dischargeCumecs": 0
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -99,7 +101,9 @@
       "dischargeCumecs": 0
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -149,7 +153,9 @@
       "dischargeCumecs": 0
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -199,7 +205,9 @@
       "dischargeCumecs": 0
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -249,7 +257,9 @@
       "dischargeCumecs": 0
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -299,7 +309,9 @@
       "dischargeCumecs": 14.641377401339016
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -349,7 +361,9 @@
       "dischargeCumecs": 14.641377401339016
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -399,7 +413,9 @@
       "dischargeCumecs": 14.641377401339016
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -449,7 +465,9 @@
       "dischargeCumecs": 0
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -499,7 +517,9 @@
       "dischargeCumecs": 254.73091886397785
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -549,7 +569,9 @@
       "dischargeCumecs": 254.73091886397785
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -599,7 +621,9 @@
       "dischargeCumecs": 164.88384094828615
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -649,7 +673,9 @@
       "dischargeCumecs": 0
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -699,7 +725,9 @@
       "dischargeCumecs": 755.2530306760132
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -749,7 +777,9 @@
       "dischargeCumecs": 601.9303011977404
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -799,7 +829,9 @@
       "dischargeCumecs": 255.36250915900857
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -849,7 +881,9 @@
       "dischargeCumecs": 0
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -899,7 +933,9 @@
       "dischargeCumecs": 1323.620681193329
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -949,7 +985,9 @@
       "dischargeCumecs": 774.7655371142945
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -999,7 +1037,9 @@
       "dischargeCumecs": 314.11867431392
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -1009,7 +1049,8 @@
    },
    "output": {
     "dischargeCumecs": 462.7087966448473,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1019,7 +1060,8 @@
    },
    "output": {
     "dischargeCumecs": 604.3279476434859,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1029,7 +1071,8 @@
    },
    "output": {
     "dischargeCumecs": 718.5576567774176,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1039,7 +1082,8 @@
    },
    "output": {
     "dischargeCumecs": 816.9687533338825,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1049,7 +1093,8 @@
    },
    "output": {
     "dischargeCumecs": 904.7379630226553,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1059,7 +1104,8 @@
    },
    "output": {
     "dischargeCumecs": 984.7162294249673,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1069,7 +1115,8 @@
    },
    "output": {
     "dischargeCumecs": 1058.6684515481654,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1079,7 +1126,8 @@
    },
    "output": {
     "dischargeCumecs": 1127.7817732672645,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1089,7 +1137,8 @@
    },
    "output": {
     "dischargeCumecs": 1192.8975504729317,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1099,7 +1148,8 @@
    },
    "output": {
     "dischargeCumecs": 1254.6383557562656,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1110,7 +1160,8 @@
    },
    "output": {
     "drawMcm": 0,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1121,7 +1172,8 @@
    },
    "output": {
     "drawMcm": 1.0000000000000049,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1132,7 +1184,8 @@
    },
    "output": {
     "drawMcm": 16.083916083916083,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1143,7 +1196,8 @@
    },
    "output": {
     "drawMcm": 0.06993006993006969,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1154,7 +1208,8 @@
    },
    "output": {
     "drawMcm": 1000,
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived"
    }
   },
   {
@@ -1239,7 +1294,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 50,
       "evaporationMcm": 0.11860320858520053,
-      "closureMcm": -1.9531418149476565e-11
+      "closureMcm": -1.9531418149476565e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 621.5049907211273,
@@ -1248,7 +1304,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 50,
       "evaporationMcm": 0.1237503775717448,
-      "closureMcm": -2.126031295457409e-11
+      "closureMcm": -2.126031295457409e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 622.2861230315636,
@@ -1257,7 +1314,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 50,
       "evaporationMcm": 0.1289701018508454,
-      "closureMcm": 1.0859368959614812e-11
+      "closureMcm": 1.0859368959614812e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 623.071249656291,
@@ -1266,7 +1324,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 50,
       "evaporationMcm": 0.13419549771777237,
-      "closureMcm": 1.2153361650391048e-11
+      "closureMcm": 1.2153361650391048e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 623.8462647018218,
@@ -1275,10 +1334,13 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 50,
       "evaporationMcm": 0.13934159762009687,
-      "closureMcm": 1.5231788053071682e-11
+      "closureMcm": 1.5231788053071682e-11,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -1428,7 +1490,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.13915644348433687,
-      "closureMcm": 9.89586190769387e-12
+      "closureMcm": 9.89586190769387e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 632.6988440656313,
@@ -1437,7 +1500,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.1446032068597545,
-      "closureMcm": 2.5435903383552727e-11
+      "closureMcm": 2.5435903383552727e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 634.1023814397272,
@@ -1446,7 +1510,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.14990034474902092,
-      "closureMcm": 2.577127400371637e-11
+      "closureMcm": 2.577127400371637e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 635.5141653397844,
@@ -1455,7 +1520,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.15619476867077178,
-      "closureMcm": -1.1312589753842417e-11
+      "closureMcm": -1.1312589753842417e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 636.8908631788822,
@@ -1464,7 +1530,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.16603150883117013,
-      "closureMcm": 2.0764501229564303e-11
+      "closureMcm": 2.0764501229564303e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 638.1782872374591,
@@ -1473,7 +1540,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.18015867144787798,
-      "closureMcm": 1.1745909800353616e-11
+      "closureMcm": 1.1745909800353616e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 639.3397488389685,
@@ -1482,7 +1550,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.19688404970138682,
-      "closureMcm": 7.295469783841213e-12
+      "closureMcm": 7.295469783841213e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.3683590540154,
@@ -1491,7 +1560,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.21306965818722431,
-      "closureMcm": 2.3904073165326167e-11
+      "closureMcm": 2.3904073165326167e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 641.2773130288219,
@@ -1500,7 +1570,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.2260174699906303,
-      "closureMcm": -1.6363604915525798e-11
+      "closureMcm": -1.6363604915525798e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 642.0852730418719,
@@ -1509,10 +1580,13 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.23505034662820187,
-      "closureMcm": 1.804331684063243e-11
+      "closureMcm": 1.804331684063243e-11,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -1844,7 +1918,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.013837763257241361,
-      "closureMcm": -4.8327262330838394e-12
+      "closureMcm": -4.8327262330838394e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.0449970329506,
@@ -1853,7 +1928,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.013862466860861799,
-      "closureMcm": -2.5279674187306256e-12
+      "closureMcm": -2.5279674187306256e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.0697850082894,
@@ -1862,7 +1938,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.013888700452773507,
-      "closureMcm": -1.77608969198495e-12
+      "closureMcm": -1.77608969198495e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.0957096505568,
@@ -1871,7 +1948,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.013916139094149342,
-      "closureMcm": -7.469365403967032e-12
+      "closureMcm": -7.469365403967032e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.1222253377882,
@@ -1880,7 +1958,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.013944194407379937,
-      "closureMcm": -5.901270791475177e-12
+      "closureMcm": -5.901270791475177e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.1488455065605,
@@ -1889,7 +1968,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.013972358545941055,
-      "closureMcm": -2.2486231626706044e-12
+      "closureMcm": -2.2486231626706044e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.1749261826814,
@@ -1898,7 +1978,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.013999961871749941,
-      "closureMcm": 2.320081626816517e-11
+      "closureMcm": 2.320081626816517e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.200044291694,
@@ -1907,7 +1988,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014026546860612187,
-      "closureMcm": -2.567149964827209e-11
+      "closureMcm": -2.567149964827209e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.223705761702,
@@ -1916,7 +1998,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014051580695880727,
-      "closureMcm": 1.821918137190348e-11
+      "closureMcm": 1.821918137190348e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.2457470977022,
@@ -1925,7 +2008,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014074900429368901,
-      "closureMcm": 7.31983744450826e-12
+      "closureMcm": 7.31983744450826e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.2660283857539,
@@ -1934,7 +2018,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014096358032127627,
-      "closureMcm": 2.3238761609478686e-11
+      "closureMcm": 2.3238761609478686e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.2847075005207,
@@ -1943,7 +2028,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014116120535550886,
-      "closureMcm": -1.4318107463551222e-11
+      "closureMcm": -1.4318107463551222e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.3020743050156,
@@ -1952,7 +2038,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014134495444428553,
-      "closureMcm": 1.1755180162609236e-13
+      "closureMcm": 1.1755180162609236e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.3185079883419,
@@ -1961,7 +2048,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014151888854861128,
-      "closureMcm": -2.528216525021776e-11
+      "closureMcm": -2.528216525021776e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.3345857709201,
@@ -1970,7 +2058,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014168905579941788,
-      "closureMcm": 1.6861973622939175e-11
+      "closureMcm": 1.6861973622939175e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.3508636463606,
@@ -1979,7 +2068,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014186133737849504,
-      "closureMcm": -1.891508130680286e-11
+      "closureMcm": -1.891508130680286e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.3678215058303,
@@ -1988,7 +2078,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014204075153168459,
-      "closureMcm": -1.0920155404936516e-11
+      "closureMcm": -1.0920155404936516e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.3859703305335,
@@ -1997,7 +2088,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014223276609704452,
-      "closureMcm": 3.9422822645240885e-12
+      "closureMcm": 3.9422822645240885e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.4056116822287,
@@ -2006,7 +2098,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014244059404470884,
-      "closureMcm": -1.10673067932332e-11
+      "closureMcm": -1.10673067932332e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.4268640373027,
@@ -2015,7 +2108,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014266552897081187,
-      "closureMcm": -3.48098286306886e-13
+      "closureMcm": -3.48098286306886e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.4497515548283,
@@ -2024,7 +2118,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014290777045630176,
-      "closureMcm": 6.185029918781559e-12
+      "closureMcm": 6.185029918781559e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.4739773756723,
@@ -2033,7 +2128,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014316408063461319,
-      "closureMcm": 4.1809576634133094e-12
+      "closureMcm": 4.1809576634133094e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.4992605219259,
@@ -2042,7 +2138,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014343157632197564,
-      "closureMcm": 2.2342648564599443e-12
+      "closureMcm": 2.2342648564599443e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 640.5250291716493,
@@ -2051,10 +2148,13 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 80,
       "evaporationMcm": 0.014370420863604978,
-      "closureMcm": -8.328320671990852e-12
+      "closureMcm": -8.328320671990852e-12,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -2464,7 +2564,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": 2.4083068872471358e-11
+      "closureMcm": 2.4083068872471358e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 645.7615306920919,
@@ -2473,7 +2574,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": -2.1821544571309914e-11
+      "closureMcm": -2.1821544571309914e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 646.190182160892,
@@ -2482,7 +2584,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": -1.1312617509418033e-11
+      "closureMcm": -1.1312617509418033e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 646.6423254861274,
@@ -2491,7 +2594,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": -7.731482121187128e-12
+      "closureMcm": -7.731482121187128e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 647.1082065694931,
@@ -2500,7 +2604,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": 4.1274761386489445e-12
+      "closureMcm": 4.1274761386489445e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 647.5765589641799,
@@ -2509,7 +2614,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": -1.3721357383644772e-11
+      "closureMcm": -1.3721357383644772e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 648.0358442015556,
@@ -2518,7 +2624,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": -1.6947221403995627e-11
+      "closureMcm": -1.6947221403995627e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 648.4755219458215,
@@ -2527,7 +2634,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": 1.4842571616213718e-12
+      "closureMcm": 1.4842571616213718e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 648.8872103859572,
@@ -2536,7 +2644,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": 6.053046952558816e-12
+      "closureMcm": 6.053046952558816e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 649.2656089322957,
@@ -2545,7 +2654,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": 2.091049555730251e-11
+      "closureMcm": 2.091049555730251e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 649.6090817852113,
@@ -2554,7 +2664,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": -1.058431120526393e-11
+      "closureMcm": -1.058431120526393e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 649.9198379434964,
@@ -2563,7 +2674,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": 5.8363314181519854e-12
+      "closureMcm": 5.8363314181519854e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.2036880595002,
@@ -2572,7 +2684,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": 9.655609645164986e-13
+      "closureMcm": 9.655609645164986e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.4694047947938,
@@ -2581,7 +2694,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41026850000000004,
-      "closureMcm": -2.2830515256089257e-11
+      "closureMcm": -2.2830515256089257e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.7277022833625,
@@ -2590,7 +2704,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41058364761707183,
-      "closureMcm": -4.808653475407709e-12
+      "closureMcm": -4.808653475407709e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.9898505414999,
@@ -2599,7 +2714,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41123043083750466,
-      "closureMcm": -7.767453347184983e-12
+      "closureMcm": -7.767453347184983e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.2668478508813,
@@ -2608,7 +2724,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.4119141141916768,
-      "closureMcm": -1.1575740366254195e-11
+      "closureMcm": -1.1575740366254195e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.5679947932575,
@@ -2617,7 +2734,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.41265694713934614,
-      "closureMcm": 2.610744953557287e-12
+      "closureMcm": 2.610744953557287e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.8990200495472,
@@ -2626,7 +2744,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.4155921316736712,
-      "closureMcm": -8.308076449026203e-12
+      "closureMcm": -8.308076449026203e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.2614932157425,
@@ -2635,7 +2754,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.4190537602103406,
-      "closureMcm": 3.326894315591744e-12
+      "closureMcm": 3.326894315591744e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.6540371739727,
@@ -2644,7 +2764,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.423326715598975,
-      "closureMcm": 3.4247604752124516e-12
+      "closureMcm": 3.4247604752124516e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.0692303275133,
@@ -2653,7 +2774,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.4313179915013565,
-      "closureMcm": -8.166800569142652e-12
+      "closureMcm": -8.166800569142652e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.4974935082964,
@@ -2662,7 +2784,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.43956075003470624,
-      "closureMcm": 1.2091383450041349e-11
+      "closureMcm": 1.2091383450041349e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.9276597852553,
@@ -2671,7 +2794,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.4509938145981722,
-      "closureMcm": -1.2987388942065081e-12
+      "closureMcm": -1.2987388942065081e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.3469422340775,
@@ -2680,7 +2804,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.4630992222978158,
-      "closureMcm": 4.848066392781902e-12
+      "closureMcm": 4.848066392781902e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.7459540254357,
@@ -2689,7 +2814,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.47559758468474805,
-      "closureMcm": 1.3797685216587752e-11
+      "closureMcm": 1.3797685216587752e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 655.1160482192184,
@@ -2698,7 +2824,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.4887623351575997,
-      "closureMcm": -2.4985458146886685e-11
+      "closureMcm": -2.4985458146886685e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 655.4525979255022,
@@ -2707,7 +2834,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.5007339082101129,
-      "closureMcm": -1.2806533611353643e-11
+      "closureMcm": -1.2806533611353643e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 655.7540393256422,
@@ -2716,7 +2844,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.5118007269025326,
-      "closureMcm": 1.7469359292476838e-11
+      "closureMcm": 1.7469359292476838e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.0214915312949,
@@ -2725,10 +2854,13 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 150,
       "evaporationMcm": 0.5219118798829495,
-      "closureMcm": 2.4367730055985248e-11
+      "closureMcm": 2.4367730055985248e-11,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -3372,7 +3504,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.5770496020195424e-11
+      "closureMcm": -1.5770496020195424e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.1724621426474,
@@ -3381,7 +3514,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.6900258970053983e-11
+      "closureMcm": 1.6900258970053983e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.2666742334146,
@@ -3390,7 +3524,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.0011547146859812e-11
+      "closureMcm": 1.0011547146859812e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.3648016335878,
@@ -3399,7 +3534,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.9095836023552692e-11
+      "closureMcm": 1.9095836023552692e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.4652186638253,
@@ -3408,7 +3544,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -4.6203041392800515e-12
+      "closureMcm": -4.6203041392800515e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.566047586082,
@@ -3417,7 +3554,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.62403432316205e-11
+      "closureMcm": -2.62403432316205e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.6653508596671,
@@ -3426,7 +3564,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.6201263381153694e-11
+      "closureMcm": 2.6201263381153694e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.7613355148839,
@@ -3435,7 +3574,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.468691834816127e-11
+      "closureMcm": -1.468691834816127e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.8526077763977,
@@ -3444,7 +3584,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.3208101279360562e-11
+      "closureMcm": 1.3208101279360562e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.9382911507076,
@@ -3453,7 +3594,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.5078605031249026e-11
+      "closureMcm": 1.5078605031249026e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.0181248271025,
@@ -3462,7 +3604,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.0133227590358729e-11
+      "closureMcm": 1.0133227590358729e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.0924848547666,
@@ -3471,7 +3614,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.0675905432199215e-11
+      "closureMcm": 2.0675905432199215e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.1623413703032,
@@ -3480,7 +3624,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.1228352409252693e-11
+      "closureMcm": 2.1228352409252693e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.2291578462955,
@@ -3489,7 +3634,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.949729266925715e-11
+      "closureMcm": -1.949729266925715e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.2947268157843,
@@ -3498,7 +3644,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.1334045641197008e-11
+      "closureMcm": -2.1334045641197008e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.3609676742142,
@@ -3507,7 +3654,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.084110661826344e-11
+      "closureMcm": 2.084110661826344e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.4297247741089,
@@ -3516,7 +3664,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.679900663020817e-11
+      "closureMcm": -1.679900663020817e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.5025597607778,
@@ -3525,7 +3674,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 9.066525308298878e-12
+      "closureMcm": 9.066525308298878e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.5805729899449,
@@ -3534,7 +3684,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.26840768391412e-11
+      "closureMcm": 2.26840768391412e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.66425834311,
@@ -3543,7 +3694,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.354560990625032e-11
+      "closureMcm": 2.354560990625032e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.7534263954097,
@@ -3552,7 +3704,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 7.37720995402924e-12
+      "closureMcm": 7.37720995402924e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.8473139716403,
@@ -3561,7 +3714,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.7505996652289468e-11
+      "closureMcm": 1.7505996652289468e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 651.9446408704914,
@@ -3570,7 +3724,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.2071233729548112e-11
+      "closureMcm": -2.2071233729548112e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.0437376438723,
@@ -3579,7 +3734,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.2287949263954943e-11
+      "closureMcm": 2.2287949263954943e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.142727998759,
@@ -3588,7 +3744,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.2420287021086551e-11
+      "closureMcm": -1.2420287021086551e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.2397397706826,
@@ -3597,7 +3754,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.3391066861222498e-11
+      "closureMcm": 2.3391066861222498e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.3331106286546,
@@ -3606,7 +3764,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.5766055955500633e-12
+      "closureMcm": -2.5766055955500633e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.4215697391204,
@@ -3615,7 +3774,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.1165291741453984e-11
+      "closureMcm": -2.1165291741453984e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.5043756121017,
@@ -3624,7 +3784,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -7.752021247142693e-12
+      "closureMcm": -7.752021247142693e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.58137426022,
@@ -3633,7 +3794,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.0879298290310544e-11
+      "closureMcm": -2.0879298290310544e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.6530295019709,
@@ -3642,7 +3804,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 7.430500659211248e-12
+      "closureMcm": 7.430500659211248e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.7202950076052,
@@ -3651,7 +3814,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.404920707022029e-11
+      "closureMcm": -2.404920707022029e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.7847005522491,
@@ -3660,7 +3824,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.552624695477789e-11
+      "closureMcm": -1.552624695477789e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.8480238040287,
@@ -3669,7 +3834,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.2019718553801795e-11
+      "closureMcm": 1.2019718553801795e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.9120985651253,
@@ -3678,7 +3844,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 5.9818816566803434e-12
+      "closureMcm": 5.9818816566803434e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.9786819359036,
@@ -3687,7 +3854,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.5974777884130162e-11
+      "closureMcm": -2.5974777884130162e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.0492035151462,
@@ -3696,7 +3864,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.496935991302962e-11
+      "closureMcm": 2.496935991302962e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.1245679531994,
@@ -3705,7 +3874,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.4138912263206294e-11
+      "closureMcm": 1.4138912263206294e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.2051958554945,
@@ -3714,7 +3884,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -6.140865593806666e-12
+      "closureMcm": -6.140865593806666e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.2908153722346,
@@ -3723,7 +3894,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.9542589768661855e-11
+      "closureMcm": 1.9542589768661855e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.3806186071209,
@@ -3732,7 +3904,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -4.292566302410705e-12
+      "closureMcm": -4.292566302410705e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.4733093618902,
@@ -3741,7 +3914,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.4308554341369017e-11
+      "closureMcm": 1.4308554341369017e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.5672480098989,
@@ -3750,7 +3924,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 7.782219313412497e-12
+      "closureMcm": 7.782219313412497e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.6606013348164,
@@ -3759,7 +3934,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.255884285455977e-11
+      "closureMcm": -1.255884285455977e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.751513160608,
@@ -3768,7 +3944,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 5.03419528286031e-12
+      "closureMcm": 5.03419528286031e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.8384539579627,
@@ -3777,7 +3954,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.1164403563034284e-11
+      "closureMcm": 2.1164403563034284e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.9203763482274,
@@ -3786,7 +3964,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.2852830738884222e-11
+      "closureMcm": -2.2852830738884222e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.9967313971131,
@@ -3795,10 +3974,13 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -8.602896173215413e-12
+      "closureMcm": -8.602896173215413e-12,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -3974,7 +4156,8 @@
       "spillCumecs": 1245.4440692224114,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.009683474558821948,
-      "closureMcm": -7.391153661329142e-12
+      "closureMcm": -7.391153661329142e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.9766031226615,
@@ -3983,7 +4166,8 @@
       "spillCumecs": 1243.4019350033443,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.009676045461461348,
-      "closureMcm": -1.4992162025717626e-11
+      "closureMcm": -1.4992162025717626e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.9683870353813,
@@ -3992,7 +4176,8 @@
       "spillCumecs": 1241.7929028577669,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.009670200536970226,
-      "closureMcm": 2.3953301148127437e-11
+      "closureMcm": 2.3953301148127437e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.9618787821472,
@@ -4001,7 +4186,8 @@
       "spillCumecs": 1240.5168502232218,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.009665570565619501,
-      "closureMcm": -1.4696646677414549e-12
+      "closureMcm": -1.4696646677414549e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.9563816387121,
@@ -4010,7 +4196,8 @@
       "spillCumecs": 1239.4380192395377,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.009661659897779732,
-      "closureMcm": 2.0333682654305463e-11
+      "closureMcm": 2.0333682654305463e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.9510978149294,
@@ -4019,7 +4206,8 @@
       "spillCumecs": 1238.4001670569487,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.009657900985540762,
-      "closureMcm": -1.5100138153756326e-11
+      "closureMcm": -1.5100138153756326e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.9451987058115,
@@ -4028,7 +4216,8 @@
       "spillCumecs": 1237.2404315533352,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.009653703399055472,
-      "closureMcm": 1.9921179289505986e-11
+      "closureMcm": 1.9921179289505986e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.9379579296215,
@@ -4037,7 +4226,8 @@
       "spillCumecs": 1235.8154432012225,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.009648550862718612,
-      "closureMcm": 1.703055925450503e-11
+      "closureMcm": 1.703055925450503e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.9287991599674,
@@ -4046,7 +4236,8 @@
       "spillCumecs": 1234.010635714829,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.0096420334822328,
-      "closureMcm": -1.9271143708587957e-11
+      "closureMcm": -1.9271143708587957e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.9173633057712,
@@ -4055,7 +4246,8 @@
       "spillCumecs": 1231.7533984301954,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.00963389572838681,
-      "closureMcm": -6.696854876198088e-12
+      "closureMcm": -6.696854876198088e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.9035520617587,
@@ -4064,7 +4256,8 @@
       "spillCumecs": 1229.0217740438438,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.009624067647147476,
-      "closureMcm": 6.643175592957462e-13
+      "closureMcm": 6.643175592957462e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.8874928821807,
@@ -4073,10 +4266,13 @@
       "spillCumecs": 1225.8378932202497,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.009612642436383365,
-      "closureMcm": 1.1461803728352038e-12
+      "closureMcm": 1.1461803728352038e-12,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -4226,7 +4422,8 @@
       "spillCumecs": 1780.0146050347864,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.20786396564351842,
-      "closureMcm": -2.2190443926817238e-11
+      "closureMcm": -2.2190443926817238e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.85458431155,
@@ -4235,7 +4432,8 @@
       "spillCumecs": 1985.1492737056692,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.22130366956760167,
-      "closureMcm": -8.343936652721595e-12
+      "closureMcm": -8.343936652721595e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.695658661843,
@@ -4244,7 +4442,8 @@
       "spillCumecs": 2160.682876289444,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.23382197454174994,
-      "closureMcm": 4.684835852586389e-12
+      "closureMcm": 4.684835852586389e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.4811750252577,
@@ -4253,7 +4452,8 @@
       "spillCumecs": 2312.6202111899097,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.24547843737482403,
-      "closureMcm": -1.4629963906998e-13
+      "closureMcm": -1.4629963906998e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 659.196053803812,
@@ -4262,7 +4462,8 @@
       "spillCumecs": 2442.69428814126,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.2561023279550761,
-      "closureMcm": -1.450989328688479e-11
+      "closureMcm": -1.450989328688479e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 659.8212095592907,
@@ -4271,7 +4472,8 @@
       "spillCumecs": 2551.012818764305,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.26530269534516204,
-      "closureMcm": 1.610711564126177e-11
+      "closureMcm": 1.610711564126177e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.3381918484433,
@@ -4280,7 +4482,8 @@
       "spillCumecs": 2637.2298328607694,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.27296675596132386,
-      "closureMcm": 1.6999568419606703e-11
+      "closureMcm": 1.6999568419606703e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.732463168701,
@@ -4289,7 +4492,8 @@
       "spillCumecs": 2701.1333356599057,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.278811634012823,
-      "closureMcm": -1.9926116312518616e-11
+      "closureMcm": -1.9926116312518616e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.9959421960117,
@@ -4298,7 +4502,8 @@
       "spillCumecs": 2743.0082787993174,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.28271764711367736,
-      "closureMcm": 2.1166957075990922e-12
+      "closureMcm": 2.1166957075990922e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 661.1284399309642,
@@ -4307,10 +4512,13 @@
       "spillCumecs": 2763.826518207566,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.2846817935366132,
-      "closureMcm": 2.6773194772289344e-11
+      "closureMcm": 2.6773194772289344e-11,
+      "curveSegment": "extrapolated"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -4954,7 +5162,8 @@
       "spillCumecs": 3023.681361571817,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.210287508574993e-12
+      "closureMcm": -2.210287508574993e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9984343437656,
@@ -4963,7 +5172,8 @@
       "spillCumecs": 3024.3819433156873,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.058431120526393e-11
+      "closureMcm": 1.058431120526393e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0058068811397,
@@ -4972,7 +5182,8 @@
       "spillCumecs": 3026.7538641695123,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.0671020450890865e-11
+      "closureMcm": 2.0671020450890865e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0171025876507,
@@ -4981,7 +5192,8 @@
       "spillCumecs": 3030.3843606998494,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.0598633082281594e-11
+      "closureMcm": 1.0598633082281594e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0306284477082,
@@ -4990,7 +5202,8 @@
       "spillCumecs": 3034.72592560546,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.8592904993397497e-11
+      "closureMcm": -1.8592904993397497e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0444454763431,
@@ -4999,7 +5212,8 @@
       "spillCumecs": 3039.154546727537,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.1924462245692666e-11
+      "closureMcm": 2.1924462245692666e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0565666983651,
@@ -5008,7 +5222,8 @@
       "spillCumecs": 3043.0343223927844,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.8563595105547392e-11
+      "closureMcm": 1.8563595105547392e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0652279474517,
@@ -5017,7 +5232,8 @@
       "spillCumecs": 3045.803598288205,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.7148282793755243e-11
+      "closureMcm": 1.7148282793755243e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0690568025271,
@@ -5026,7 +5242,8 @@
       "spillCumecs": 3047.0270023988164,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.0843993198127464e-11
+      "closureMcm": 2.0843993198127464e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0671997044775,
@@ -5035,7 +5252,8 @@
       "spillCumecs": 3046.433679743991,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.5968920630271555e-11
+      "closureMcm": -1.5968920630271555e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0594331833003,
@@ -5044,7 +5262,8 @@
       "spillCumecs": 3043.951107420505,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -9.322764782382365e-12
+      "closureMcm": -9.322764782382365e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0461767842424,
@@ -5053,7 +5272,8 @@
       "spillCumecs": 3039.7090090321108,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.5476064874064832e-11
+      "closureMcm": -1.5476064874064832e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.028438223904,
@@ -5062,7 +5282,8 @@
       "spillCumecs": 3034.023323556721,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.823385886723372e-11
+      "closureMcm": -1.823385886723372e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0077831782853,
@@ -5071,7 +5292,8 @@
       "spillCumecs": 3027.3893701799325,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -8.15525424968655e-12
+      "closureMcm": -8.15525424968655e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.986030184272,
@@ -5080,7 +5302,8 @@
       "spillCumecs": 3020.3870264545094,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.503375202105417e-11
+      "closureMcm": -1.503375202105417e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9651831346488,
@@ -5089,7 +5312,8 @@
       "spillCumecs": 3013.6610406658374,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 3.0331293032759277e-13
+      "closureMcm": 3.0331293032759277e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9471467183856,
@@ -5098,7 +5322,8 @@
       "spillCumecs": 3007.8297279012113,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.1687984741447508e-11
+      "closureMcm": 2.1687984741447508e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9334790269492,
@@ -5107,7 +5332,8 @@
       "spillCumecs": 3003.4033171603946,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.8809398483199402e-11
+      "closureMcm": 1.8809398483199402e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9253325027439,
@@ -5116,7 +5342,8 @@
       "spillCumecs": 3000.761882757973,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.7780776850884195e-11
+      "closureMcm": 1.7780776850884195e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9232080463524,
@@ -5125,7 +5352,8 @@
       "spillCumecs": 3000.0726652857543,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -5.417832849019533e-12
+      "closureMcm": -5.417832849019533e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9269474318592,
@@ -5134,7 +5362,8 @@
       "spillCumecs": 3001.28569318761,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 5.087374965739855e-12
+      "closureMcm": 5.087374965739855e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9357507885636,
@@ -5143,7 +5372,8 @@
       "spillCumecs": 3004.1395005136474,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.977751296067254e-12
+      "closureMcm": -1.977751296067254e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9482646706622,
@@ -5152,7 +5382,8 @@
       "spillCumecs": 3008.191499121946,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.745581457157641e-11
+      "closureMcm": -1.745581457157641e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9626916909843,
@@ -5161,7 +5392,8 @@
       "spillCumecs": 3012.8562095135085,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 7.362332965499263e-12
+      "closureMcm": 7.362332965499263e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9770969560916,
@@ -5170,7 +5402,8 @@
       "spillCumecs": 3017.506690976171,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.0446310483303023e-11
+      "closureMcm": 1.0446310483303023e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.989528122664,
@@ -5179,7 +5412,8 @@
       "spillCumecs": 3021.5141165974387,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.397770788003072e-12
+      "closureMcm": -1.397770788003072e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9982482454731,
@@ -5188,7 +5422,8 @@
       "spillCumecs": 3024.32204699197,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 6.519229600598919e-13
+      "closureMcm": 6.519229600598919e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.0019264086379,
@@ -5197,7 +5432,8 @@
       "spillCumecs": 3025.505655546054,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 4.260036767789188e-12
+      "closureMcm": 4.260036767789188e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9998134033586,
@@ -5206,7 +5442,8 @@
       "spillCumecs": 3024.825761045581,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.4412027127264082e-11
+      "closureMcm": -1.4412027127264082e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9917665273747,
@@ -5215,7 +5452,8 @@
       "spillCumecs": 3022.2351448517775,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.3632428519372297e-11
+      "closureMcm": -1.3632428519372297e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9783232109761,
@@ -5224,7 +5462,8 @@
       "spillCumecs": 3017.9022343924103,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.3033574219889488e-11
+      "closureMcm": 1.3033574219889488e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9606125705725,
@@ -5233,7 +5472,8 @@
       "spillCumecs": 3012.1844098629617,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 7.594813666855771e-12
+      "closureMcm": 7.594813666855771e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9402068381263,
@@ -5242,7 +5482,8 @@
       "spillCumecs": 3005.58299691204,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -9.405809464624326e-13
+      "closureMcm": -9.405809464624326e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9190006149832,
@@ -5251,7 +5492,8 @@
       "spillCumecs": 2998.707220244433,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.027578105412431e-11
+      "closureMcm": -2.027578105412431e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.899017134335,
@@ -5260,7 +5502,8 @@
       "spillCumecs": 2992.2134386653192,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.1237677455255835e-11
+      "closureMcm": -1.1237677455255835e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.8820713795261,
@@ -5269,7 +5512,8 @@
       "spillCumecs": 2986.6957260941285,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.4332535158700921e-11
+      "closureMcm": -1.4332535158700921e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.8697522079972,
@@ -5278,7 +5522,8 @@
       "spillCumecs": 2982.6780692679285,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -6.63313848292546e-12
+      "closureMcm": -6.63313848292546e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.8630826490398,
@@ -5287,7 +5532,8 @@
       "spillCumecs": 2980.5006633443736,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -2.0434876013553094e-11
+      "closureMcm": -2.0434876013553094e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.8624669434145,
@@ -5296,7 +5542,8 @@
       "spillCumecs": 2980.2995741822956,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -3.1250002585636594e-13
+      "closureMcm": -3.1250002585636594e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.8676461222475,
@@ -5305,7 +5552,8 @@
       "spillCumecs": 2981.9906687878547,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.0051737220351242e-11
+      "closureMcm": -1.0051737220351242e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.8777265810248,
@@ -5314,7 +5562,8 @@
       "spillCumecs": 2985.2793722603305,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.4553470368005037e-11
+      "closureMcm": 2.4553470368005037e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.8912784629091,
@@ -5323,7 +5572,8 @@
       "spillCumecs": 2989.6949107827,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.0609735312527846e-11
+      "closureMcm": -1.0609735312527846e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9064728967172,
@@ -5332,7 +5582,8 @@
       "spillCumecs": 2994.637891253004,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 6.907807659217724e-13
+      "closureMcm": 6.907807659217724e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9213155258456,
@@ -5341,7 +5592,8 @@
       "spillCumecs": 2999.458559220452,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.0375922343541788e-11
+      "closureMcm": -1.0375922343541788e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9338898919513,
@@ -5350,7 +5602,8 @@
       "spillCumecs": 3003.5364747671,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 1.9434454046063365e-11
+      "closureMcm": 1.9434454046063365e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9425048634312,
@@ -5359,7 +5612,8 @@
       "spillCumecs": 3006.3271502534685,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": 2.5713209339528476e-11
+      "closureMcm": 2.5713209339528476e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9459080520494,
@@ -5368,7 +5622,8 @@
       "spillCumecs": 3007.428842588891,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -4.473088566214756e-12
+      "closureMcm": -4.473088566214756e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.9434237168018,
@@ -5377,10 +5632,13 @@
       "spillCumecs": 3006.624644520733,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0,
-      "closureMcm": -1.9577950371996167e-11
+      "closureMcm": -1.9577950371996167e-11,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -5491,7 +5749,8 @@
       "spillCumecs": 4043.6903218633292,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.38626420977024656,
-      "closureMcm": 3.5015879085165125e-11
+      "closureMcm": 3.5015879085165125e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 660.2987654994034,
@@ -5500,7 +5759,8 @@
       "spillCumecs": 4742.48209802574,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.4085734496447357,
-      "closureMcm": 2.0635437802951628e-11
+      "closureMcm": 2.0635437802951628e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 661.1095509635317,
@@ -5509,7 +5769,8 @@
       "spillCumecs": 5330.864034104952,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.42660267522508966,
-      "closureMcm": -1.0609624290225383e-11
+      "closureMcm": -1.0609624290225383e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 661.7586923535556,
@@ -5518,7 +5779,8 @@
       "spillCumecs": 5818.200923630356,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.4410375831736626,
-      "closureMcm": 1.7787327166729483e-11
+      "closureMcm": 1.7787327166729483e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 662.2572899604562,
@@ -5527,7 +5789,8 @@
       "spillCumecs": 6202.0500549400585,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.4521249995607044,
-      "closureMcm": -1.31215038834398e-11
+      "closureMcm": -1.31215038834398e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 662.6061446238389,
@@ -5536,7 +5799,8 @@
       "spillCumecs": 6475.437972770819,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.45988243185568084,
-      "closureMcm": -3.091710221170274e-11
+      "closureMcm": -3.091710221170274e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 662.8043226959297,
@@ -5545,10 +5809,13 @@
       "spillCumecs": 6632.486657584385,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.4642891194666943,
-      "closureMcm": -8.491818359601666e-12
+      "closureMcm": -8.491818359601666e-12,
+      "curveSegment": "extrapolated"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -5880,7 +6147,8 @@
       "spillCumecs": 1374.1801378579828,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04025948637751623,
-      "closureMcm": -1.672403188157645e-11
+      "closureMcm": -1.672403188157645e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.0640968612693,
@@ -5889,7 +6157,8 @@
       "spillCumecs": 1376.8682486387704,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.040335505780718386,
-      "closureMcm": -1.458659582009858e-11
+      "closureMcm": -1.458659582009858e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.1020389625057,
@@ -5898,7 +6167,8 @@
       "spillCumecs": 1379.8454438809824,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.0404198738370277,
-      "closureMcm": -1.4653077362591915e-11
+      "closureMcm": -1.4653077362591915e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.1427734680362,
@@ -5907,7 +6177,8 @@
       "spillCumecs": 1383.0346164350563,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04051045108352541,
-      "closureMcm": 1.717997966110829e-11
+      "closureMcm": 1.717997966110829e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.1850636051589,
@@ -5916,7 +6187,8 @@
       "spillCumecs": 1386.3378199283673,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.0406045084705944,
-      "closureMcm": -2.4572545387346878e-11
+      "closureMcm": -2.4572545387346878e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.2274822868368,
@@ -5925,7 +6197,8 @@
       "spillCumecs": 1389.6431762171246,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04069883961301024,
-      "closureMcm": -5.7375215689603465e-12
+      "closureMcm": -5.7375215689603465e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.2685812351583,
@@ -5934,7 +6207,8 @@
       "spillCumecs": 1392.8382143191366,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04079022723449805,
-      "closureMcm": -1.658955611771873e-11
+      "closureMcm": -1.658955611771873e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.3070556920228,
@@ -5943,7 +6217,8 @@
       "spillCumecs": 1395.822596274078,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.040875779036781974,
-      "closureMcm": 5.309981621071103e-12
+      "closureMcm": 5.309981621071103e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.3418649070591,
@@ -5952,7 +6227,8 @@
       "spillCumecs": 1398.5171858001636,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.0409531808073365,
-      "closureMcm": -5.287943694032293e-12
+      "closureMcm": -5.287943694032293e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.3723780393673,
@@ -5961,7 +6237,8 @@
       "spillCumecs": 1400.8749515515526,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.041021029808337064,
-      "closureMcm": 2.61408950041897e-12
+      "closureMcm": 2.61408950041897e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.398450038956,
@@ -5970,7 +6247,8 @@
       "spillCumecs": 1402.8864092119477,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.041079003506622504,
-      "closureMcm": 6.867485746742119e-12
+      "closureMcm": 6.867485746742119e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.4203326068518,
@@ -5979,7 +6257,8 @@
       "spillCumecs": 1404.5724283049399,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04112766158459574,
-      "closureMcm": 2.2908175356661786e-11
+      "closureMcm": 2.2908175356661786e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.4388191698533,
@@ -5988,7 +6267,8 @@
       "spillCumecs": 1405.9952148000255,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.0411687683060858,
-      "closureMcm": -1.4881366972030463e-11
+      "closureMcm": -1.4881366972030463e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.4549987540157,
@@ -5997,7 +6277,8 @@
       "spillCumecs": 1407.2392682058467,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.041204745229429254,
-      "closureMcm": -9.535011669115079e-13
+      "closureMcm": -9.535011669115079e-13,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.4702017757104,
@@ -6006,7 +6287,8 @@
       "spillCumecs": 1408.4072320194941,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04123855066846957,
-      "closureMcm": 5.11210518361338e-12
+      "closureMcm": 5.11210518361338e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.4858970473042,
@@ -6015,7 +6297,8 @@
       "spillCumecs": 1409.6119974130847,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.0412734506743856,
-      "closureMcm": 2.1888116319424e-12
+      "closureMcm": 2.1888116319424e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.503453478999,
@@ -6024,7 +6307,8 @@
       "spillCumecs": 1410.958406108774,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04131249122798947,
-      "closureMcm": 4.662548125367039e-12
+      "closureMcm": 4.662548125367039e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.5240004270747,
@@ -6033,7 +6317,8 @@
       "spillCumecs": 1412.5325286097866,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04135819174989965,
-      "closureMcm": 1.653423925551678e-11
+      "closureMcm": 1.653423925551678e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.548399128114,
@@ -6042,7 +6327,8 @@
       "spillCumecs": 1414.399462528859,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04141245934075138,
-      "closureMcm": 5.559934457277649e-12
+      "closureMcm": 5.559934457277649e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.5769703596357,
@@ -6051,7 +6337,8 @@
       "spillCumecs": 1416.5825415336649,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04147599129168586,
-      "closureMcm": -2.3140656058018294e-12
+      "closureMcm": -2.3140656058018294e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.6096650185946,
@@ -6060,7 +6347,8 @@
       "spillCumecs": 1419.0765641799285,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04154869113534685,
-      "closureMcm": -2.2270206512242652e-11
+      "closureMcm": -2.2270206512242652e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.645898804684,
@@ -6069,7 +6357,8 @@
       "spillCumecs": 1421.8354487740828,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.041629260582095276,
-      "closureMcm": 8.482450852831391e-12
+      "closureMcm": 8.482450852831391e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.6846963415572,
@@ -6078,7 +6367,8 @@
       "spillCumecs": 1424.7836179541187,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04171553078508662,
-      "closureMcm": -1.6471587982458402e-11
+      "closureMcm": -1.6471587982458402e-11,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 660.7248268346092,
@@ -6087,10 +6377,13 @@
       "spillCumecs": 1427.826671906552,
       "fixedReleaseCumecs": 0,
       "evaporationMcm": 0.04180476494943693,
-      "closureMcm": -3.0528149452813125e-12
+      "closureMcm": -3.0528149452813125e-12,
+      "curveSegment": "extrapolated"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -6149,7 +6442,8 @@
       "spillCumecs": 3117.5571101632954,
       "fixedReleaseCumecs": 200,
       "evaporationMcm": 0.48535387139226494,
-      "closureMcm": -2.6473045977581933e-11
+      "closureMcm": -2.6473045977581933e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.8871183626397,
@@ -6158,7 +6452,8 @@
       "spillCumecs": 2535.8836672530792,
       "fixedReleaseCumecs": 200,
       "evaporationMcm": 0.44357633331286234,
-      "closureMcm": -1.0359324509323642e-11
+      "closureMcm": -1.0359324509323642e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 655.8600747183776,
@@ -6167,10 +6462,13 @@
       "spillCumecs": 1966.5593936344576,
       "fixedReleaseCumecs": 200,
       "evaporationMcm": 0.41264754008148624,
-      "closureMcm": -1.6321777263073045e-11
+      "closureMcm": -1.6321777263073045e-11,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -6203,10 +6501,13 @@
       "spillCumecs": 257.44324986358845,
       "fixedReleaseCumecs": 50,
       "evaporationMcm": 0,
-      "closureMcm": 2.5272672843357213e-11
+      "closureMcm": 2.5272672843357213e-11,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -6486,7 +6787,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.30500196880731795,
-      "closureMcm": 2.5970503525485356e-11
+      "closureMcm": 2.5970503525485356e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 634.4893710921497,
@@ -6495,7 +6797,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.30280587715944995,
-      "closureMcm": -2.347011474057581e-13
+      "closureMcm": -2.347011474057581e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 634.2470336311117,
@@ -6504,7 +6807,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.3009243335155243,
-      "closureMcm": -2.4862334413455756e-11
+      "closureMcm": -2.4862334413455756e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 634.0109351907113,
@@ -6513,7 +6817,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.29909070082068245,
-      "closureMcm": 2.09214867652463e-11
+      "closureMcm": 2.09214867652463e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 633.777968782356,
@@ -6522,7 +6827,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.29728194962621196,
-      "closureMcm": -2.179262326151843e-11
+      "closureMcm": -2.179262326151843e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 633.5444452700029,
@@ -6531,7 +6837,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.29548693946558213,
-      "closureMcm": -7.685407865665184e-12
+      "closureMcm": -7.685407865665184e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 633.3065157775657,
@@ -6540,7 +6847,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.29372012100642725,
-      "closureMcm": 9.331979633486753e-13
+      "closureMcm": 9.331979633486753e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 633.060568744395,
@@ -6549,7 +6857,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.29189330463336655,
-      "closureMcm": -8.978928711655954e-13
+      "closureMcm": -8.978928711655954e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 632.8036145260158,
@@ -6558,7 +6867,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.28998464869924606,
-      "closureMcm": -2.3096025092428363e-11
+      "closureMcm": -2.3096025092428363e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 632.5336077976524,
@@ -6567,7 +6877,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.28795035728954804,
-      "closureMcm": -1.439343089160161e-11
+      "closureMcm": -1.439343089160161e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 632.2496528341499,
@@ -6576,7 +6887,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.28571787127641785,
-      "closureMcm": -1.3964940315247532e-12
+      "closureMcm": -1.3964940315247532e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 631.952136679802,
@@ -6585,7 +6897,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.28337939430324366,
-      "closureMcm": 1.1764145213533084e-11
+      "closureMcm": 1.1764145213533084e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 631.6427660801643,
@@ -6594,7 +6907,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.28094714139009136,
-      "closureMcm": -1.8407164681377708e-11
+      "closureMcm": -1.8407164681377708e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 631.3242577213942,
@@ -6603,7 +6917,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.2782827292303387,
-      "closureMcm": 3.7969627442180354e-13
+      "closureMcm": 3.7969627442180354e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 631.0000854471162,
@@ -6612,7 +6927,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.27554532185723807,
-      "closureMcm": -1.0976830555620154e-11
+      "closureMcm": -1.0976830555620154e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 630.6742230314368,
@@ -6621,7 +6937,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.27279363616957786,
-      "closureMcm": -2.154509903817825e-11
+      "closureMcm": -2.154509903817825e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 630.3506702366092,
@@ -6630,7 +6947,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.26997170344405347,
-      "closureMcm": -6.517175688003363e-12
+      "closureMcm": -6.517175688003363e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 630.0328413322959,
@@ -6639,7 +6957,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.26717346645486256,
-      "closureMcm": 2.2508828134704117e-11
+      "closureMcm": 2.2508828134704117e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 629.7234343377678,
@@ -6648,7 +6967,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.2644494096470586,
-      "closureMcm": 1.6678380898582645e-11
+      "closureMcm": 1.6678380898582645e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 629.4239116647504,
@@ -6657,10 +6977,13 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 250,
       "evaporationMcm": 0.26178223110279997,
-      "closureMcm": -1.131650329000422e-11
+      "closureMcm": -1.131650329000422e-11,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -7148,7 +7471,8 @@
       "spillCumecs": 2047.6555635970724,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026077464123899143,
-      "closureMcm": -2.3449096830940874e-11
+      "closureMcm": -2.3449096830940874e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.0291189930961,
@@ -7157,7 +7481,8 @@
       "spillCumecs": 2056.9223140486424,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026110009896951607,
-      "closureMcm": -1.9625807923251415e-11
+      "closureMcm": -1.9625807923251415e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.0509492287152,
@@ -7166,7 +7491,8 @@
       "spillCumecs": 2068.6900517376016,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026151269516886243,
-      "closureMcm": 9.154520891341278e-12
+      "closureMcm": 9.154520891341278e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.0760698688357,
@@ -7175,7 +7501,8 @@
       "spillCumecs": 2082.2591662984382,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026198760087033916,
-      "closureMcm": -6.4648356112861904e-12
+      "closureMcm": -6.4648356112861904e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.102921196576,
@@ -7184,7 +7511,8 @@
       "spillCumecs": 2096.7957855197096,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026249522522126794,
-      "closureMcm": -2.5479691273533334e-11
+      "closureMcm": -2.5479691273533334e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1295923172396,
@@ -7193,7 +7521,8 @@
       "spillCumecs": 2111.2681782361456,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.02629994427574147,
-      "closureMcm": -8.867552525604339e-12
+      "closureMcm": -8.867552525604339e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1543134130086,
@@ -7202,7 +7531,8 @@
       "spillCumecs": 2124.7120402130518,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026346677350586278,
-      "closureMcm": -6.948875502787999e-12
+      "closureMcm": -6.948875502787999e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1753934673534,
@@ -7211,7 +7541,8 @@
       "spillCumecs": 2136.198273545411,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026386518653297882,
-      "closureMcm": 8.355312969277051e-12
+      "closureMcm": 8.355312969277051e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1916374940403,
@@ -7220,7 +7551,8 @@
       "spillCumecs": 2145.063493080908,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026417219863736036,
-      "closureMcm": 2.4052555086528926e-11
+      "closureMcm": 2.4052555086528926e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.2022828899231,
@@ -7229,7 +7561,8 @@
       "spillCumecs": 2150.8798799416295,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026437340803399614,
-      "closureMcm": -1.4060239084123793e-11
+      "closureMcm": -1.4060239084123793e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.2071708916801,
@@ -7238,7 +7571,8 @@
       "spillCumecs": 2153.5523241202604,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.02644658157072117,
-      "closureMcm": -6.00235139369687e-13
+      "closureMcm": -6.00235139369687e-13,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.2067859347858,
@@ -7247,7 +7581,8 @@
       "spillCumecs": 2153.341814388167,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026445853809712455,
-      "closureMcm": -2.2163049173684612e-11
+      "closureMcm": -2.2163049173684612e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.2021449565069,
@@ -7256,7 +7591,8 @@
       "spillCumecs": 2150.8044828922284,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.02643708004027624,
-      "closureMcm": -8.438350712625109e-12
+      "closureMcm": -8.438350712625109e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1946969781354,
@@ -7265,7 +7601,8 @@
       "spillCumecs": 2146.734583565081,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026423002288675883,
-      "closureMcm": -8.871244017161217e-12
+      "closureMcm": -8.871244017161217e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1862067997719,
@@ -7274,7 +7611,8 @@
       "spillCumecs": 2142.0983159541706,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.02640695585156878,
-      "closureMcm": 2.3328960291335576e-11
+      "closureMcm": 2.3328960291335576e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1785421327473,
@@ -7283,7 +7621,8 @@
       "spillCumecs": 2137.9157094975494,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.02639246963089244,
-      "closureMcm": -1.9839168502455706e-11
+      "closureMcm": -1.9839168502455706e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1734552585596,
@@ -7292,7 +7631,8 @@
       "spillCumecs": 2135.1413085560675,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026382855438677546,
-      "closureMcm": -2.6178424011868984e-11
+      "closureMcm": -2.6178424011868984e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1723981421154,
@@ -7301,7 +7641,8 @@
       "spillCumecs": 2134.5649038692873,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026380857488598114,
-      "closureMcm": -1.4630505140722505e-11
+      "closureMcm": -1.4630505140722505e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1763628415194,
@@ -7310,7 +7651,8 @@
       "spillCumecs": 2136.7269685620454,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026388350770471736,
-      "closureMcm": 1.8026014708683036e-11
+      "closureMcm": 1.8026014708683036e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.1857724764822,
@@ -7319,7 +7661,8 @@
       "spillCumecs": 2141.861233044034,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026406134980551228,
-      "closureMcm": -2.4066852677417927e-11
+      "closureMcm": -2.4066852677417927e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.2004332782051,
@@ -7328,7 +7671,8 @@
       "spillCumecs": 2149.8689200258614,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026433844112446626,
-      "closureMcm": -5.593435437045713e-12
+      "closureMcm": -5.593435437045713e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.2194950348313,
@@ -7337,7 +7681,8 @@
       "spillCumecs": 2160.2952791937482,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026469880363348543,
-      "closureMcm": 2.2911474800713094e-11
+      "closureMcm": 2.2911474800713094e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.2417198685856,
@@ -7346,7 +7691,8 @@
       "spillCumecs": 2172.4729837023538,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.0265118964115611,
-      "closureMcm": -8.337826956639205e-12
+      "closureMcm": -8.337826956639205e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.2654018959014,
@@ -7355,7 +7701,8 @@
       "spillCumecs": 2185.474218166882,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.02655665958325366,
-      "closureMcm": -2.4185920627362023e-11
+      "closureMcm": -2.4185920627362023e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.2887353768343,
@@ -7364,7 +7711,8 @@
       "spillCumecs": 2198.309368796012,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026600759862216945,
-      "closureMcm": -2.0396392907962024e-12
+      "closureMcm": -2.0396392907962024e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.3099097569421,
@@ -7373,7 +7721,8 @@
       "spillCumecs": 2209.97851658055,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026640784395499193,
-      "closureMcm": -1.189006879065424e-11
+      "closureMcm": -1.189006879065424e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.3273487352031,
@@ -7382,7 +7731,8 @@
       "spillCumecs": 2219.604545866175,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026673752783901564,
-      "closureMcm": -7.940800794692393e-12
+      "closureMcm": -7.940800794692393e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.3399058246024,
@@ -7391,7 +7741,8 @@
       "spillCumecs": 2226.5444838672815,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026697491961410816,
-      "closureMcm": -4.3956921436105745e-12
+      "closureMcm": -4.3956921436105745e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.346918899746,
@@ -7400,7 +7751,8 @@
       "spillCumecs": 2230.423548226619,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.02671075017996981,
-      "closureMcm": 2.4612298310522362e-11
+      "closureMcm": 2.4612298310522362e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.3483231217728,
@@ -7409,7 +7761,8 @@
       "spillCumecs": 2231.200520371427,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026713404861711348,
-      "closureMcm": -5.376605410889468e-12
+      "closureMcm": -5.376605410889468e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.3446581718748,
@@ -7418,7 +7771,8 @@
       "spillCumecs": 2229.172851108981,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026706476273929303,
-      "closureMcm": 1.598926546719781e-11
+      "closureMcm": 1.598926546719781e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.3370089719484,
@@ -7427,7 +7781,8 @@
       "spillCumecs": 2224.94283691099,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.02669201546146848,
-      "closureMcm": -1.1584407044740175e-11
+      "closureMcm": -1.1584407044740175e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.3268864534093,
@@ -7436,7 +7791,8 @@
       "spillCumecs": 2219.3491940171066,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026672878840170326,
-      "closureMcm": 1.4023775196658761e-11
+      "closureMcm": 1.4023775196658761e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.3160615005445,
@@ -7445,7 +7801,8 @@
       "spillCumecs": 2213.3725857532495,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.02665241426677941,
-      "closureMcm": 2.6461242919051386e-11
+      "closureMcm": 2.6461242919051386e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.3063703157676,
@@ -7454,7 +7811,8 @@
       "spillCumecs": 2208.0265062794374,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026634093081958708,
-      "closureMcm": -2.1416125817186327e-11
+      "closureMcm": -2.1416125817186327e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.2995108798717,
@@ -7463,10 +7821,13 @@
       "spillCumecs": 2204.2451482150636,
       "fixedReleaseCumecs": 100,
       "evaporationMcm": 0.026621125562957634,
-      "closureMcm": 1.6443887917994005e-11
+      "closureMcm": 1.6443887917994005e-11,
+      "curveSegment": "fitted"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   },
   {
@@ -7681,7 +8042,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.08205370000000001,
-      "closureMcm": -2.5781488055542923e-11
+      "closureMcm": -2.5781488055542923e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 649.4814549155451,
@@ -7690,7 +8052,8 @@
       "spillCumecs": 0,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.08205370000000001,
-      "closureMcm": 1.8030577031424855e-11
+      "closureMcm": 1.8030577031424855e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 650.7838472251289,
@@ -7699,7 +8062,8 @@
       "spillCumecs": 50.483389685318386,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.08214442052921368,
-      "closureMcm": -4.367159411877708e-12
+      "closureMcm": -4.367159411877708e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 652.0386964595042,
@@ -7708,7 +8072,8 @@
       "spillCumecs": 141.8671639914413,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.08338521023765308,
-      "closureMcm": -3.3802127763493672e-12
+      "closureMcm": -3.3802127763493672e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 653.2415548998852,
@@ -7717,7 +8082,8 @@
       "spillCumecs": 190.7569766370975,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.08692690325475806,
-      "closureMcm": -5.306075023803203e-12
+      "closureMcm": -5.306075023803203e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 654.352114772649,
@@ -7726,7 +8092,8 @@
       "spillCumecs": 226.72082881942828,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.09264971492682035,
-      "closureMcm": 7.487968578523407e-12
+      "closureMcm": 7.487968578523407e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 655.3454375470218,
@@ -7735,7 +8102,8 @@
       "spillCumecs": 254.6202433913919,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.09938444270951288,
-      "closureMcm": -1.7672391328105164e-11
+      "closureMcm": -1.7672391328105164e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.217563428109,
@@ -7744,7 +8112,8 @@
       "spillCumecs": 276.80695878580894,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.10586491464335984,
-      "closureMcm": -1.9755586055936192e-11
+      "closureMcm": -1.9755586055936192e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 656.9754881881685,
@@ -7753,7 +8122,8 @@
       "spillCumecs": 294.7351101759453,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.11155193407272591,
-      "closureMcm": 1.766821411397501e-11
+      "closureMcm": 1.766821411397501e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 657.6297351767163,
@@ -7762,7 +8132,8 @@
       "spillCumecs": 309.376495546193,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.11642183501123483,
-      "closureMcm": 1.524526338503307e-11
+      "closureMcm": 1.524526338503307e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.1921698106584,
@@ -7771,7 +8142,8 @@
       "spillCumecs": 321.43054973318345,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.12059489999508474,
-      "closureMcm": -7.54465934171833e-12
+      "closureMcm": -7.54465934171833e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 658.6769773781142,
@@ -7780,7 +8152,8 @@
       "spillCumecs": 331.4693179757161,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.12419299587414465,
-      "closureMcm": 8.645389959482941e-12
+      "closureMcm": 8.645389959482941e-12,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 659.1007860256105,
@@ -7789,7 +8162,8 @@
       "spillCumecs": 340.0022794586126,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.1273430417423374,
-      "closureMcm": 1.1377621067509835e-11
+      "closureMcm": 1.1377621067509835e-11,
+      "curveSegment": "fitted"
      },
      {
       "levelM": 659.4819479410759,
@@ -7798,7 +8172,8 @@
       "spillCumecs": 347.4976731134417,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.1301366620351364,
-      "closureMcm": -9.434120151752268e-12
+      "closureMcm": -9.434120151752268e-12,
+      "curveSegment": "extrapolated"
      },
      {
       "levelM": 659.8396951175312,
@@ -7807,10 +8182,13 @@
       "spillCumecs": 354.38843411226884,
       "fixedReleaseCumecs": 60,
       "evaporationMcm": 0.132788399601376,
-      "closureMcm": -1.920386072384872e-11
+      "closureMcm": -1.920386072384872e-11,
+      "curveSegment": "extrapolated"
      }
     ],
-    "methodVersion": "hyd-1.0"
+    "methodVersion": "hyd-1.0",
+    "label": "derived",
+    "validated": false
    }
   }
  ]
