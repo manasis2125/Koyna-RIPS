@@ -13,3 +13,4 @@ data/*
 .dev.vars
 __pycache__/
 *.pyc
+.neon

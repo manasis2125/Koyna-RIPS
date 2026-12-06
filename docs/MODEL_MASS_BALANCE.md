@@ -84,7 +84,7 @@ Modified Puls with the ogee rating is used when gates are fully open above the c
 | Lake evaporation | 4–10 m³/s Oct–May (≈1.9 m/yr, 114–218 MCM/yr) | Penman from ECMWF met (`models/koyna_model/et.py`) | Pan evaporation to validate; lake heat-storage term |
 | Rating of gates with flaps | Spillway flows above 657.9 m | Ogee rating, uncalibrated | Gate rating tables / operation records |
 | Curve above 659.40 m | Extrapolated (flagged) | Area trend from the last 5 m | Survey above FRL |
-| Rain-gauge network | Catchment rainfall uncertainty | ECMWF + dam gauge `MPS` | Gauge list + data |
+| **Rain forcing too low** | Observed monsoon inflow exceeds ECMWF catchment rain in 6 of 7 years (runoff ratio 1.09–1.48; even the dam gauge gives 0.73–1.07). A closed model cannot reproduce inflow | Not calibrated until fixed (`models/koyna_model/budget.py`) | Rain-gauge network data (RTDAS / IMD stations in and around the catchment); IMD 0.25° gridded rain as an independent check |
 | CN grid | Parameter regionalisation | — | Provided by project engineer |
 
 ## 5. Verification (acceptance)

@@ -1,0 +1,78 @@
+# AGENTS.md — Koyna RIFS operating brief
+
+**Read this first, then `docs/PROJECT_CONTEXT.md`.** If a request conflicts with these files, stop and ask the user instead of guessing. Do not silently expand scope.
+
+## Mission
+
+Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring and forecasting platform for Koyna (Shivsagar) Dam, Maharashtra. It is an **academic project** and a **transparency tool for the public and journalists** covering Koyna as critical infrastructure. CWC FFS is the ground truth for what enters and leaves the reservoir. The public story is flood absorption: how much monsoon water the reservoir holds back and how releases are managed.
+
+## Non-negotiable rules
+
+1. **CWC FFS is truth.** Never invent, interpolate-and-present-as-observed, or fake hydrology data. Missing data stays missing.
+2. **Label every number** as `measured` (CWC), `derived` (our water balance), or `forecast` (model). Never mix them on one axis without explicit labels.
+3. **Mass balance must close.** A step that does not close fails the run; never clip or correct silently. Negative inflow is flagged, not hidden.
+4. **Provenance on every public figure:** source code (`HHS`/`FIN`/`FOL`/`STR`/`MPS`), timestamp, QC flag, method/curve version.
+5. **No cherry-picking.** Show all 19 sub-basins, all years, all flags. (The user asked to show only high-saturation basins; that is **pending approval** — do not implement hiding until confirmed.)
+6. **Vercel hosts the frontend only.** Heavy compute (ingestion, forecast, GIS, HEC-RAS) runs on Cloudflare Worker cron or GitHub Actions and writes to Neon Postgres (+ R2 for rasters/tiles).
+7. **Public forecasts are not official warnings.** Always show the disclaimer and link to the authority.
+8. **Security is server-side.** Roles enforced with Postgres RLS on Neon + Neon Auth sessions + Next.js middleware + server checks. Never rely on hidden UI. No public signup; officials are admin-invited.
+9. **Never commit raw CWC data, secrets, or `clientIpAddress`.** `data/` is git-ignored except `data/reference/`.
+10. **The 3D digital twin is the last phase.** Do not build it early. HEC-RAS is precomputed for a couple of historical events, never live in the browser.
+11. **Solo academic project.** Prefer the smallest thing that works and is defensible. Ask before adding a major feature.
+12. **Update memory.** When a decision is made or reversed, append to `docs/DECISIONS.md` and update the status in `docs/PROJECT_CONTEXT.md`.
+
+## Current reality (do not contradict)
+
+- Water-balance inflow is validated against CWC `FIN`: monsoon NSE **0.87 daily / 0.95 on 3-day means**.
+- Mass-consistent reservoir curve exists (`data/reference/koyna_reservoir_curve.csv`).
+- GR4J engine exists with strict mass-closure tests. **Lumped daily GR4J calibrated** on ECMWF IFS × rain multiplier m = 1.49 (`models/koyna_model/calibrate.py`): validation monsoons 2025–2026 KGE 0.76, NSE 0.79 (3-day 0.86) vs back-calculated inflow. Semi-distributed (19 units) and hourly not yet done.
+- ECMWF IFS rain alone is too low (runoff ratio 1.09–1.48); the calibrated multiplier is the documented bias correction. IMD gridded rain (imdlib) has good timing (r 0.85) but only 22–42% of gauge volume on this orographic catchment; not used for volume.
+- Forecast rain is bias-corrected per model and lead day (`models/koyna_model/forecast_bias.py`, factors in `data/model/forecast_rain_factors.json`): ECMWF IFS primary (k ≈ 1.5–1.8), GFS secondary (k 2.5–3.6, weak NSE). Operational forecast pipeline not built.
+- Western powerhouse draw is not in `FOL`; CEA daily hydro-reservoir report (Sub-Report-6) gives Koyna cumulative generation and can be converted to a derived draw (~1.43 MU/MCM). Not yet ingested.
+- Frontend, auth, database schema (Neon linked, PostGIS available, nothing created yet), forecast pipeline, 3D viewer, HAND, HEC-RAS are **not built**.
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `apps/edge` | Hono API on Cloudflare Worker — health, EAC, lookup, backcalc |
+| `apps/web` | Next.js frontend (planned: public + official + admin) |
+| `packages/hydrology` | EAC curves, water balance, QC, metrics |
+| `packages/sources` | CWC FFS client + daily table |
+| `packages/db` | Neon Postgres pool (`pg`), `npm run db:check`; secrets only in `.env.local` |
+| `models/` | Python: forcing, ET, GR4J, diagnostics |
+| `scripts/` | FFS ingest, back-calc validation, reservoir curve |
+| `gis/`, `hecras/`, `supabase/` | Planned; some GIS outputs already in `data/gis/` |
+| `docs/` | Design docs + ORW thesis outline |
+| `studies/` | One folder per study (question, method, results, conclusion); aggregate metrics only |
+
+## Commands
+
+```bash
+npm install
+npm test
+npm run typecheck
+npm run dev:edge
+npm run ingest:ffs
+npm run validate:backcalc
+npm run qc:eac
+
+# models (from repo root)
+python models/tests/test_gr4j.py
+cd models && python -m koyna_model.check_rain
+cd models && python -m koyna_model.budget
+```
+
+## Style
+
+- TypeScript strict, ESM, `.js` import suffixes, `tsx --test`.
+- Python: numpy/pandas/geopandas/scipy; type hints; docstrings explain *why*.
+- Units: m, MCM, m³/s, mm; ISO 8601; CWC day = 24 h ending 08:00 IST.
+- Match the existing code style. Do not reformat unrelated files.
+
+## Before you finish
+
+- Did you keep measured / derived / forecast separate?
+- Did you add provenance and a visible "last updated"?
+- Did you preserve the "in development" state instead of inventing data?
+- Did you update the decision log?
