@@ -16,10 +16,10 @@ import type { EacCurve } from "./eac.js";
 import { HYDRAULICS_METHOD_VERSION, spillwayDischarge, type HydraulicsParams } from "./spillway.js";
 
 export interface RoutingStepInput {
-  /** m³/s; may be negative (back-calculated inflow), which is flagged elsewhere, not here. */
+  /** mÂ³/s; may be negative (back-calculated inflow), which is flagged elsewhere, not here. */
   inflowCumecs: number;
   gateOpeningsM: readonly number[];
-  /** m³/s, must be >= 0. Lumps outlet and powerhouse releases (spec §5.4 lists them separately; separate reporting is deferred to the forecast pipeline). */
+  /** mÂ³/s, must be >= 0. Lumps outlet and powerhouse releases (spec Â§5.4 lists them separately; separate reporting is deferred to the forecast pipeline). */
   fixedReleaseCumecs: number;
   /** Evaporation DEPTH over the step in mm (not per day), must be >= 0. */
   evaporationMm: number;
