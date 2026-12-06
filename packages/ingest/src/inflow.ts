@@ -69,7 +69,11 @@ select t.day, $2::text, t.inflow,
        t.inputs, now()
   from unnest($1::date[], $3::float8[], $4::jsonb[], $5::jsonb[]) as t(day, inflow, flags, inputs)
 on conflict (day, method_version) do update
-   set inflow_cumecs = excluded.inflow_cumecs, flags = excluded.flags, inputs = excluded.inputs, computed_at = now()`;
+   set inflow_cumecs = excluded.inflow_cumecs, flags = excluded.flags, inputs = excluded.inputs, computed_at = now()
+ where der.inflow.inflow_cumecs is distinct from excluded.inflow_cumecs
+    or der.inflow.flags is distinct from excluded.flags
+    or der.inflow.inputs is distinct from excluded.inputs
+returning day`;
 
 /** Days of context read before `from`, so the spike check and ΔS work at the window edge. */
 export const CONTEXT_DAYS = 3;
@@ -90,12 +94,12 @@ export async function recomputeInflow(db: Db, from: string, to: string, curves: 
   }));
   const out = computeInflow(rows, curves).filter((d) => d.day >= from && d.day <= to);
   if (out.length === 0) return 0;
-  await db.query(UPSERT_INFLOW_SQL, [
+  const written = await db.query(UPSERT_INFLOW_SQL, [
     out.map((d) => d.day),
     METHOD_VERSION,
     out.map((d) => d.inflowCumecs),
     out.map((d) => JSON.stringify(d.flags)),
     out.map((d) => JSON.stringify(d.inputs)),
   ]);
-  return out.length;
+  return written.rows.length;
 }

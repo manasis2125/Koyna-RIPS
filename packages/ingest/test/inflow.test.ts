@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { backCalculateInflow, buildReservoirCurves, EacCurve, type DailyRow } from "@koyna/hydrology";
-import { computeInflow, ingestFfs, recomputeInflow, METHOD_VERSION, type Db } from "../src/index.js";
+import { computeInflow, ingestFfs, recomputeInflow, METHOD_VERSION, UPSERT_INFLOW_SQL, type Db } from "../src/index.js";
 
 const ref = path.resolve(import.meta.dirname, "../../../data/reference");
 const curves = buildReservoirCurves(
@@ -95,7 +95,7 @@ test("a null inflow never comes back without a flag", () => {
   }
 });
 
-function viewDb(rows: DailyRow[]) {
+function viewDb(rows: DailyRow[], written?: number) {
   const calls: { sql: string; params?: unknown[] }[] = [];
   const db: Db = {
     async query<T>(sql: string, params?: unknown[]) {
@@ -104,6 +104,7 @@ function viewDb(rows: DailyRow[]) {
         const [lo, hi] = params as string[];
         return { rows: rows.filter((r) => r.date >= lo! && r.date <= hi!).map((r) => ({ day: r.date, level_m: r.levelM, outflow_cumecs: r.outflowCumecs })) as T[] };
       }
+      if (sql.includes("insert into der.inflow")) return { rows: (params![0] as string[]).slice(0, written ?? undefined).map((day) => ({ day })) as T[] };
       return { rows: [] as T[] };
     },
   };
@@ -130,7 +131,15 @@ test("level typo 626.641 inside a 1-day window is removed by QC thanks to contex
   // the next day must not carry an unflagged huge value
   const next = computeInflow(rows, curves).find((x) => x.day === "2025-08-03")!;
   assert.ok(next.flags.includes("time_gap"));
-  assert.ok(next.flags.length > 0 || Math.abs(next.inflowCumecs!) < 2000);
+  assert.ok(Math.abs(next.inflowCumecs!) < 2000, `next day inflow ${next.inflowCumecs}`);
+});
+
+test("upsert only rewrites changed rows and the count comes from the returned rows", async () => {
+  assert.match(UPSERT_INFLOW_SQL, /where der\.inflow\.inflow_cumecs is distinct from excluded\.inflow_cumecs\s+or der\.inflow\.flags is distinct from excluded\.flags\s+or der\.inflow\.inputs is distinct from excluded\.inputs/);
+  assert.match(UPSERT_INFLOW_SQL, /returning day/);
+  const { db } = viewDb(week(), 1);
+  assert.equal(await recomputeInflow(db, day(3), day(5), curves), 1);
+  assert.equal(await recomputeInflow(viewDb(week(), 0).db, day(3), day(5), curves), 0);
 });
 
 test("ingestFfs recomputes a range even when nothing was inserted, and a recompute failure fails the run", async () => {
