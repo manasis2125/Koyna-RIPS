@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ingestFfs, safeMessage, toIsoIst, windowStart, type Db, type Fetcher } from "../src/index.js";
+import { ingestFfs, safeErrorTag, safeMessage, toIsoIst, windowStart, type Db, type Fetcher } from "../src/index.js";
 
 interface Call { sql: string; params?: unknown[] }
 function fakeDb() {
@@ -132,4 +132,11 @@ test("records the run under a custom source, default cwc-ffs", async () => {
   const b = fakeDb();
   await ingestFfs(b.db, { codes: ["HHS"], fetcher: okFetcher, source: "cwc-ffs:backfill:HHS" });
   assert.deepEqual(b.calls[0]!.params, ["cwc-ffs:backfill:HHS"]);
+});
+
+test("safeErrorTag returns code, else name, else Error", () => {
+  assert.equal(safeErrorTag(Object.assign(new Error("host db.example"), { code: "ENOTFOUND" })), "ENOTFOUND");
+  assert.equal(safeErrorTag(new TypeError("secret")), "TypeError");
+  assert.equal(safeErrorTag("str"), "Error");
+  assert.equal(safeErrorTag(null), "Error");
 });

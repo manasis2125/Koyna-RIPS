@@ -11,21 +11,20 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import pg from "pg";
 import { buildReservoirCurves, EacCurve } from "@koyna/hydrology";
-import { ingestFfs, recomputeInflow } from "@koyna/ingest";
+import { ingestFfs, recomputeInflow, safeErrorTag } from "@koyna/ingest";
 import { FFS_CODES } from "@koyna/sources";
+import { USAGE, decideRecompute, parseArgs } from "./backfill-lib.js";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const IST_MS = 5.5 * 3600_000;
 
-const args = process.argv.slice(2);
-const force = args.includes("--force");
-const ci = args.indexOf("--codes");
-const codes = ci >= 0 ? (args[ci + 1] ?? "").split(",").map((c) => c.trim().toUpperCase()).filter(Boolean) : [...FFS_CODES];
-const unknown = codes.filter((c) => !(FFS_CODES as readonly string[]).includes(c));
-if (codes.length === 0 || unknown.length > 0) {
-  console.error(`Unknown or empty --codes (${unknown.join(",") || "none"}); valid: ${FFS_CODES.join(",")}`);
+const parsed = parseArgs(process.argv.slice(2), FFS_CODES);
+if (!parsed.ok) {
+  console.error(`${parsed.error}
+${USAGE}`);
   process.exit(2);
 }
+const { force, noRecompute, codes } = parsed.args;
 
 const url = process.env.INGEST_DATABASE_URL;
 if (!url) {
@@ -42,7 +41,6 @@ const client = new pg.Client({ connectionString: url });
 let failed = false;
 try {
   await client.connect();
-  let minDay: string | undefined;
   for (const code of codes) {
     const source = `cwc-ffs:backfill:${code}`;
     if (!force) {
@@ -57,19 +55,31 @@ try {
     }
     const r = await ingestFfs(client, { codes: [code], source, timeoutMs: 300_000 });
     const c = r.counts;
-    console.log(`${code}: ${r.status} fetched ${c.fetched} inserted ${c.inserted} unchanged ${c.unchanged} skipped ${c.skipped}${r.errors.length ? ` errors: ${r.errors.join("; ")}` : ""}`);
+    // Error detail stays in ops.ingest_run.error; the console gets counts only.
+    console.log(`${code}: ${r.status} fetched ${c.fetched} inserted ${c.inserted} unchanged ${c.unchanged} skipped ${c.skipped}${r.errors.length ? ` (${r.errors.length} error(s); see ops.ingest_run)` : ""}`);
     if (r.status !== "ok") failed = true;
-    if (c.days[0] && (!minDay || c.days[0] < minDay)) minDay = c.days[0];
   }
-  if (minDay) {
-    const today = new Date(Date.now() + IST_MS).toISOString().slice(0, 10);
-    const n = await recomputeInflow(client, minDay, today, curves);
-    console.log(`derived inflow recomputed ${minDay}..${today}: ${n} days`);
+  // Always recompute over every stored measured day, so a recompute that failed on an earlier run is repaired.
+  const today = new Date(Date.now() + IST_MS).toISOString().slice(0, 10);
+  let minDay: string | null = null;
+  if (!noRecompute) {
+    const m = await client.query<{ d: string | null }>("select min(day)::text as d from api.reservoir_daily");
+    minDay = m.rows[0]?.d ?? null;
+  }
+  const decision = decideRecompute({ noRecompute, minDay, today });
+  if (decision.action === "skip") {
+    console.log(decision.reason);
   } else {
-    console.log("nothing new stored; inflow recompute not needed");
+    try {
+      const n = await recomputeInflow(client, decision.from, decision.to, curves);
+      console.log(`derived inflow recomputed ${decision.from}..${decision.to}: ${n} days`);
+    } catch (e) {
+      console.error("inflow recompute failed:", safeErrorTag(e));
+      failed = true;
+    }
   }
 } catch (e) {
-  console.error("backfill failed:", e instanceof Error ? e.message.slice(0, 300) : "unknown");
+  console.error("backfill failed:", safeErrorTag(e));
   failed = true;
 } finally {
   await client.end().catch(() => undefined);

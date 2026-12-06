@@ -7,6 +7,7 @@ import eacCsv from "../../../data/reference/koyna_eac.csv";
 import curveCsv from "../../../data/reference/koyna_reservoir_curve.csv";
 import pg from "pg";
 import { createApp } from "./app.js";
+import { safeErrorTag } from "@koyna/ingest";
 import { runScheduledIngest } from "./cron.js";
 
 /** Minimal Workers runtime shapes (no @cloudflare/workers-types dependency). */
@@ -48,7 +49,7 @@ export default {
           console.log(`ffs ingest ${status}`, JSON.stringify(counts));
         } catch (e) {
           // Message only: never log the client or env (connection details).
-          console.error("ffs ingest error", e instanceof Error ? e.message.slice(0, 200) : "unknown");
+          console.error("ffs ingest error", safeErrorTag(e));
         } finally {
           await client.end().catch(() => undefined);
         }

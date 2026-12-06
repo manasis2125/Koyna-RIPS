@@ -8,6 +8,7 @@
     "backfill:ffs": "tsx backfill-ffs.ts",
     "validate:backcalc": "tsx validate-backcalc.ts",
     "golden:hydraulics": "tsx hydraulics-golden.ts",
+    "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc -p ."
   },
   "dependencies": { "@koyna/hydrology": "*", "@koyna/ingest": "*", "@koyna/sources": "*", "pg": "^8.23.1" },

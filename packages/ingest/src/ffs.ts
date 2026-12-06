@@ -65,6 +65,16 @@ select $4::text, $5::text, b.obs_time, b.value, $6::text, b.qc_flag, $7::text
     or b.qc_flag is distinct from s.qc_flag
 returning obs_time`;
 
+/** Log-safe error label: pg/network messages can carry hosts, IPs or role names, so logs get only a code or class name. */
+export function safeErrorTag(e: unknown): string {
+  if (typeof e === "object" && e !== null) {
+    const x = e as { code?: unknown; name?: unknown };
+    if (typeof x.code === "string" && x.code) return x.code;
+    if (typeof x.name === "string" && x.name) return x.name;
+  }
+  return "Error";
+}
+
 /** Error text for storage: URLs removed (they can carry query strings), capped at 300 characters. */
 export function safeMessage(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
