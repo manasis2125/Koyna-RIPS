@@ -1,7 +1,9 @@
 """Run pinned raw-SQL migration files from Alembic revisions.
 
-Why: the SQL is the reviewed artefact. Each revision pins the SHA-256 of its .sql file, so an
-edited-after-the-fact migration fails loudly instead of silently diverging from what was applied.
+Why: the SQL is the reviewed artefact. Each revision pins the SHA-256 of its .sql file, and the pin
+is checked only when Alembic executes that revision (a fresh database or a new revision). Revisions
+already applied are never re-run, so this check alone cannot detect an edit to an applied file; the
+frozen-pin test in tests/test_migrations.py (run in CI) guards that.
 """
 import hashlib
 from pathlib import Path

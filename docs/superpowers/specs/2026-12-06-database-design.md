@@ -25,7 +25,7 @@ Goals
 
 Non-goals
 - Auth tables and sessions (Phase C). Row-level security policies for admin users (Phase C; tables here are
-  created with RLS enabled and no policies, so they are closed by default).
+  created with RLS enabled and only `ingest_rw` / `admin_rw` policies for the group roles, so they stay closed to every other role).
 - Ensemble members in Postgres (see 5.4). Rasters/tiles (object storage).
 
 Anti-goals
@@ -66,13 +66,13 @@ Anti-goals
 ### `fc` (forecast)
 - `run(id bigserial pk, model text, issued_at timestamptz, pipeline_version text, status text, created_at,
   unique(model, issued_at, pipeline_version))`
-- `rain(run_id fk, subbasin text fk, valid_time timestamptz, quantile real check in (0.1,0.5,0.9,-1), value_mm
-  double, pk(run_id, subbasin, valid_time, quantile))` — `-1` = deterministic.
-- `inflow(run_id, valid_time, quantile, value_cumecs, pk(...))`
-- `level(run_id, valid_time, quantile, level_m, storage_mcm, release_plan text, pk(...))`
+- `rain(run_id fk, subbasin text fk, valid_time timestamptz, quantile_pct smallint check in (10,50,90,-1), value_mm
+  double, pk(run_id, subbasin, valid_time, quantile_pct))` — `-1` = deterministic.
+- `inflow(run_id, valid_time, quantile_pct, value_cumecs, pk(...))`
+- `level(run_id, valid_time, quantile_pct, level_m, storage_mcm, release_plan text, pk(...))`
 
 ### `ops`
-- `schema_migrations(version text pk, checksum text, applied_at)`
+- `alembic_version` (Alembic's version table, kept in `ops`)
 - `ingest_run(id, source, started_at, finished_at, rows, status, error)`
 - `audit(id, actor text, action text, target text, detail jsonb, at timestamptz)` — append-only (no UPDATE/DELETE grant).
 

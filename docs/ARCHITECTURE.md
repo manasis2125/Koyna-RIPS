@@ -1,6 +1,6 @@
 # Koyna RIFS — Architecture
 
-> **Superseded in part:** hosting moved to the serverless option (Cloudflare Worker + GitHub Actions + Supabase + R2 + Vercel; no VM). See PROJECT_STRUCTURE.md. Hydrology sections below remain valid.
+> **Superseded in part:** hosting moved to the serverless option (Cloudflare Worker + GitHub Actions + Neon Postgres/Neon Auth + R2 + Vercel; no VM). See PROJECT_STRUCTURE.md. Hydrology sections below remain valid.
 
 **RIFS** = Reservoir Inflow Forecasting System for Koyna Dam (Koyna river, Krishna basin, Satara, Maharashtra).
 

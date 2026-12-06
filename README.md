@@ -28,5 +28,5 @@ npm run validate:backcalc
 | `apps/web` | Next.js frontend (planned) |
 | `packages/hydrology` | EAC, water balance, QC, metrics |
 | `packages/sources` | CWC FFS client + daily table |
-| `models/`, `gis/`, `hecras/`, `supabase/` | planned (see their READMEs) |
+| `models/`, `gis/`, `hecras/` | planned (see their READMEs); database migrations are in `packages/db/migrations/` (Neon Postgres) |
 | `scripts/` | local tools: ingest, validation, EAC QC |

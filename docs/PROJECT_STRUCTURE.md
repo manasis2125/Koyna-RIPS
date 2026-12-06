@@ -12,20 +12,20 @@ showing how water moves through the catchment into the reservoir.
 |---|---|
 | **Cloudflare Worker** (`apps/edge`) | The backend: REST API, scheduled ingestion (cron), inbound webhooks, triggers GitHub workflows |
 | **GitHub Actions** (public repo) | Heavy compute: forecast model (Linux), GIS builds (Linux), HEC-RAS events (Windows), CI |
-| **Supabase** | PostgreSQL + PostGIS database, admin login (roles admin / operator / viewer) |
+| **Neon Postgres** | PostgreSQL + PostGIS database; **Neon Auth** for admin login (roles admin / operator / viewer) |
 | **Cloudflare R2** | GeoTIFF/COG rasters, PMTiles terrain, GeoJSON, forecast files |
 | **Vercel** | Next.js frontend: dashboard, admin, 3D map |
 
 ```
-Cloudflare Worker ─ cron (15 min) ─► FFS telemetry + gauges ─► Supabase
+Cloudflare Worker ─ cron (15 min) ─► FFS telemetry + gauges ─► Neon Postgres
       │ webhooks in
-      └─ after each ECMWF run ─► GitHub Actions: QC → model (90 h hourly HRES + ENS) → reservoir routing ─► Supabase + R2
+      └─ after each ECMWF run ─► GitHub Actions: QC → model (90 h hourly HRES + ENS) → reservoir routing ─► Neon Postgres + R2
                                  GitHub Actions (Windows): HEC-RAS events ─► R2
-Vercel (Next.js) ◄── Worker API / Supabase / R2
+Vercel (Next.js) ◄── Worker API / Neon Postgres / R2
 ```
 
 Public-repo rules:
-- Raw CWC data is never committed; it lives in Supabase and R2.
+- Raw CWC data is never committed; it lives in Neon Postgres and R2.
 - Workflows print no data dumps (logs are public).
 - Secrets live only in GitHub, Cloudflare and Vercel secret stores.
 
@@ -39,11 +39,10 @@ koyna-rifs/
 ├─ packages/
 │  ├─ hydrology/           EAC, water balance, QC, metrics, reservoir routing (TypeScript)
 │  ├─ sources/             CWC FFS client + daily table, Open-Meteo client, gauge parsers
-│  └─ db/                  (planned) typed Supabase client + queries
+│  └─ db/                  Neon Postgres access (`pg`), Alembic migrations in `migrations/`
 ├─ models/                 (planned) Python: GR4H/GR4J, assimilation, ensemble, calibration
 ├─ gis/                    (planned) Python/GDAL: terrain, hydro network, HAND, reservoir extents → R2
 ├─ hecras/                 (planned) HEC-RAS 2D run + result extraction (Windows runner)
-├─ supabase/               (planned) SQL migrations, row-level security policies
 ├─ scripts/                TS/JS tools run locally: FFS ingest, back-calc validation, EAC QC
 ├─ .github/workflows/      ci.yml now; forecast.yml, gis-build.yml, hecras-event.yml later
 ├─ data/                   local working files (git-ignored) + data/reference/ (tracked)
@@ -96,7 +95,7 @@ Animation is dropped. The map becomes a **3D isometric bird's-eye terrain scene*
 
 **Phase 3: Dam**: salient features, FRL/MDDL, spillway and release rules, alert thresholds.
 
-**Phase 4: Backend**: Supabase schema, Worker cron ingestion, GitHub Actions forecast run, API.
+**Phase 4: Backend**: Neon Postgres schema (Alembic migrations in `packages/db/migrations/`), Worker cron ingestion, GitHub Actions forecast run, API.
 
 **Phase 5: Frontend**: dashboard (inflow, level, storage forecast) and the 3D isometric terrain scene.
 
