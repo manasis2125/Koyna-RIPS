@@ -11,3 +11,6 @@ data/*
 .DS_Store
 .wrangler/
 .dev.vars
+__pycache__/
+*.pyc
+.neon

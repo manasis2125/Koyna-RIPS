@@ -1,9 +1,12 @@
 # Koyna RIFS — Reservoir Inflow Forecasting System
 
-72-hour inflow forecast, forecast reservoir level and 3D terrain view for Koyna Dam (Krishna basin, Maharashtra).
+90-hour inflow forecast, forecast reservoir level and 3D terrain view for Koyna Dam (Krishna basin, Maharashtra).
+
+**Start here (canonical project memory):** [AGENTS.md](AGENTS.md) · [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) · [docs/DECISIONS.md](docs/DECISIONS.md)
 
 - Structure and hosting: [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md)
 - Hydrology design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Mass balance: [docs/MODEL_MASS_BALANCE.md](docs/MODEL_MASS_BALANCE.md)
 - Data: [docs/DATA_INVENTORY.md](docs/DATA_INVENTORY.md), [docs/SOURCE_CWC_FFS.md](docs/SOURCE_CWC_FFS.md)
 
 ## Quick start

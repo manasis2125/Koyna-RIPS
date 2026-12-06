@@ -1,0 +1,41 @@
+model,rain,lead_day,KGE,NSE,PBIAS%,n
+ecmwf_ifs025,archive m only,0,0.7767,0.8041,5.8009,125
+ecmwf_ifs025,archive m only,1,0.7115,0.7789,-0.3164,125
+ecmwf_ifs025,archive m only,2,0.6380,0.7499,-3.3386,125
+ecmwf_ifs025,archive m only,3,0.6112,0.7229,-6.1257,125
+ecmwf_ifs025,lead-corrected k,0,0.7835,0.8063,8.6123,125
+ecmwf_ifs025,lead-corrected k,1,0.7620,0.7950,10.3343,125
+ecmwf_ifs025,lead-corrected k,2,0.7150,0.7842,11.6317,125
+ecmwf_ifs025,lead-corrected k,3,0.7107,0.7647,10.6446,125
+gfs_global,archive m only,0,0.7343,0.7549,-6.9609,125
+gfs_global,archive m only,1,0.4053,0.5551,-42.3621,125
+gfs_global,archive m only,2,0.2891,0.4895,-50.5883,125
+gfs_global,archive m only,3,0.2129,0.4555,-55.2617,125
+gfs_global,lead-corrected k,0,0.8150,0.7390,2.4476,125
+gfs_global,lead-corrected k,1,0.7456,0.5122,-9.5285,125
+gfs_global,lead-corrected k,2,0.7367,0.5097,-11.7151,125
+gfs_global,lead-corrected k,3,0.7613,0.5251,-4.1619,125
+ecmwf_aifs025_single,archive m only,0,0.7585,0.8015,0.7916,125
+ecmwf_aifs025_single,archive m only,1,0.5877,0.7405,-15.8325,125
+ecmwf_aifs025_single,archive m only,2,0.5683,0.7468,-17.1807,125
+ecmwf_aifs025_single,archive m only,3,0.5299,0.7208,-19.3216,125
+ecmwf_aifs025_single,lead-corrected k,0,0.7575,0.8011,0.6359,125
+ecmwf_aifs025_single,lead-corrected k,1,0.5766,0.7353,-16.8602,125
+ecmwf_aifs025_single,lead-corrected k,2,0.5340,0.7287,-20.3007,125
+ecmwf_aifs025_single,lead-corrected k,3,0.4618,0.6810,-25.3977,125
+ecmwf_ifs,archive m only,0,0.7864,0.8051,8.1799,125
+ecmwf_ifs,archive m only,1,0.7693,0.7969,7.8293,125
+ecmwf_ifs,archive m only,2,0.6908,0.7722,4.4559,125
+ecmwf_ifs,archive m only,3,0.6849,0.7483,2.3238,125
+ecmwf_ifs,lead-corrected k,0,0.7864,0.8051,8.1781,125
+ecmwf_ifs,lead-corrected k,1,0.7694,0.7970,7.9010,125
+ecmwf_ifs,lead-corrected k,2,0.6992,0.7757,6.6208,125
+ecmwf_ifs,lead-corrected k,3,0.7112,0.7585,7.2281,125
+baseline,persistence,0,0.8176,0.6357,0.3993,121
+baseline,perfect rain,0,0.7853,0.8049,8.1328,125
+baseline,persistence,1,0.6995,0.4038,1.9815,117
+baseline,perfect rain,1,0.7853,0.8049,8.1328,125
+baseline,persistence,2,0.5490,0.1030,3.6424,115
+baseline,perfect rain,2,0.7853,0.8049,8.1328,125
+baseline,persistence,3,0.3819,-0.2308,6.2083,113
+baseline,perfect rain,3,0.7853,0.8049,8.1328,125

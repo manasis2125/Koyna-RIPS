@@ -109,12 +109,31 @@ export function buildConsistentCurve(official: EacCurve): { curve: EacCurve; max
 export interface ReservoirCurves {
   /** Official table — use for reported storage, TMC, percentages. */
   official: EacCurve;
-  /** Area-consistent curve — use for storage *changes* (inflow back-calculation). */
+  /**
+   * Mass-consistent curve (area = dV/dh exactly) — use for every mass-balance calculation:
+   * storage changes, rain on and evaporation from the lake surface, level-pool routing.
+   */
   consistent: EacCurve;
+  /** Largest |consistent − official| storage difference over the official table's range, MCM. */
   consistentMaxDeviationMcm: number;
 }
 
-export function buildReservoirCurves(official: EacCurve): ReservoirCurves {
-  const { curve, maxDeviationMcm } = buildConsistentCurve(official);
-  return { official, consistent: curve, consistentMaxDeviationMcm: maxDeviationMcm };
+/**
+ * @param massConsistent the fitted curve from data/reference/koyna_reservoir_curve.csv
+ *   (scripts/build_reservoir_curve.py: area derived from capacity, extended MDDL → top of bund).
+ *   If omitted, falls back to integrating the official area column — NOT recommended for Koyna:
+ *   that column is ~7.5% below the salient water spread at FRL.
+ */
+export function buildReservoirCurves(official: EacCurve, massConsistent?: EacCurve): ReservoirCurves {
+  if (!massConsistent) {
+    const { curve, maxDeviationMcm } = buildConsistentCurve(official);
+    return { official, consistent: curve, consistentMaxDeviationMcm: maxDeviationMcm };
+  }
+  let maxDeviationMcm = 0;
+  for (const r of official.rows) {
+    if (massConsistent.inRange(r.elevation)) {
+      maxDeviationMcm = Math.max(maxDeviationMcm, Math.abs(massConsistent.capacityAt(r.elevation) - r.capacity));
+    }
+  }
+  return { official, consistent: massConsistent, consistentMaxDeviationMcm: maxDeviationMcm };
 }

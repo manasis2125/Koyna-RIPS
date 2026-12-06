@@ -13,11 +13,16 @@
     "dev:edge": "npm run dev -w @koyna/edge",
     "ingest:ffs": "npm run ingest:ffs -w @koyna/scripts --",
     "validate:backcalc": "npm run validate:backcalc -w @koyna/scripts",
-    "qc:eac": "node scripts/qc_eac.mjs data/reference/koyna_eac.csv"
+    "qc:eac": "node scripts/qc_eac.mjs data/reference/koyna_eac.csv",
+    "db:check": "npm run check -w @koyna/db"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.17",
+    "@neon/env": "^2.1.20"
   }
 }

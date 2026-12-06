@@ -1,6 +1,6 @@
 # Project Structure (v2, approved 2026-11-22)
 
-**Target:** a 72-hour (3-day-ahead) inflow forecast for Koyna reservoir, the forecast reservoir level, and a 3D terrain view
+**Target:** a 90-hour inflow forecast (hourly; ECMWF HRES is hourly to +90 h) for Koyna reservoir, the forecast reservoir level, and a 3D terrain view
 showing how water moves through the catchment into the reservoir.
 
 **Scope:** the Koyna catchment and the reservoir. Downstream of the dam is **out of scope**.
@@ -19,7 +19,7 @@ showing how water moves through the catchment into the reservoir.
 ```
 Cloudflare Worker ─ cron (15 min) ─► FFS telemetry + gauges ─► Supabase
       │ webhooks in
-      └─ after each ECMWF run ─► GitHub Actions: QC → model (72 h, 51 ENS) → reservoir routing ─► Supabase + R2
+      └─ after each ECMWF run ─► GitHub Actions: QC → model (90 h hourly HRES + ENS) → reservoir routing ─► Supabase + R2
                                  GitHub Actions (Windows): HEC-RAS events ─► R2
 Vercel (Next.js) ◄── Worker API / Supabase / R2
 ```
@@ -56,25 +56,25 @@ koyna-rifs/
 |---|---|---|---|
 | **Reservoir water area at forecast level** | Bathtub: DEM cells below level *h* connected to the lake; one polygon per 0.25 m | `gis/` once → R2; web picks the polygon for each forecast hour | Polygon area vs EAC `area_km2` at the same level |
 | **Streams filling with forecast flow** | **HAND**: FABDEM → flow direction/accumulation → streams → HAND raster + reach IDs → rating curve per reach (Manning) → forecast Q → stage → depth = stage − HAND | HAND + reach rasters once (`gis/`); depth COGs per forecast run (`models/` step) | HEC-RAS event results |
-| **Flow paths into the reservoir** | Animated stream network from flow accumulation; speed and width scaled by forecast sub-basin flow | `gis/` once; animation in web | — |
+| **3D scene** | Isometric bird's-eye terrain of the catchment (FABDEM, exaggerated), reservoir water plane at current/forecast level | `gis/` terrain → R2; web (Phase 5) | — |
 | **Detailed events** | HEC-RAS 2D rain-on-grid (your model, from 25 Nov) | `hecras/` on the Windows runner | Compare with HAND |
 
 Known limits: HAND has no timing and no backwater. At 30 m, small channels and the channel bed are poorly resolved. The DEM
 cannot see below the water surface at the time it was acquired, so the reservoir extent at low levels is checked against the EAC area.
 
-## 4. The 72-hour forecast chain
+## 4. The 90-hour forecast chain
 
 | Step | Where | Output |
 |---|---|---|
 | Ingest FFS telemetry + gauges (15 min) and FFS daily (09:00 IST) | Worker cron | raw observations |
 | QC | Worker / Actions | cleaned series + issue log |
 | Storage, ΔS, observed inflow, inflow volume | Worker | hourly + daily derived series |
-| ECMWF HRES + ENS (Open-Meteo), bias-correct, sub-basin rainfall | Actions | catchment rainfall 0–72 h |
-| Runoff model + assimilation, 51 members | Actions (`models/`) | inflow 0–72 h: deterministic, P10/P50/P90, 3-day volume |
-| Reservoir routing for release scenarios | Actions (`packages/hydrology`) | level + storage 0–72 h |
+| ECMWF HRES + ENS (Open-Meteo), bias-correct, sub-basin rainfall | Actions | catchment rainfall 0–90 h (HRES hourly; ENS 3-hourly) |
+| Runoff model + assimilation, 51 members | Actions (`models/`) | inflow 0–90 h: deterministic, P10/P50/P90, 90 h volume |
+| Reservoir routing for release scenarios | Actions (`packages/hydrology`) | level + storage 0–90 h |
 | HAND depths for forecast flows | Actions | depth COGs → R2 |
 | Publish + alert webhooks | Worker | dashboard, subscribers |
-| Verify past forecasts | Actions (daily) | skill at +24/+48/+72 h |
+| Verify past forecasts | Actions (daily) | skill at +24/+48/+72/+90 h |
 
 ## 5. Still open
 1. Telemetry level `HHT` gauge offset (~8 m) — to be estimated against `HHS`.
@@ -83,11 +83,21 @@ cannot see below the water surface at the time it was acquired, so the reservoir
 4. Rain-gauge list and access.
 5. Release scenarios for the level forecast.
 
-## 6. Build order
-1. ✅ Restructure into this layout (existing code and tests moved).
-2. Supabase schema + Worker cron ingestion (FFS daily + telemetry) + derived storage/inflow.
-3. `gis/`: catchment, sub-basins, streams, HAND, reservoir extents, terrain PMTiles → R2.
-4. Open-Meteo ECMWF ingestion + sub-basin rainfall.
-5. `models/`: GR4H/GR4J calibrated on 2019–2026 → 72 h forecast + routing (GitHub Actions).
-6. Next.js dashboard + admin + 3D map.
-7. HEC-RAS event layer.
+## 6. Build order (revised 2026-11-22: harden the core first)
+
+Animation is dropped. The map becomes a **3D isometric bird's-eye terrain scene** of the catchment.
+
+**Phase 1: Hydrological model (core, harden first)**
+1. Catchment-mean rainfall history for calibration: Open-Meteo archived ECMWF forecasts (same source as live), ERA5 as fallback, dam gauge `MPS`.
+2. GR4J daily model, calibrated on 2019–2025 monsoons against QC'd CWC `FIN`, validated on 2026; benchmark against persistence.
+3. Hindcast skill at +24/+48/+72/+90 h using *archived forecasts*: the honest test of the 90 h target.
+
+**Phase 2: Reservoir**: forecast inflow → storage → level through the EAC (extended to 615–660.5 m), release scenarios, water-spread (backwater) extent.
+
+**Phase 3: Dam**: salient features, FRL/MDDL, spillway and release rules, alert thresholds.
+
+**Phase 4: Backend**: Supabase schema, Worker cron ingestion, GitHub Actions forecast run, API.
+
+**Phase 5: Frontend**: dashboard (inflow, level, storage forecast) and the 3D isometric terrain scene.
+
+**Phase 6: Bug fixing and hardening**, then advanced work: hourly model, ensemble bands, HAND, HEC-RAS layer.
