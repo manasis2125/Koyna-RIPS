@@ -60,9 +60,6 @@
   --data-evap: oklch(0.66 0.09 85);
 }
 
-/* Dark tokens are screen-only: paper is white, so a printed page must never inherit them.
-   Scoping them here is what lets the print block below stay a handful of rules instead of
-   re-declaring the whole light palette. */
 @media not print {
   [data-theme="dark"] {
     color-scheme: dark;
