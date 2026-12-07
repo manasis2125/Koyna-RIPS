@@ -1,6 +1,8 @@
 import type { DailyRow } from "../lib/api.js";
 import { buildPanel, CHART, chartFrame, denseSeries, isolatedIndices, linePath, xScale, xTickIndices, type Panel } from "../lib/chart.js";
+import { explainFlag, FLAG_LEGEND, flagsPresent } from "../lib/flags.js";
 import { formatDayShort } from "../lib/format.js";
+import { FlagToken } from "./Flags.js";
 import type { DayWindow } from "../lib/range.js";
 
 interface Series {
@@ -74,6 +76,8 @@ export function HistoryChart({ rows, window, methodVersion }: { rows: DailyRow[]
     d.row && d.row.inflow_derived_cumecs !== null && (d.row.inflow_derived_flags?.length ?? 0) > 0 ? [i] : [],
   );
 
+  const legendFlags = flagsPresent(flagged.map((i) => days[i]!.row!));
+
   const levelPanel = buildPanel(level.values, frame.tops[0]);
   const flowPanel = buildPanel([...fin.values, ...derived.values], frame.tops[1]);
   const xAxisY = frame.tops[1] + CHART.panelHeight;
@@ -115,7 +119,9 @@ export function HistoryChart({ rows, window, methodVersion }: { rows: DailyRow[]
                 className="fill-paper stroke-fresh-red"
                 strokeWidth={CHART.lineWidth}
               >
-                <title>{`${days[i]!.day}: ${days[i]!.row!.inflow_derived_flags!.join(", ")}`}</title>
+                <title>
+                  {`${days[i]!.day}: ${days[i]!.row!.inflow_derived_flags!.map((f) => `${f} — ${explainFlag(f).text}`).join(" | ")}`}
+                </title>
               </circle>
             ))}
           </>
@@ -156,7 +162,18 @@ export function HistoryChart({ rows, window, methodVersion }: { rows: DailyRow[]
             <svg width={CHART.legendSwatch} height={CHART.legendHeight} aria-hidden="true" className="overflow-visible">
               <circle cx={CHART.legendCenterX} cy={CHART.legendMid} r={CHART.markerRadius} className="fill-paper stroke-fresh-red" strokeWidth={CHART.lineWidth} />
             </svg>
-            Flagged derived value (see table)
+            {FLAG_LEGEND}
+            {legendFlags.length > 0 ? (
+              <span>
+                {": "}
+                {legendFlags.map((f, i) => (
+                  <span key={f}>
+                    {i > 0 ? ", " : null}
+                    <FlagToken flag={f} />
+                  </span>
+                ))}
+              </span>
+            ) : null}
           </li>
           <li className="text-muted">Gaps are missing data, not zero.</li>
         </ul>

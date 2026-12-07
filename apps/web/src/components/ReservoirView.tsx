@@ -4,6 +4,7 @@ import { FRESH_AMBER_HOURS, FRESH_GREEN_HOURS } from "../lib/freshness.js";
 import { RANGE_OPTIONS, type DayWindow, type RangeKey } from "../lib/range.js";
 import { CWC_DAY_NOTE, SITE_TITLE, SOURCE_FALLBACK, STATION_LINE } from "../lib/site.js";
 import { Disclaimer } from "./Disclaimer.js";
+import { FlagLine } from "./Flags.js";
 import { FreshnessPill } from "./FreshnessPill.js";
 import { HistoryChart } from "./HistoryChart.js";
 import { HistoryTable } from "./HistoryTable.js";
@@ -69,7 +70,7 @@ function Now({ latest }: { latest: ApiResult<DailyRow | null> }) {
         >
           <p className="text-xs text-muted">Water balance, method {r.method_version ?? m.method_version}</p>
           {flags.map((f) => (
-            <p key={f} className="text-xs font-medium text-fresh-red">flag: {f}</p>
+            <FlagLine key={f} flag={f} />
           ))}
         </ValueCard>
       </div>
