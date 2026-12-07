@@ -134,6 +134,15 @@ test("records the run under a custom source, default cwc-ffs", async () => {
   assert.deepEqual(b.calls[0]!.params, ["cwc-ffs:backfill:HHS"]);
 });
 
+test("safeMessage and safeErrorTag strip postgres:// and postgresql:// URLs", () => {
+  for (const url of ["postgres://rifs:pw@ep-x.neon.tech/db?sslmode=require", "postgresql://rifs:pw@host:5432/db", "HTTPS://Example.org/x"]) {
+    const m = safeMessage(new Error(`connect failed ${url} after 3 tries`));
+    assert.equal(m, "connect failed [url] after 3 tries");
+    assert.ok(!safeErrorTag({ code: `E ${url}` }).includes("pw"));
+    assert.ok(!safeErrorTag({ name: url }).includes("://"));
+  }
+});
+
 test("safeErrorTag returns code, else name, else Error", () => {
   assert.equal(safeErrorTag(Object.assign(new Error("host db.example"), { code: "ENOTFOUND" })), "ENOTFOUND");
   assert.equal(safeErrorTag(new TypeError("secret")), "TypeError");

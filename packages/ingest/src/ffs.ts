@@ -65,20 +65,24 @@ select $4::text, $5::text, b.obs_time, b.value, $6::text, b.qc_flag, $7::text
     or b.qc_flag is distinct from s.qc_flag
 returning obs_time`;
 
+/** Any scheme://… URL (http, https, postgres, postgresql, …): connection strings carry credentials. */
+const URL_RE = /[a-z][a-z0-9+.-]*:\/\/\S+/gi;
+
 /** Log-safe error label: pg/network messages can carry hosts, IPs or role names, so logs get only a code or class name. */
 export function safeErrorTag(e: unknown): string {
   if (typeof e === "object" && e !== null) {
     const x = e as { code?: unknown; name?: unknown };
-    if (typeof x.code === "string" && x.code) return x.code;
-    if (typeof x.name === "string" && x.name) return x.name;
+    // A code or name is normally a short token; URLs are still stripped in case a library puts one there.
+    if (typeof x.code === "string" && x.code) return x.code.replace(URL_RE, "[url]").slice(0, 64);
+    if (typeof x.name === "string" && x.name) return x.name.replace(URL_RE, "[url]").slice(0, 64);
   }
   return "Error";
 }
 
-/** Error text for storage: URLs removed (they can carry query strings), capped at 300 characters. */
+/** Error text for storage: URLs of any scheme removed (query strings, connection strings), capped at 300 characters. */
 export function safeMessage(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
-  return m.replace(/https?:\/\/\S+/g, "[url]").slice(0, 300);
+  return m.replace(URL_RE, "[url]").slice(0, 300);
 }
 
 /**

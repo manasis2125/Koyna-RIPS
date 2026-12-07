@@ -38,7 +38,13 @@ export default {
     // env captured at first fetch: the Hyperdrive string is fixed per deployment.
     app ??= createApp(curves, env.CORS_ORIGIN ?? "http://localhost:3000", async () => {
       const client = new pg.Client({ connectionString: env.HD_API.connectionString });
-      await client.connect();
+      try {
+        await client.connect();
+      } catch (e) {
+        // Release the socket before rethrowing; onError logs the tag only.
+        await client.end().catch(() => undefined);
+        throw e;
+      }
       return client;
     });
     return app.fetch(request, env, ctx as never);

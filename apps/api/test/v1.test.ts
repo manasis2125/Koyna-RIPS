@@ -86,6 +86,8 @@ describe("API v1", () => {
     const r1 = await a.app.request("/api/v1/reservoir/latest");
     assert.deepEqual(((await r1.json()) as { data: unknown }).data, row);
     assert.match(a.calls[0]!.sql, /limit 1/);
+    // a future-dated CWC typo must never become the "latest" day
+    assert.match(a.calls[0]!.sql, /day <= \(now\(\) at time zone 'Asia\/Kolkata'\)::date/);
     const b = appWith([]);
     const r2 = await b.app.request("/api/v1/reservoir/latest");
     const body = await r2.json() as { data: unknown; meta: unknown };
@@ -125,6 +127,26 @@ describe("API v1", () => {
     assert.equal(ended, 1);
     assert.deepEqual(err.mock.calls[0]!.arguments, ["api error", "Error"]);
     err.mock.restore();
+  });
+
+  it("a failing end() keeps a good response and logs the tag only", async () => {
+    const err = mock.method(console, "error", () => undefined);
+    const app = createApp(curves, "*", async () => ({
+      query: async () => ({ rows: [row] }) as never,
+      end: async () => { throw new Error("postgres://u:password@host/db"); },
+    }));
+    const r = await app.request("/api/v1/reservoir/latest");
+    assert.equal(r.status, 200);
+    assert.deepEqual(((await r.json()) as { data: unknown }).data, row);
+    assert.equal(r.headers.get("cache-control"), "public, max-age=300");
+    assert.deepEqual(err.mock.calls.map((c) => c.arguments), [["api db end error", "Error"]]);
+    err.mock.restore();
+  });
+
+  it("status selects days_touched, not the full per-day list", async () => {
+    const { app, calls } = appWith([]);
+    await app.request("/api/v1/status");
+    assert.match(calls[0]!.sql, /last_counts, days_touched,/);
   });
 
   it("old routes work without a db", async () => {

@@ -1,4 +1,4 @@
-import { METHOD_VERSION, type Db } from "@koyna/ingest";
+import { METHOD_VERSION, safeErrorTag, type Db } from "@koyna/ingest";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -38,24 +38,28 @@ const DAILY_SQL = `select day::text as day, level_m, storage_mcm, outflow_cumecs
 const LATEST_SQL = `select day::text as day, level_m, storage_mcm, outflow_cumecs, inflow_measured_cumecs,
        inflow_derived_cumecs, qc_flag, method_version, inflow_derived_flags, updated_at
   from api.reservoir_daily
- where level_m is not null or storage_mcm is not null
-    or outflow_cumecs is not null or inflow_measured_cumecs is not null
+ where (level_m is not null or storage_mcm is not null
+        or outflow_cumecs is not null or inflow_measured_cumecs is not null)
+   and day <= (now() at time zone 'Asia/Kolkata')::date
  order by day desc
  limit 1`;
 
 const STATUS_SQL = `select source, last_started_at, last_finished_at, last_status, last_ok_at,
-       last_counts, newest_obs_time, label
+       last_counts, days_touched, newest_obs_time, label
   from api.ingest_status
  order by source`;
 
 export function v1Routes(getDb: GetDb) {
-  /** Run one query on a per-request connection, always closed afterwards. */
+  /**
+   * Run one query on a per-request connection, always closed afterwards. A failing close is logged (tag only,
+   * never connection details) and does not turn a good result into a 500.
+   */
   async function run<T>(sql: string, params?: unknown[]): Promise<T[]> {
     const db = await getDb();
     try {
       return (await db.query<T>(sql, params)).rows;
     } finally {
-      await db.end?.();
+      await db.end?.().catch((e: unknown) => console.error("api db end error", safeErrorTag(e)));
     }
   }
 
