@@ -57,15 +57,31 @@ export function extent(values: Array<number | null>): [number, number] | null {
   return xs.length === 0 ? null : [Math.min(...xs), Math.max(...xs)];
 }
 
-/** Round tick values spanning [min, max]. */
+/**
+ * Spans at or below this, relative to the values' size, are float noise (derived inflow can come back as
+ * twins ~1e-12 apart), so they are drawn as a flat line. TICK_ABS_EPS matches the 6-decimal tick rounding:
+ * a smaller step would round to repeated ticks.
+ */
+const TICK_REL_EPS = 1e-9;
+const TICK_ABS_EPS = 1e-5;
+
+/** Round tick values spanning [min, max]. Always a short finite list, whatever the input. */
 export function niceTicks(min: number, max: number, count: number): number[] {
-  if (min === max) { min -= 1; max += 1; }
-  const raw = (max - min) / count;
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
+  if (min > max) [min, max] = [max, min];
+  const n = Math.max(1, Math.floor(count));
+  const span = max - min;
+  if (span <= Math.max(TICK_REL_EPS * Math.max(1, Math.abs(min), Math.abs(max)), TICK_ABS_EPS)) {
+    min -= 1;
+    max += 1;
+  }
+  const raw = (max - min) / n;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
   const start = Math.floor(min / step) * step;
   const ticks: number[] = [];
-  for (let k = 0; ; k++) {
+  // step >= span / n, so n + 2 ticks always reach max; the bound only guards against float surprises.
+  for (let k = 0; k <= n + 2; k++) {
     const t = round(start + k * step, 6);
     ticks.push(t);
     if (t >= max) break;

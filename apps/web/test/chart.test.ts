@@ -28,6 +28,20 @@ describe("chart", () => {
     const t = niceTicks(657.29, 657.41, 4);
     assert.ok(t[0]! <= 657.29 && t.at(-1)! >= 657.41);
   });
+
+  for (const [name, lo, hi] of [
+    ["float twins 2.6e-12 apart (real derived inflow)", 194.96958333333214, 194.96958333333478],
+    ["an exactly equal pair", 657.3, 657.3],
+    ["a 1e-15 span", 1, 1 + 1e-15],
+  ] as const) {
+    it(`near-equal values give a short finite tick list: ${name}`, () => {
+      const t = niceTicks(lo, hi, 4);
+      assert.ok(t.length >= 2 && t.length <= 4 + 3, `got ${t.length} ticks`);
+      assert.ok(t.every(Number.isFinite));
+      assert.ok(t[0]! <= lo && t.at(-1)! >= hi);
+      assert.equal(new Set(t).size, t.length, "no repeated ticks");
+    });
+  }
 });
 
 describe("tick labels", () => {
