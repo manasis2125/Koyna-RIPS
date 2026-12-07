@@ -1,0 +1,92 @@
+/**
+ * Server-side client for the public Koyna RIFS API (Task 6). Reads API_BASE_URL on the server only.
+ * Every failure becomes `{ ok: false, error }` with a short message that never contains the URL.
+ */
+
+export interface Meta {
+  source: string;
+  labels: Record<string, string>;
+  method_version: string;
+  generated_at: string;
+  note: string;
+  server_time?: string;
+}
+
+export interface DailyRow {
+  day: string;
+  level_m: number | null;
+  storage_mcm: number | null;
+  outflow_cumecs: number | null;
+  inflow_measured_cumecs: number | null;
+  inflow_derived_cumecs: number | null;
+  qc_flag: string | null;
+  method_version: string | null;
+  inflow_derived_flags: string[] | null;
+  updated_at: string | null;
+}
+
+export interface StatusRow {
+  source: string;
+  last_started_at: string | null;
+  last_finished_at: string | null;
+  last_status: string | null;
+  last_ok_at: string | null;
+  last_counts: unknown;
+  newest_obs_time: string | null;
+  label: string | null;
+}
+
+export type ApiResult<T> = { ok: true; data: T; meta: Meta } | { ok: false; error: string };
+
+/** Column order of `/api/v1/reservoir/daily` rows, used only when a CSV has no rows to take keys from. */
+export const DAILY_COLUMNS: readonly (keyof DailyRow)[] = [
+  "day", "level_m", "storage_mcm", "outflow_cumecs", "inflow_measured_cumecs",
+  "inflow_derived_cumecs", "qc_flag", "method_version", "inflow_derived_flags", "updated_at",
+];
+
+/** Matches the API's own Cache-Control max-age. */
+export const REVALIDATE_SECONDS = 300;
+export const FETCH_TIMEOUT_MS = 8000;
+
+async function apiGet<T>(path: string): Promise<ApiResult<T>> {
+  const base = process.env.API_BASE_URL;
+  if (!base) return { ok: false, error: "API not configured" };
+  let res: Response;
+  try {
+    res = await fetch(`${base.replace(/\/+$/, "")}${path}`, {
+      next: { revalidate: REVALIDATE_SECONDS },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+  } catch (e) {
+    const name = e instanceof Error || e instanceof DOMException ? e.name : "";
+    return { ok: false, error: name === "TimeoutError" || name === "AbortError" ? "API timed out" : "API unreachable" };
+  }
+  if (!res.ok) return { ok: false, error: `API error (HTTP ${res.status})` };
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    return { ok: false, error: "API returned invalid JSON" };
+  }
+  if (typeof body !== "object" || body === null || !("data" in body) || !("meta" in body)) {
+    return { ok: false, error: "API returned an unexpected response" };
+  }
+  const b = body as { data: T; meta: Meta };
+  return { ok: true, data: b.data, meta: b.meta };
+}
+
+export function getDaily(from?: string, to?: string): Promise<ApiResult<DailyRow[]>> {
+  const q = new URLSearchParams();
+  if (from) q.set("from", from);
+  if (to) q.set("to", to);
+  const qs = q.toString();
+  return apiGet<DailyRow[]>(`/api/v1/reservoir/daily${qs ? `?${qs}` : ""}`);
+}
+
+export function getLatest(): Promise<ApiResult<DailyRow | null>> {
+  return apiGet<DailyRow | null>("/api/v1/reservoir/latest");
+}
+
+export function getStatus(): Promise<ApiResult<StatusRow[]>> {
+  return apiGet<StatusRow[]>("/api/v1/status");
+}

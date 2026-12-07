@@ -11,6 +11,7 @@
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:api": "npm run dev -w @koyna/api",
+    "dev:web": "npm run dev -w @koyna/web",
     "ingest:ffs": "npm run ingest:ffs -w @koyna/scripts --",
     "backfill:ffs": "npm run backfill:ffs -w @koyna/scripts --",
     "validate:backcalc": "npm run validate:backcalc -w @koyna/scripts",
