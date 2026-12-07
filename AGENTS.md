@@ -36,14 +36,14 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 
 | Path | What |
 |---|---|
-| `apps/edge` | Hono API on Cloudflare Worker — health, EAC, lookup, backcalc |
-| `apps/web` | Next.js frontend (planned: public + official + admin) |
+| `apps/api` | Hono API on Cloudflare Worker — health, EAC, lookup, backcalc |
+| `apps/web` | Next.js frontend — to be rebuilt on live API data (public + official + admin) |
 | `packages/hydrology` | EAC curves, water balance, QC, metrics |
 | `packages/sources` | CWC FFS client + daily table |
 | `packages/db` | Neon Postgres pool (`pg`), `npm run db:check`; secrets only in `.env.local` |
 | `models/` | Python: forcing, ET, GR4J, diagnostics |
 | `scripts/` | FFS ingest, back-calc validation, reservoir curve |
-| `gis/`, `hecras/` | Planned; some GIS outputs already in `data/gis/` |
+| `gis/`, `hecras/` | Not created yet (later phases); GIS outputs already in `data/gis/` |
 | `packages/db/migrations` | Alembic revisions running raw SQL (Neon Postgres) |
 | `docs/` | Design docs + ORW thesis outline |
 | `studies/` | One folder per study (question, method, results, conclusion); aggregate metrics only |
@@ -54,7 +54,7 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 npm install
 npm test
 npm run typecheck
-npm run dev:edge
+npm run dev:api
 npm run ingest:ffs
 npm run validate:backcalc
 npm run qc:eac

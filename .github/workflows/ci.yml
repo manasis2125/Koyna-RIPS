@@ -24,4 +24,4 @@ jobs:
       - run: python packages/db/tests/test_schema.py
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build:check -w @koyna/edge
+      - run: npm run build:check -w @koyna/api

@@ -34,7 +34,7 @@ The thesis (`docs/orw/`) is an "Outline of Research Work" with 6 research questi
 | 3 | Sub-basin NWP forcing, orographic bias correction, ET / open-water evaporation | `models/koyna_model/` |
 | 4 | Calibrated mass-conserving rainfall-runoff + routing + reservoir balance | `models/`, `packages/hydrology` |
 | 5 | 90 h inflow / evaporation / storage / level forecasts + ensemble, verified | `models/`, Actions (planned) |
-| 6 | Secure automated web system with 3D terrain visualisation | `apps/web`, `apps/edge`, Neon, R2 |
+| 6 | Secure automated web system with 3D terrain visualisation | `apps/web`, `apps/api`, Neon, R2 |
 
 Research questions: inflow reconstruction under strict mass balance; consistent catchment discretisation; orographic rain bias + hourly ET; continuous soil-moisture model with CN priors; 90 h skill vs persistence/climatology; reliable/secure/usable web delivery.
 
@@ -117,7 +117,7 @@ Rules:
 
 | Path | What | Status |
 |---|---|---|
-| `apps/edge` | Hono Worker API | 🟨 health, `/reservoir/eac`, `/eac/lookup`, `/reservoir/backcalc` |
+| `apps/api` | Hono Worker API | 🟨 health, `/reservoir/eac`, `/eac/lookup`, `/reservoir/backcalc` |
 | `apps/web` | Next.js frontend | ⬜ empty (README only) |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
@@ -125,8 +125,8 @@ Rules:
 | `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76) |
 | `scripts/` | ingest, validation, curve builder, hydraulics golden | ✅ |
 | `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
-| `gis/` | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
-| `hecras/` | HEC-RAS runner | ⬜ |
+| `gis/` (not created yet) | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
+| `hecras/` (not created yet) | HEC-RAS runner (last phase) | ⬜ |
 | `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (0001–0004 applied to Neon production 2026-12-06; ingest/forecast writers not built) | 🟨 |
 | `docs/orw/` | thesis outline builder | 🟨 |
 | `.github/workflows/ci.yml` | typecheck + test + edge build | ✅ |

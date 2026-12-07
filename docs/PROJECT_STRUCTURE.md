@@ -10,7 +10,7 @@ showing how water moves through the catchment into the reservoir.
 
 | Service | Role |
 |---|---|
-| **Cloudflare Worker** (`apps/edge`) | The backend: REST API, scheduled ingestion (cron), inbound webhooks, triggers GitHub workflows |
+| **Cloudflare Worker** (`apps/api`) | The backend: REST API, scheduled ingestion (cron), inbound webhooks, triggers GitHub workflows |
 | **GitHub Actions** (public repo) | Heavy compute: forecast model (Linux), GIS builds (Linux), HEC-RAS events (Windows), CI |
 | **Neon Postgres** | PostgreSQL + PostGIS database; **Neon Auth** for admin login (roles admin / operator / viewer) |
 | **Cloudflare R2** | GeoTIFF/COG rasters, PMTiles terrain, GeoJSON, forecast files |
@@ -41,8 +41,8 @@ koyna-rifs/
 │  ├─ sources/             CWC FFS client + daily table, Open-Meteo client, gauge parsers
 │  └─ db/                  Neon Postgres access (`pg`), Alembic migrations in `migrations/`
 ├─ models/                 (planned) Python: GR4H/GR4J, assimilation, ensemble, calibration
-├─ gis/                    (planned) Python/GDAL: terrain, hydro network, HAND, reservoir extents → R2
-├─ hecras/                 (planned) HEC-RAS 2D run + result extraction (Windows runner)
+├─ gis/                    (planned; folder created when built) Python/GDAL: terrain, hydro network, HAND, reservoir extents → R2
+├─ hecras/                 (planned; folder created when built) HEC-RAS 2D run + result extraction (Windows runner)
 ├─ scripts/                TS/JS tools run locally: FFS ingest, back-calc validation, EAC QC
 ├─ .github/workflows/      ci.yml now; forecast.yml, gis-build.yml, hecras-event.yml later
 ├─ data/                   local working files (git-ignored) + data/reference/ (tracked)
