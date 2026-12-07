@@ -30,16 +30,19 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 - Forecast rain is bias-corrected per model and lead day (`models/koyna_model/forecast_bias.py`, factors in `data/model/forecast_rain_factors.json`): ECMWF IFS primary (k ≈ 1.5–1.8), GFS secondary (k 2.5–3.6, weak NSE). Operational forecast pipeline not built.
 - Western powerhouse draw is not in `FOL`; CEA daily hydro-reservoir report (Sub-Report-6) gives Koyna cumulative generation and can be converted to a derived draw (~1.43 MU/MCM). Not yet ingested.
 - Reservoir hydraulics hyd-1.0 (spillway rating, outlet capacity, powerhouse draw, level-pool routing) exists in TypeScript (authoritative) with a Python port held equal by a golden fixture; the spillway rating is **derived, design-based, unvalidated** (no gate-opening records), the powerhouse draw needs the CEA ingest, and the routing back-test is deferred.
-- Database schema: Alembic revisions 0001–0004 are applied to Neon production (2026-12-06) and the schema tests pass on a Neon branch; the forecast and ingest writers are **not built**. Frontend, auth, forecast pipeline, 3D viewer, HAND, HEC-RAS are **not built**.
+- Slice 1 (live reservoir) is **built and tested offline, not live**. `packages/ingest` holds the FFS ingest (insert-if-changed into `obs.reading`, run counts in `ops.ingest_run`) and the derived inflow wb-1.0 (`der.inflow`); the Worker cron `20 * * * *` runs a 10-day window; `npm run backfill:ffs` is the local one-time backfill. `/api/v1/reservoir/daily`, `/api/v1/reservoir/latest` and `/api/v1/status` are tested with a fake db; the Hyperdrive ids in `wrangler.toml` are placeholders. The new `apps/web` ("Reservoir now") shows live API data only and has not run against real data.
+- Database: Alembic revisions 0001–0004 are applied to Neon production (2026-12-06). Revision 0005 (station seed, `ingest_run.counts`, `api.ingest_status`, ingest read grant) is written and tested offline but **not applied to any Neon branch**; production is at 0004. Login roles `rifs_ingest_worker` / `rifs_api_worker`, the backfill, Hyperdrive configs and the Worker and Vercel deploys are waiting on the user.
+- Auth, admin dashboard, forecast pipeline, WebSockets, 3D viewer, HAND and HEC-RAS are **not built**.
 
 ## Where things live
 
 | Path | What |
 |---|---|
-| `apps/api` | Hono API on Cloudflare Worker — health, EAC, lookup, backcalc |
-| `apps/web` | Next.js frontend — to be rebuilt on live API data (public + official + admin) |
+| `apps/api` | Hono API on Cloudflare Worker — health, EAC, lookup, backcalc, `/api/v1` reservoir + status, hourly FFS cron |
+| `apps/web` | Next.js frontend — "Reservoir now" on live API data (public); official + admin not built |
 | `packages/hydrology` | EAC curves, water balance, QC, metrics |
 | `packages/sources` | CWC FFS client + daily table |
+| `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 |
 | `packages/db` | Neon Postgres pool (`pg`), `npm run db:check`; secrets only in `.env.local` |
 | `models/` | Python: forcing, ET, GR4J, diagnostics |
 | `scripts/` | FFS ingest, back-calc validation, reservoir curve |
@@ -55,7 +58,9 @@ npm install
 npm test
 npm run typecheck
 npm run dev:api
+npm run dev:web
 npm run ingest:ffs
+npm run backfill:ffs
 npm run validate:backcalc
 npm run qc:eac
 

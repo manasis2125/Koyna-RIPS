@@ -30,11 +30,12 @@ Public forecasts are not official warnings.
 
 | Folder | What it is | Status |
 |---|---|---|
-| `apps/api` | The backend API (Cloudflare Worker, Hono) | 🟨 health, EAC, lookup, back-calc |
-| `apps/web` | The website (Next.js) | ⬜ to be rebuilt on live API data |
+| `apps/api` | The backend API (Cloudflare Worker, Hono) | 🟨 `/api/v1` reservoir + status, hourly FFS cron; tested, not deployed |
+| `apps/web` | The website (Next.js) | 🟨 "Reservoir now" built, shows live API data only; not deployed |
 | `packages/hydrology` | Hydrology + hydraulics in TypeScript: EAC, water balance, QC, spillway, outlet, routing | ✅ tested |
 | `packages/sources` | CWC FFS client and daily table | ✅ tested |
-| `packages/db` | Database: Alembic migrations (raw SQL), schema tests, `db:check` | ✅ applied to Neon (0001–0004) |
+| `packages/ingest` | FFS ingest (insert-if-changed) and derived inflow wb-1.0 | 🟨 tested offline, not run against Neon |
+| `packages/db` | Database: Alembic migrations (raw SQL), schema tests, `db:check` | 🟨 0001–0004 applied to Neon; 0005 not yet |
 | `models/` | Python: forcing, GR4J, calibration, forecast rain bias, hydraulics port | ✅ calibrated, not scheduled |
 | `scripts/` | One-off tools: FFS ingest to files, back-calc validation, curve builder | ✅ |
 | `studies/` | Numbered studies (question → method → result), aggregate metrics only | 001–004 done |
@@ -62,7 +63,9 @@ npm install
 npm test                 # all TypeScript workspaces
 npm run typecheck
 npm run dev:api          # API on http://localhost:8787 (Cloudflare Worker, local)
+npm run dev:web          # website on http://localhost:3000 (needs the API running)
 npm run ingest:ffs       # CWC FFS daily data → data/ffs/ (git-ignored)
+npm run backfill:ffs     # one-time local backfill into Neon (resumable; --force, --codes, --no-recompute)
 npm run validate:backcalc
 npm run db:check         # connect to Neon (needs .env.local)
 npm run db:migrate       # apply migrations (test on a Neon branch first)

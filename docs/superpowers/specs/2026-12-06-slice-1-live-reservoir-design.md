@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 2026-12-06 |
-| Status | draft, awaiting approval |
+| Status | approved 2026-12-06 |
 | Builds on | Phase B schema (Neon, revisions 0001–0004), `packages/sources` (FFS client, daily table), `packages/hydrology` (EAC, water balance, QC), `apps/api` (Hono Worker) |
 | Approach | Vertical slice first (user decision 2026-12-06): one thin path through the whole system on real data, then widen |
 
@@ -60,8 +60,8 @@ Backfill runs **locally** (`npm run backfill:ffs`) with the same core function, 
 - **Insert-if-changed:** a record is inserted only if the newest stored row for
   `(station_id, code, obs_time)` is absent or has a different value (`is distinct from`). One SQL statement per
   batch (`insert … select … where not exists (…)`), so duplicates cost nothing. `source_ref = 'cwc-ffs:<code>'`.
-- Prefers CWC's validated value when present (existing `normaliseRecords`); a record with no value is skipped
-  (no row = missing; stated in the doc).
+- Prefers CWC's validated value when present (existing `normaliseRecords`); a record with a NULL value is stored as a
+  NULL row (see §7.4); unparseable values are skipped and counted.
 - Closes the run `ok` with counts, or `failed` with the error message (no stack, no URL with secrets).
 - Recurring window: the last 10 days (CWC corrects recent values), every hour at minute 20.
 
@@ -147,7 +147,7 @@ Stack per the frontend spec (Next.js App Router, TypeScript strict, Tailwind, ha
 
 ## 8. Calls made by Claude (review these)
 - Hourly at minute 20, 10-day window.
-- Records without a value are skipped (absence = missing) rather than stored as NULL rows.
+- Records with a NULL value are stored as NULL rows (see §7.4); unparseable values are skipped and counted.
 - `method_version = 'wb-1.0'` for the current water balance.
 - New package `packages/ingest` instead of putting ingest code in `apps/api`, so a GitHub Actions or local run
   can use it unchanged.
