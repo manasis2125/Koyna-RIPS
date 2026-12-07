@@ -32,7 +32,7 @@ export const rows: DailyRow[] = [
 export const status: StatusRow[] = [
   {
     source: "cwc-ffs", last_started_at: "2026-12-06T02:50:00.000Z", last_finished_at: "2026-12-06T02:51:10.000Z",
-    last_status: "ok", last_ok_at: "2026-12-06T02:51:10.000Z", last_counts: { inserted: 6 },
+    last_status: "ok", last_ok_at: "2026-12-06T02:51:10.000Z", last_counts: { inserted: 6 }, days_touched: 1,
     newest_obs_time: "2026-12-06T02:30:00.000Z", label: "measured",
   },
 ];

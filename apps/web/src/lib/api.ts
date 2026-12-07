@@ -31,7 +31,10 @@ export interface StatusRow {
   last_finished_at: string | null;
   last_status: string | null;
   last_ok_at: string | null;
+  /** Counters of the latest run, without the per-day list. */
   last_counts: unknown;
+  /** Number of IST days with inserted readings in the latest run. */
+  days_touched: number | null;
   newest_obs_time: string | null;
   label: string | null;
 }

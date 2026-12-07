@@ -14,6 +14,11 @@ describe("freshness thresholds", () => {
     assert.equal(freshness(ago(50), now), "red");
     assert.equal(freshness(null, now), "red");
   });
+  it("a reading more than 1 h in the future is red; within 1 h of skew stays green", () => {
+    assert.equal(freshness(ago(-0.5), now), "green");
+    assert.equal(freshness(ago(-1.5), now), "red");
+    assert.equal(freshness(ago(-24 * 365 * 36), now), "red"); // 2062 instead of 2026
+  });
   it("unparseable time is red", () => {
     assert.equal(freshness("not a time", now), "red");
   });
