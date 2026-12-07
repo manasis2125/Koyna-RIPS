@@ -5,6 +5,7 @@ Each data test runs in one transaction that is rolled back. The URL is never pri
 """
 import argparse
 import contextlib
+import datetime as dt
 import hashlib
 import os
 import shutil
@@ -333,13 +334,22 @@ def test_ingest_run_has_counts():
 
 def test_ingest_status_reports_newest_value_time():
     with _tx() as conn:
-        # far-future times so they are the newest readings whatever else is on the branch
-        _reading(conn, "HHS", "2999-01-01 02:30:00+00", 600.0, "2999-01-02 00:00:00+00")
-        _reading(conn, "HHS", "2999-01-02 02:30:00+00", None, "2999-01-02 00:00:00+00")
-        conn.execute("insert into ops.ingest_run (source, status, counts) values ('cwc-ffs-test', 'ok', '{\"inserted\": 2}')")
-        row = conn.execute("select newest_obs_time = timestamptz '2999-01-01 02:30:00+00', label, last_status, last_counts "
-                           "from api.ingest_status where source = 'cwc-ffs-test'").fetchone()
-        assert row[0] is True and row[1] == "measured" and row[2] == "ok" and row[3] == {"inserted": 2}
+        # Times sit just before now() (transaction start) so they are the newest readings on the branch.
+        now = conn.execute("select now()").fetchone()[0]
+        sec = dt.timedelta(seconds=1)
+        _reading(conn, "HHS", now - 4 * sec, 600.0, now - 2 * dt.timedelta(hours=1))   # counts
+        # retracted: CWC blanked it later, so the newest version is NULL and the older value must not count
+        _reading(conn, "HHS", now - 3 * sec, 601.0, now - 2 * dt.timedelta(hours=1))
+        _reading(conn, "HHS", now - 3 * sec, None, now - dt.timedelta(hours=1))
+        _reading(conn, "MPS", now - 2 * sec, 12.0, now - dt.timedelta(hours=1))        # code not shown on the site
+        _reading(conn, "STR", now + dt.timedelta(days=1), 2000.0, now - dt.timedelta(hours=1))  # future-dated typo
+        conn.execute("insert into ops.ingest_run (source, status, counts) values ('cwc-ffs-test', 'ok', "
+                     "'{\"inserted\": 2, \"days\": [\"2026-12-01\", \"2026-12-02\"]}')")
+        row = conn.execute("select newest_obs_time = %s, label, last_status, last_counts, days_touched "
+                           "from api.ingest_status where source = 'cwc-ffs-test'", (now - 4 * sec,)).fetchone()
+        assert row[0] is True, "newest_obs_time must skip retracted, MPS and future readings"
+        assert row[1] == "measured" and row[2] == "ok"
+        assert row[3] == {"inserted": 2} and row[4] == 2
 
 
 def test_rifs_ingest_reads_reservoir_daily():
