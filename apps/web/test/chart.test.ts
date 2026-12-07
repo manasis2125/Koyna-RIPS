@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { denseSeries, isolatedIndices, linePath, niceTicks } from "../src/lib/chart.js";
+import { buildPanel, denseSeries, isolatedIndices, linePath, niceTicks } from "../src/lib/chart.js";
 
 const x = (i: number) => i * 10;
 const y = (v: number) => 100 - v;
@@ -27,5 +27,14 @@ describe("chart", () => {
   it("nice ticks cover the extent", () => {
     const t = niceTicks(657.29, 657.41, 4);
     assert.ok(t[0]! <= 657.29 && t.at(-1)! >= 657.41);
+  });
+});
+
+describe("tick labels", () => {
+  it("every label parses back to its tick value", () => {
+    for (const [lo, hi] of [[0, 9], [-8, 3], [657.1, 657.9], [0, 4000], [657.29, 657.41], [-7.3, 21.5]] as const) {
+      const panel = buildPanel([lo, hi], 0)!;
+      for (const t of panel.ticks) assert.equal(Number(t.label), t.value, `${lo}–${hi}: ${t.label} vs ${t.value}`);
+    }
   });
 });

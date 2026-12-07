@@ -73,11 +73,15 @@ export function niceTicks(min: number, max: number, count: number): number[] {
   return ticks;
 }
 
-/** Decimals needed to print ticks at this spacing without repeats. */
+/** Decimals needed to print every tick exactly: the decimals of the step itself (2.5 needs one, 0.25 two). */
 export function tickDecimals(ticks: number[]): number {
   if (ticks.length < 2) return 0;
-  const step = Math.abs(ticks[1]! - ticks[0]!);
-  return step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step)));
+  const step = round(Math.abs(ticks[1]! - ticks[0]!), 6);
+  for (let d = 0; d < 6; d++) {
+    const scaled = step * 10 ** d;
+    if (Math.abs(scaled - Math.round(scaled)) < 1e-6) return d;
+  }
+  return 6;
 }
 
 export function scale(d0: number, d1: number, r0: number, r1: number): (v: number) => number {
