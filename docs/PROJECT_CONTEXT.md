@@ -1,7 +1,7 @@
 # Koyna RIFS — Project Context (canonical)
 
 > **Read before changing anything.** `AGENTS.md` is the short binding brief; this file is the full context.
-> Last updated: **2026-12-07**. Update status and open questions when reality changes; append decisions to `docs/DECISIONS.md`.
+> Last updated: **2026-12-11**. Update status and open questions when reality changes; append decisions to `docs/DECISIONS.md`.
 > Older docs (`ARCHITECTURE.md`, `PROJECT_STRUCTURE.md`, `DATA_INVENTORY.md`) contain useful detail but some status lines are stale. When they disagree with this file, **this file wins**.
 
 ## 1. One sentence
@@ -89,7 +89,7 @@ Data sources and status:
 | IMD gridded rain/temp (0.25°/1°) | imdlib → `data/forcing/imd_units_daily.csv` | 🟩 2016–2025; timing only, volume 22–42% of gauge |
 | Pan evaporation | IMD / dam observatory | ⬜ missing |
 | CWC EAC rows 615–660.5 m | CWC | ⬜ missing |
-| HEC-RAS 2D model | external | ❓ existence/parameters unknown |
+| HEC-RAS 2D model | external | ❌ dropped 2026-12-11 (hydrology + level-pool routing cover the reservoir question) |
 
 **Known data issues:** `FIN = 0` means "not computed" (null, not zero); source typos and isolated level spikes (QC handles); `FOL` misses a dry-season withdrawal (likely western diversion, 40–150 m³/s); `STR` extends below the official EAC table.
 
@@ -103,13 +103,13 @@ Vercel — Next.js (public / official / admin)
                                                                │
 Cloudflare Worker (Hono): public API, FFS cron, webhooks, workflow triggers
                                                                │
-GitHub Actions: forecast (Linux), GIS (Linux), HEC-RAS events (Windows)
+GitHub Actions: forecast (Linux), GIS (Linux)
 ```
 
 Rules:
 - **Vercel:** UI + light server actions only; no long-running compute.
 - **Worker:** versioned public API + scheduled ingestion + secure triggers.
-- **Actions:** Python model, GIS builds, HEC-RAS. Heavy jobs are `workflow_dispatch`, not per-request.
+- **Actions:** Python model, GIS builds. Heavy jobs are `workflow_dispatch`, not per-request.
 - **Neon Postgres:** system of record for time series, runs, forecasts, users, audit.
 - **Object storage:** Cloudflare R2 or Neon Object Storage (pending choice); big files, never in git.
 
@@ -127,7 +127,7 @@ Rules:
 | `scripts/` | ingest, validation, curve builder, hydraulics golden | ✅ |
 | `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
 | `gis/` (not created yet) | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
-| `hecras/` (not created yet) | HEC-RAS runner (last phase) | ⬜ |
+| `hecras/` | HEC-RAS runner | ❌ dropped 2026-12-11 |
 | `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (0001–0004 applied to Neon production 2026-12-06; 0005 written and tested offline, not applied to any branch; forecast writer not built) | 🟨 |
 | `docs/orw/` | thesis outline builder | 🟨 |
 | `.github/workflows/ci.yml` | typecheck + test + API build check + web build + no-literals guard | ✅ |
@@ -252,7 +252,7 @@ Public API (versioned): `/api/v1/reservoir/current`, `/history`, `/inflow`, `/ra
 | **M5** | GR4J calibration + hindcast verification; public forecast page with uncertainty | Lumped calibration done (val KGE 0.76); next: 19-unit + hindcast at +24/48/72/90 h |
 | **M6** | Watershed saturation + runoff pages | Calibrated model |
 | **M7** | 3D digital twin (Three.js), replay 2019/2021 | Data contract + M1–M6 |
-| **M8** | HEC-RAS 2D events (Windows runner, precomputed, R2) | Model + budget |
+| **M8** | ~~HEC-RAS 2D events~~ dropped 2026-12-11 | — |
 | **M9** | Thesis evaluation, hardening, API docs | Deadline |
 
 The order is deliberate: the ledger and its public presentation are defensible before the forecast exists.
@@ -271,7 +271,7 @@ The order is deliberate: the ledger and its public presentation are defensible b
 | 8 | Units and language | m/MCM/TMC/m³/s/mm; English + Marathi TBD |
 | 9 | Public API access | Open with rate limits vs key for heavy queries |
 | 10 | Domain, Vercel/Neon accounts | Neon linked; Vercel/domain unknown |
-| 11 | HEC-RAS model availability (mesh, events) | Unknown; 2 events max on hosted Windows |
+| 11 | HEC-RAS model availability (mesh, events) | Closed: HEC-RAS dropped 2026-12-11 |
 | 12 | Permission to republish CWC-derived data | Must confirm before public launch |
 | 13 | Pan evaporation / powerhouse data access | Unknown |
 

@@ -43,7 +43,7 @@ Public forecasts are not official warnings.
 | `data/` | Local data, git-ignored except `data/reference/` | — |
 | `neon.ts`, `neon/` | Neon services config (auth, realtime, functions, buckets) | 🟨 scaffold |
 
-Not created yet (later phases): `gis/` terrain pipeline, `hecras/` event runs, 3D viewer.
+Not created yet (later phases): `gis/` terrain pipeline, 3D viewer. HEC-RAS is dropped (DECISIONS 2026-12-11).
 
 ## Read next
 

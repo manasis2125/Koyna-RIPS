@@ -11,7 +11,7 @@ showing how water moves through the catchment into the reservoir.
 | Service | Role |
 |---|---|
 | **Cloudflare Worker** (`apps/api`) | The backend: REST API, scheduled ingestion (cron), inbound webhooks, triggers GitHub workflows |
-| **GitHub Actions** (public repo) | Heavy compute: forecast model (Linux), GIS builds (Linux), HEC-RAS events (Windows), CI |
+| **GitHub Actions** (public repo) | Heavy compute: forecast model (Linux), GIS builds (Linux), CI |
 | **Neon Postgres** | PostgreSQL + PostGIS database; **Neon Auth** for admin login (roles admin / operator / viewer) |
 | **Cloudflare R2** | GeoTIFF/COG rasters, PMTiles terrain, GeoJSON, forecast files |
 | **Vercel** | Next.js frontend: dashboard, admin, 3D map |
@@ -20,7 +20,6 @@ showing how water moves through the catchment into the reservoir.
 Cloudflare Worker ─ cron (15 min) ─► FFS telemetry + gauges ─► Neon Postgres
       │ webhooks in
       └─ after each ECMWF run ─► GitHub Actions: QC → model (90 h hourly HRES + ENS) → reservoir routing ─► Neon Postgres + R2
-                                 GitHub Actions (Windows): HEC-RAS events ─► R2
 Vercel (Next.js) ◄── Worker API / Neon Postgres / R2
 ```
 
@@ -42,9 +41,8 @@ koyna-rifs/
 │  └─ db/                  Neon Postgres access (`pg`), Alembic migrations in `migrations/`
 ├─ models/                 (planned) Python: GR4H/GR4J, assimilation, ensemble, calibration
 ├─ gis/                    (planned; folder created when built) Python/GDAL: terrain, hydro network, HAND, reservoir extents → R2
-├─ hecras/                 (planned; folder created when built) HEC-RAS 2D run + result extraction (Windows runner)
 ├─ scripts/                TS/JS tools run locally: FFS ingest, back-calc validation, EAC QC
-├─ .github/workflows/      ci.yml now; forecast.yml, gis-build.yml, hecras-event.yml later
+├─ .github/workflows/      ci.yml now; forecast.yml, gis-build.yml later
 ├─ data/                   local working files (git-ignored) + data/reference/ (tracked)
 └─ docs/
 ```
@@ -56,7 +54,7 @@ koyna-rifs/
 | **Reservoir water area at forecast level** | Bathtub: DEM cells below level *h* connected to the lake; one polygon per 0.25 m | `gis/` once → R2; web picks the polygon for each forecast hour | Polygon area vs EAC `area_km2` at the same level |
 | **Streams filling with forecast flow** | **HAND**: FABDEM → flow direction/accumulation → streams → HAND raster + reach IDs → rating curve per reach (Manning) → forecast Q → stage → depth = stage − HAND | HAND + reach rasters once (`gis/`); depth COGs per forecast run (`models/` step) | HEC-RAS event results |
 | **3D scene** | Isometric bird's-eye terrain of the catchment (FABDEM, exaggerated), reservoir water plane at current/forecast level | `gis/` terrain → R2; web (Phase 5) | — |
-| **Detailed events** | HEC-RAS 2D rain-on-grid (your model, from 25 Nov) | `hecras/` on the Windows runner | Compare with HAND |
+| ~~Detailed events~~ | HEC-RAS 2D: dropped 2026-12-11 (see DECISIONS) | — | — |
 
 Known limits: HAND has no timing and no backwater. At 30 m, small channels and the channel bed are poorly resolved. The DEM
 cannot see below the water surface at the time it was acquired, so the reservoir extent at low levels is checked against the EAC area.
@@ -99,4 +97,4 @@ Animation is dropped. The map becomes a **3D isometric bird's-eye terrain scene*
 
 **Phase 5: Frontend**: dashboard (inflow, level, storage forecast) and the 3D isometric terrain scene.
 
-**Phase 6: Bug fixing and hardening**, then advanced work: hourly model, ensemble bands, HAND, HEC-RAS layer.
+**Phase 6: Bug fixing and hardening**, then advanced work: hourly model, ensemble bands, HAND. (HEC-RAS dropped 2026-12-11.)
