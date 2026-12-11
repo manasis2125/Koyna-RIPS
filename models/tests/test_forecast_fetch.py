@@ -63,19 +63,45 @@ def test_daily_sums_from_fixture():
 
 
 def test_day_boundary_is_0230_utc():
-    # hour-start labels 12-11T02:00 .. 12-12T01:00 (hour-ends 03:00..02:00) are CWC day 12-12.
+    # label = hour end: labels 12-11T03:00 .. 12-12T02:00 are CWC day 12-12.
     d = forecast_payload(0.0, 0.0)
     for o in d:
         t = o["hourly"]["time"]
-        o["hourly"]["precipitation"] = [1.0 if "2026-12-11T02:00" <= x <= "2026-12-12T01:00" else 0.0 for x in t]
+        o["hourly"]["precipitation"] = [1.0 if "2026-12-11T03:00" <= x <= "2026-12-12T02:00" else 0.0 for x in t]
     out = ff.forecast_daily(lambda u: d, PTS, "ecmwf_ifs025", RUN)
     assert abs(out["rain_mm"].iloc[0] - 24.0) < 1e-9
     assert out["rain_mm"].iloc[1] == 0.0
 
 
+def test_label_is_hour_end():
+    def only(label):
+        d = forecast_payload(0.0, 0.0)
+        for o in d:
+            o["hourly"]["precipitation"] = [1.0 if x == label else 0.0 for x in o["hourly"]["time"]]
+        return ff.forecast_daily(lambda u: d, PTS, "ecmwf_ifs025", RUN)["rain_mm"]
+    a, b, c = only("2026-12-12T01:00"), only("2026-12-12T02:00"), only("2026-12-12T03:00")
+    assert a.iloc[0] == 1.0 and b.iloc[0] == 1.0 and b.iloc[1] == 0.0  # 01:00, 02:00 same day
+    assert c.iloc[0] == 0.0 and c.iloc[1] == 1.0                        # 03:00 next day
+
+
+def test_late_run_still_has_lead0():
+    seen = []
+
+    def get(u):
+        seen.append(u)
+        d = forecast_payload()
+        start = pd.Timestamp("2026-12-11" if "past_days=1" in u else "2026-12-12")  # now = 12-12
+        t = [(start + pd.Timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(168)]
+        for o in d:
+            o["hourly"] = {"time": t, "precipitation": [1.0] * 168, "et0_fao_evapotranspiration": [0.1] * 168}
+        return d
+    out = ff.forecast_daily(get, PTS, "ecmwf_ifs025", RUN)
+    assert "past_days=1" in seen[0] and abs(out["rain_mm"].iloc[0] - 24.0) < 1e-9
+
+
 def test_partial_day_is_nan():
     d = forecast_payload()
-    for o in d:  # truncate: lead 3 (12-15, needs idx 74..97) keeps only 16 of 24 hours
+    for o in d:  # truncate: lead 3 (12-15, needs idx 75..98) keeps only 16 of 24 hours
         for k in ("time", "precipitation", "et0_fao_evapotranspiration"):
             o["hourly"][k] = o["hourly"][k][:90]
     out = ff.forecast_daily(lambda u: d, PTS, "ecmwf_ifs025", RUN)
@@ -85,7 +111,7 @@ def test_partial_day_is_nan():
 
 def test_missing_hour_at_one_point_and_per_variable():
     d = forecast_payload()
-    d[1]["hourly"]["precipitation"][10] = None  # day 12-12 (idx 2..25), rain only
+    d[1]["hourly"]["precipitation"][10] = None  # day 12-12 (labels idx 3..26), rain only
     out = ff.forecast_daily(lambda u: d, PTS, "ecmwf_ifs025", RUN)
     assert pd.isna(out["rain_mm"].iloc[0]) and not pd.isna(out["et0_mm"].iloc[0])
     assert not pd.isna(out["rain_mm"].iloc[1])
@@ -172,6 +198,23 @@ def test_http_retries_then_tags(monkeypatch=None):
     finally:
         urllib.request.urlopen = orig
     assert n[0] == 4 and sleeps == [2, 4, 8]
+
+
+def test_http_429_is_retried():
+    orig = urllib.request.urlopen
+    sleeps, n = [], [0]
+
+    def f(req, timeout=None):
+        n[0] += 1
+        if n[0] < 3:
+            raise urllib.error.HTTPError("u", 429, "x", {}, None)
+        return _Resp(b"[1]")
+    urllib.request.urlopen = f
+    try:
+        assert ff.http_get_json("https://x.invalid/", sleep=sleeps.append) == [1]
+    finally:
+        urllib.request.urlopen = orig
+    assert n[0] == 3 and sleeps == [2, 4]
 
 
 def test_http_4xx_no_retry_and_bad_json():

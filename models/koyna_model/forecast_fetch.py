@@ -1,7 +1,8 @@
 """Open-Meteo fetchers for the forecast pipeline: the pipeline's only door to the network.
 
-Why UTC: requests use timezone=GMT so hourly stamps never depend on a local zone. Open-Meteo labels
-each hour by its START; we add 1 h to get the hour END, then bucket into CWC days (Task 1 rules).
+Why UTC: requests use timezone=GMT so hourly stamps never depend on a local zone. Convention: Open-Meteo
+documents hourly precipitation/et0 as the sum of the PRECEDING hour, so the label IS the hour end; no
+shift (same as forcing.py). Labels are bucketed straight into CWC days (Task 1 rules).
 A day is a value only if all 24 hours exist at every grid point, per variable; otherwise NaN
 (never a partial sum). Errors carry a short tag only: no URL, no response body.
 """
@@ -36,7 +37,7 @@ class FetchError(Exception):
 
 
 def http_get_json(url: str, sleep: Callable[[float], None] = time.sleep) -> object:
-    """GET + parse JSON. 30 s timeout; retry network/5xx errors after 2, 4, 8 s."""
+    """GET + parse JSON. 30 s timeout; retry network/5xx/429 errors after 2, 4, 8 s."""
     tag = "network"
     for attempt in range(len(BACKOFF_S) + 1):
         try:
@@ -44,7 +45,7 @@ def http_get_json(url: str, sleep: Callable[[float], None] = time.sleep) -> obje
                 body = r.read()
         except urllib.error.HTTPError as e:
             tag = f"http_{e.code}"
-            if e.code < 500:
+            if e.code < 500 and e.code != 429:
                 raise FetchError(tag) from None
         except TimeoutError:
             tag = "timeout"
@@ -106,7 +107,7 @@ def _hourly(get: GetJson, base: str, pts: pd.DataFrame, extra: dict) -> pd.DataF
         for cw, o in zip(ch.cw, objs):
             try:
                 h = o["hourly"]  # type: ignore[index]
-                t = pd.to_datetime(h["time"], utc=True) + pd.Timedelta(hours=1)
+                t = pd.to_datetime(h["time"], utc=True)  # label = hour end
                 frame = pd.DataFrame({v: pd.to_numeric(pd.Series(h[v], dtype="float64")).to_numpy()
                                       for v in VARS}, index=t)
             except (KeyError, TypeError, ValueError):
@@ -138,7 +139,7 @@ def _daily(hr: pd.DataFrame) -> pd.DataFrame:
 def forecast_daily(get: GetJson, points: pd.DataFrame, model: str, run_init: datetime) -> pd.DataFrame:
     """CWC-day rain/ET0 for leads 0..3 of one run. Columns rain_mm, et0_mm, lead_day."""
     hr = _hourly(get, FORECAST_API, points,
-                 {"models": model, "forecast_days": 6})
+                 {"models": model, "past_days": 1, "forecast_days": 6})  # past_days: a late run still sees lead 0
     day = _daily(hr).rename(columns=OUT_COLS)
     base = run_init.astimezone(timezone.utc).date()
     idx = [base + timedelta(days=1 + k) for k in range(4)]
@@ -150,7 +151,7 @@ def forecast_daily(get: GetJson, points: pd.DataFrame, model: str, run_init: dat
 
 def archive_daily(get: GetJson, points: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
     """Archive (ecmwf_ifs) CWC-day rain/ET0 for days in [start, end]; incomplete days are absent."""
-    # a CWC day d needs hour-starts from d-1 02:00 UTC to d 01:00 UTC: widen the request by one day
+    # a CWC day d needs labels (hour ends) d-1 03:00 .. d 02:00 UTC: widen the request by one day
     hr = _hourly(get, ARCHIVE_API, points, {
         "models": "ecmwf_ifs",
         "start_date": (start - timedelta(days=1)).isoformat(), "end_date": end.isoformat()})
