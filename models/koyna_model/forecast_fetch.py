@@ -136,17 +136,33 @@ def _daily(hr: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def forecast_daily(get: GetJson, points: pd.DataFrame, model: str, run_init: datetime) -> pd.DataFrame:
-    """CWC-day rain/ET0 for leads 0..3 of one run. Columns rain_mm, et0_mm, lead_day."""
+def forecast_window(get: GetJson, points: pd.DataFrame, model: str, run_init: datetime,
+                    past_days: int = 1) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One forecast request -> (leads, past).
+
+    leads: CWC-day rain/ET0 for leads 0..3 (columns rain_mm, et0_mm, lead_day; NaN where incomplete).
+    past: CWC days up to and including the run's UTC date (columns rain_mm, et0_mm; NaN where incomplete).
+    The past days are what Open-Meteo stitches from the earliest hours of recent runs, i.e. short-lead
+    forecast rain: the pipeline uses them, flagged provisional_forcing, only for days the archive lacks yet.
+    past_days >= 1 so a late run still sees lead 0's first hours.
+    """
+    if past_days < 1:
+        raise ValueError("past_days must be >= 1")
     hr = _hourly(get, FORECAST_API, points,
-                 {"models": model, "past_days": 1, "forecast_days": 6})  # past_days: a late run still sees lead 0
+                 {"models": model, "past_days": int(past_days), "forecast_days": 6})
     day = _daily(hr).rename(columns=OUT_COLS)
     base = run_init.astimezone(timezone.utc).date()
     idx = [base + timedelta(days=1 + k) for k in range(4)]
     out = day.reindex(idx)
     out.index.name = "date"
     out["lead_day"] = [lead_of(run_init, d) for d in idx]
-    return out[["rain_mm", "et0_mm", "lead_day"]]
+    past = day[day.index <= base][["rain_mm", "et0_mm"]]
+    return out[["rain_mm", "et0_mm", "lead_day"]], past
+
+
+def forecast_daily(get: GetJson, points: pd.DataFrame, model: str, run_init: datetime) -> pd.DataFrame:
+    """CWC-day rain/ET0 for leads 0..3 of one run. Columns rain_mm, et0_mm, lead_day."""
+    return forecast_window(get, points, model, run_init, past_days=1)[0]
 
 
 def archive_daily(get: GetJson, points: pd.DataFrame, start: date, end: date) -> pd.DataFrame:

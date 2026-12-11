@@ -241,6 +241,16 @@ def test_http_4xx_no_retry_and_bad_json():
         urllib.request.urlopen = orig
 
 
+def test_forecast_window_past_days():
+    # fixture starts at label 12-11T00:00: CWC day 12-11 lacks its first hours (NaN), lead rows unchanged
+    urls = []
+    leads, past = ff.forecast_window(lambda u: (urls.append(u), forecast_payload())[1], PTS, "ecmwf_ifs025", RUN, past_days=3)
+    assert "past_days=3" in urls[0]
+    assert list(leads["lead_day"]) == [0, 1, 2, 3] and leads.equals(ff.forecast_daily(lambda u: forecast_payload(), PTS, "ecmwf_ifs025", RUN))
+    assert list(past.columns) == ["rain_mm", "et0_mm"] and max(past.index) == date(2026, 12, 11)
+    assert past["rain_mm"].isna().all()
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):
