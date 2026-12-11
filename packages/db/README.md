@@ -21,6 +21,14 @@ in SQL, for example `create role <name> login password '...' in role rifs_api;` 
 `rifs_admin`). Do not create them through the Neon Console, CLI or API: roles created there are made
 members of `neon_superuser` (per Neon docs; verify before Phase C), which bypasses these grants and RLS.
 
+### Forecast writer (`rifs_forecast`, revision 0006)
+
+`rifs_forecast` is a NOLOGIN group role created by revision 0006. It may write `fc.*` and read
+`api.reservoir_daily`, nothing more. The planned login role is `rifs_forecast_worker in role rifs_forecast`;
+the user creates it in SQL with their own password (`create role rifs_forecast_worker login password '<your password>' in role rifs_forecast;`).
+Its connection string goes only into the GitHub Actions secret `FORECAST_DATABASE_URL`. Neither exists yet,
+and 0006 is not applied anywhere.
+
 ## Migrations (Alembic, raw SQL, forward-only)
 
 Revisions live in `migrations/versions/NNNN_*.py`; each runs a pinned `migrations/sql/NNNN_*.sql`

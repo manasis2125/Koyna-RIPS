@@ -17,7 +17,7 @@
 
 - **Times and lead days**
   - Every timestamp is `timestamptz`/UTC.
-  - Open-Meteo is requested with `timezone=GMT`. Open-Meteo labels each hour by its start; add 1 h to get the hour end.
+  - Open-Meteo is requested with `timezone=GMT`. Open-Meteo labels each hourly sum by its END (label = hour end, no shift; same as calibration forcing.py). [amended 2026-12-11: the original "label = hour start, add 1 h" was wrong]
   - CWC day D = hour-ends in (D−1 02:30 UTC, D 02:30 UTC]. A daily `valid_time` = D 02:30 UTC.
   - One ECMWF run a day: the 00 UTC run of model `ecmwf_ifs025`. `model_run_utc` is read from Open-Meteo metadata.
   - Issue state = the end of the last complete CWC day t. Lead k (k = 0..3) = CWC day t+1+k.

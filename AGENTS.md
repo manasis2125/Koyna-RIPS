@@ -27,12 +27,12 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 - Mass-consistent reservoir curve exists (`data/reference/koyna_reservoir_curve.csv`).
 - GR4J engine exists with strict mass-closure tests. **Lumped daily GR4J calibrated** on ECMWF IFS × rain multiplier m = 1.49 (`models/koyna_model/calibrate.py`): validation monsoons 2025–2026 KGE 0.76, NSE 0.79 (3-day 0.86) vs back-calculated inflow. Semi-distributed (19 units) and hourly not yet done.
 - ECMWF IFS rain alone is too low (runoff ratio 1.09–1.48); the calibrated multiplier is the documented bias correction. IMD gridded rain (imdlib) has good timing (r 0.85) but only 22–42% of gauge volume on this orographic catchment; not used for volume.
-- Forecast rain is bias-corrected per model and lead day (`models/koyna_model/forecast_bias.py`, factors in `data/model/forecast_rain_factors.json`): ECMWF IFS primary (k ≈ 1.5–1.8), GFS secondary (k 2.5–3.6, weak NSE). Operational forecast pipeline not built.
+- Forecast rain is bias-corrected per model and lead day (`models/koyna_model/forecast_bias.py`, factors in `data/model/forecast_rain_factors.json`): ECMWF IFS primary (k ≈ 1.5–1.8), GFS secondary (k 2.5–3.6, weak NSE). Forecast backend built (Slice 2A: `models/koyna_model/forecast_*.py`, revision 0006, `/api/v1/forecast/latest` and `/skill`, `.github/workflows/forecast.yml`), **not deployed and has not run**; no forecast exists in any database.
 - Western powerhouse draw is not in `FOL`; CEA daily hydro-reservoir report (Sub-Report-6) gives Koyna cumulative generation and can be converted to a derived draw (~1.43 MU/MCM). Not yet ingested.
 - Reservoir hydraulics hyd-1.0 (spillway rating, outlet capacity, powerhouse draw, level-pool routing) exists in TypeScript (authoritative) with a Python port held equal by a golden fixture; the spillway rating is **derived, design-based, unvalidated** (no gate-opening records), the powerhouse draw needs the CEA ingest, and the routing back-test is deferred.
 - Slice 1 (live reservoir) is **built and tested offline, not live**. `packages/ingest` holds the FFS ingest (insert-if-changed into `obs.reading`, run counts in `ops.ingest_run`) and the derived inflow wb-1.0 (`der.inflow`); the Worker cron `20 * * * *` runs a 10-day window; `npm run backfill:ffs` is the local one-time backfill. `/api/v1/reservoir/daily`, `/api/v1/reservoir/latest` and `/api/v1/status` are tested with a fake db; the Hyperdrive ids in `wrangler.toml` are placeholders. The new `apps/web` ("Reservoir now") shows live API data only and has not run against real data.
 - Database: Alembic revisions 0001–0004 are applied to Neon production (2026-12-06). Revision 0005 (station seed, `ingest_run.counts`, `api.ingest_status`, ingest read grant) is written and tested offline but **not applied to any Neon branch**; production is at 0004. Login roles `rifs_ingest_worker` / `rifs_api_worker`, the backfill, Hyperdrive configs and the Worker and Vercel deploys are waiting on the user.
-- Auth, admin dashboard, forecast pipeline, WebSockets, 3D viewer and HAND are **not built**. HEC-RAS is dropped. Next focus: GR4J inflow forecast, level-pool routing, forecast dashboard.
+- Auth, admin dashboard, forecast page, WebSockets, 3D viewer and HAND are **not built**. HEC-RAS is dropped. Next focus: GR4J inflow forecast, level-pool routing, forecast dashboard.
 
 ## Where things live
 
@@ -62,6 +62,8 @@ npm run dev:web
 npm run ingest:ffs
 npm run backfill:ffs
 npm run validate:backcalc
+# forecast CLI (needs FORECAST_DATABASE_URL; not yet run anywhere)
+cd models && python -m koyna_model.forecast_run [--force]
 npm run qc:eac
 
 # models (from repo root)

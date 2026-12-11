@@ -35,8 +35,8 @@ Public forecasts are not official warnings.
 | `packages/hydrology` | Hydrology + hydraulics in TypeScript: EAC, water balance, QC, spillway, outlet, routing | ✅ tested |
 | `packages/sources` | CWC FFS client and daily table | ✅ tested |
 | `packages/ingest` | FFS ingest (insert-if-changed) and derived inflow wb-1.0 | 🟨 tested offline, not run against Neon |
-| `packages/db` | Database: Alembic migrations (raw SQL), schema tests, `db:check` | 🟨 0001–0004 applied to Neon; 0005 not yet |
-| `models/` | Python: forcing, GR4J, calibration, forecast rain bias, hydraulics port | ✅ calibrated, not scheduled |
+| `packages/db` | Database: Alembic migrations (raw SQL), schema tests, `db:check` | 🟨 0001–0004 applied to Neon; 0005 only on the Neon test branch; 0006 (forecast) not applied anywhere |
+| `models/` | Python: forcing, GR4J, calibration, forecast rain bias, hydraulics port | 🟨 calibrated; Slice 2A forecast backend built, not deployed, has not run |
 | `scripts/` | One-off tools: FFS ingest to files, back-calc validation, curve builder | ✅ |
 | `studies/` | Numbered studies (question → method → result), aggregate metrics only | 001–004 done |
 | `docs/` | Project memory and design docs | — |

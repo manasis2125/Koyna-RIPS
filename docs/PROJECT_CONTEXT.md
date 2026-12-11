@@ -118,17 +118,17 @@ Rules:
 | Path | What | Status |
 |---|---|---|
 | `apps/api` | Hono Worker API | 🟨 health, EAC, lookup, backcalc; `/api/v1/reservoir/daily`, `/reservoir/latest`, `/status` + hourly FFS cron (tested with fake db; not deployed, Hyperdrive ids are placeholders) |
-| `apps/web` | Next.js frontend | 🟨 "Reservoir now" built and tested on live API data only; not deployed, not run against real data; auth, admin, forecast views not built |
+| `apps/web` | Next.js frontend | 🟨 "Reservoir now" built and tested on live API data only; not deployed, not run against real data; auth, admin, forecast page not built |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
 | `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 (`der.inflow`); `npm run backfill:ffs` local backfill | 🟨 tested offline; not run against Neon |
 | `packages/db` | Neon Postgres pool + `db:check` | 🟨 linked; 0001–0004 applied; 0005 written, not applied |
-| `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76) |
+| `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76); forecast backend `forecast_*.py` built, not deployed, has not run |
 | `scripts/` | ingest, validation, curve builder, hydraulics golden | ✅ |
 | `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
 | `gis/` (not created yet) | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
 | `hecras/` | HEC-RAS runner | ❌ dropped 2026-12-11 |
-| `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (0001–0004 applied to Neon production 2026-12-06; 0005 written and tested offline, not applied to any branch; forecast writer not built) | 🟨 |
+| `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (0001–0004 applied to Neon production 2026-12-06; 0005 applied only on the Neon test branch, not production; 0006 (forecast, Slice 2A) written, not applied anywhere) | 🟨 |
 | `docs/orw/` | thesis outline builder | 🟨 |
 | `.github/workflows/ci.yml` | typecheck + test + API build check + web build + no-literals guard | ✅ |
 
@@ -136,7 +136,7 @@ Rules:
 
 **Current model:** lumped daily GR4J calibrated on ECMWF IFS × rain multiplier **m = 1.49** (x1 582 mm, x3 20 mm, x4 1.86 d); validation 2025–26 KGE **0.76**, NSE **0.79** (3-day 0.86). Forecast-rain bias per lead day: ECMWF IFS primary (k ≈ 1.65–1.79), GFS secondary (k 2.5–3.6, weak NSE); inflow hindcast lead day 1/2/3 KGE **0.76/0.71/0.71** vs persistence 0.70/0.55/0.38. IMD is timing-only.
 
-**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) slice 1 is not live: 0005 unapplied, login roles `rifs_ingest_worker` / `rifs_api_worker`, backfill, Hyperdrive configs and Worker + Vercel deploys wait on the user; (g) auth, admin, forecast pipeline and writer, WebSockets, 3D, HAND, HEC-RAS not built.
+**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) slice 1 is not live: 0005 unapplied, login roles `rifs_ingest_worker` / `rifs_api_worker`, backfill, Hyperdrive configs and Worker + Vercel deploys wait on the user; (g) Slice 2A forecast backend is built but NOT deployed and has not run (`forecast_{time,refs,fetch,core,run}.py`, revision 0006, `/api/v1/forecast/latest` and `/skill`, `.github/workflows/forecast.yml`); no forecast exists in any database; 0006 unapplied, login role `rifs_forecast_worker` and GitHub secret `FORECAST_DATABASE_URL` wait on the user; (h) auth, admin, forecast page, WebSockets, 3D, HAND, HEC-RAS not built.
 
 ## 9. Hydrology invariants
 
