@@ -297,7 +297,7 @@ def test_failing_revision_leaves_nothing():
         (script_dir / "sql" / "0099_fail.sql").write_text(sql, encoding="utf-8")
         pin = hashlib.sha256(sql.encode("utf-8")).hexdigest()
         (script_dir / "versions" / "0099_fail.py").write_text(
-            'import sqlfile\nrevision = "0099"\ndown_revision = "0004"\nbranch_labels = None\ndepends_on = None\n\n'
+            'import sqlfile\nrevision = "0099"\ndown_revision = "' + HEAD + '"\nbranch_labels = None\ndepends_on = None\n\n'
             f'def upgrade():\n    sqlfile.run("0099_fail.sql", "{pin}")\n\n'
             'def downgrade():\n    raise NotImplementedError\n',
             encoding="utf-8",
