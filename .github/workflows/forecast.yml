@@ -1,0 +1,42 @@
+name: Forecast
+# Daily ECMWF -> GR4J -> level scenarios -> Neon fc.* (models/koyna_model/forecast_run.py).
+# 08:30 UTC = 14:00 IST, after the 00 UTC ECMWF run is on Open-Meteo. A second trigger for the same model run
+# (cron plus a manual dispatch) exits 0 as skipped; only `force` writes a new pipeline_version.
+on:
+  schedule:
+    - cron: "30 8 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Write a new pipeline_version even if an ok run exists"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: forecast
+  cancel-in-progress: false
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: models/requirements.txt
+      - run: pip install -r models/requirements.txt
+      # The CLI reads the secret from the environment and never prints it; a failed run exits 1 and fails the job.
+      - name: Run forecast
+        working-directory: models
+        env:
+          FORECAST_DATABASE_URL: ${{ secrets.FORECAST_DATABASE_URL }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          if [ "$FORCE" = "true" ]; then
+            python -m koyna_model.forecast_run --force
+          else
+            python -m koyna_model.forecast_run
+          fi

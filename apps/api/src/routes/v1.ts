@@ -49,19 +49,23 @@ const STATUS_SQL = `select source, last_started_at, last_finished_at, last_statu
   from api.ingest_status
  order by source`;
 
-export function v1Routes(getDb: GetDb) {
-  /**
-   * Run one query on a per-request connection, always closed afterwards. A failing close is logged (tag only,
-   * never connection details) and does not turn a good result into a 500.
-   */
-  async function run<T>(sql: string, params?: unknown[]): Promise<T[]> {
+/**
+ * Run one query on a per-request connection, always closed afterwards. A failing close is logged (tag only,
+ * never connection details) and does not turn a good result into a 500.
+ */
+export function queryRunner(getDb: GetDb) {
+  return async function run<T>(sql: string, params?: unknown[]): Promise<T[]> {
     const db = await getDb();
     try {
       return (await db.query<T>(sql, params)).rows;
     } finally {
       await db.end?.().catch((e: unknown) => console.error("api db end error", safeErrorTag(e)));
     }
-  }
+  };
+}
+
+export function v1Routes(getDb: GetDb) {
+  const run = queryRunner(getDb);
 
   const meta = (labels: Record<string, string>, extra: Record<string, unknown> = {}) => ({
     source: SOURCE,
@@ -76,7 +80,9 @@ export function v1Routes(getDb: GetDb) {
 
   app.use("*", async (c, next) => {
     await next();
-    c.header("Cache-Control", c.res.status === 200 ? "public, max-age=300" : "no-store");
+    // A route may set its own max-age (forecast skill); errors are never cached.
+    if (c.res.status !== 200) c.header("Cache-Control", "no-store");
+    else if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "public, max-age=300");
   });
 
   app.get("/reservoir/daily", async (c) => {
