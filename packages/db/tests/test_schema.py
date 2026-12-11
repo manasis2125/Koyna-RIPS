@@ -5,6 +5,7 @@ Each data test runs in one transaction that is rolled back. The URL is never pri
 """
 import argparse
 import contextlib
+import datetime as dt
 import hashlib
 import os
 import shutil
@@ -99,7 +100,7 @@ def _reading(conn, code, ts, value, ingested_at, qc="raw"):
     )
 
 
-HEAD = "0004"  # latest revision; bump with each new revision
+HEAD = "0005"  # latest revision; bump with each new revision
 
 # Test days sit in 1960 (IST is +05:30 then) so they never collide with real data on the branch.
 DAY = "1960-01-01"
@@ -314,6 +315,54 @@ def test_failing_revision_leaves_nothing():
     with _connect() as conn:
         assert _version(conn) == HEAD
         assert conn.execute("select to_regclass('ops.zz_failing_rev')").fetchone()[0] is None
+
+
+def test_station_seeded():
+    _url()
+    _upgrade()
+    with _connect() as conn:
+        row = conn.execute("select name, source from ref.station where id = '032-UKDPUNE'").fetchone()
+        assert row == ("Koyna (Shivsagar) Dam", "CWC FFS")
+
+
+def test_ingest_run_has_counts():
+    with _tx() as conn:
+        row = conn.execute("select data_type, is_nullable from information_schema.columns "
+                           "where table_schema = 'ops' and table_name = 'ingest_run' and column_name = 'counts'").fetchone()
+        assert row == ("jsonb", "YES")
+
+
+def test_ingest_status_reports_newest_value_time():
+    with _tx() as conn:
+        # Times sit just before now() (transaction start) so they are the newest readings on the branch.
+        now = conn.execute("select now()").fetchone()[0]
+        sec = dt.timedelta(seconds=1)
+        _reading(conn, "HHS", now - 4 * sec, 600.0, now - 2 * dt.timedelta(hours=1))   # counts
+        # retracted: CWC blanked it later, so the newest version is NULL and the older value must not count
+        _reading(conn, "HHS", now - 3 * sec, 601.0, now - 2 * dt.timedelta(hours=1))
+        _reading(conn, "HHS", now - 3 * sec, None, now - dt.timedelta(hours=1))
+        _reading(conn, "MPS", now - 2 * sec, 12.0, now - dt.timedelta(hours=1))        # code not shown on the site
+        _reading(conn, "STR", now + dt.timedelta(days=1), 2000.0, now - dt.timedelta(hours=1))  # future-dated typo
+        conn.execute("insert into ops.ingest_run (source, status, counts) values ('cwc-ffs-test', 'ok', "
+                     "'{\"inserted\": 2, \"days\": [\"2026-12-01\", \"2026-12-02\"]}')")
+        row = conn.execute("select newest_obs_time = %s, label, last_status, last_counts, days_touched "
+                           "from api.ingest_status where source = 'cwc-ffs-test'", (now - 4 * sec,)).fetchone()
+        assert row[0] is True, "newest_obs_time must skip retracted, MPS and future readings"
+        assert row[1] == "measured" and row[2] == "ok"
+        assert row[3] == {"inserted": 2} and row[4] == 2
+
+
+def test_rifs_ingest_reads_reservoir_daily():
+    with _tx() as conn:
+        conn.execute("set local role rifs_ingest")
+        conn.execute("select * from api.reservoir_daily limit 1").fetchall()
+
+
+def test_rifs_api_reads_ingest_status():
+    with _tx() as conn:
+        conn.execute("set local role rifs_api")
+        conn.execute("select * from api.ingest_status").fetchall()
+        _expect(conn, "select * from ops.ingest_run", "42501")
 
 
 if __name__ == "__main__":
