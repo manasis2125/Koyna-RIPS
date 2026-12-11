@@ -441,7 +441,8 @@ def test_latest_hides_failed_and_state():
         cols = [r[0] for r in conn.execute("select column_name from information_schema.columns "
                                            "where table_schema = 'api' and table_name = 'forecast_latest' order by ordinal_position").fetchall()]
         assert cols == ["model", "model_run_utc", "issued_at", "pipeline_version", "valid_time", "cwc_day", "lead_day",
-                        "quantile_pct", "inflow_cumecs", "release_plan", "level_m", "storage_mcm", "label", "disclaimer_key"], cols
+                        "quantile_pct", "inflow_cumecs", "release_plan", "level_m", "storage_mcm", "label", "disclaimer_key",
+                        "flags"], cols
         for view in ("forecast_latest", "forecast_skill"):
             leaked = conn.execute("select column_name from information_schema.columns where table_schema = 'api' and table_name = %s "
                                   "and column_name in ('state', 'inputs')", (view,)).fetchall()
@@ -455,6 +456,31 @@ def test_latest_hides_failed_and_state():
             conn.execute("insert into fc.inflow values (%s, %s, -1, %s)", (run, vt, value))
         rows = conn.execute("select inflow_cumecs, model_run_utc = '2026-07-10 00:00+00' from api.forecast_latest where model = 'zz-test-model'").fetchall()
         assert rows == [(10.0, True)], rows
+
+
+def test_latest_flags_are_whitelisted():
+    # run flags come only from inputs->'flags' through a whitelist; level rows add their own whitelisted row flags
+    with _tx() as conn:
+        typ = conn.execute("select data_type from information_schema.columns where table_schema = 'api' "
+                           "and table_name = 'forecast_latest' and column_name = 'flags'").fetchone()
+        assert typ == ("ARRAY",), typ
+        inputs = ('{"flags": ["provisional_forcing", "start_lag", "secret_flag", "missing_release", "stale_start"], '
+                  '"hhs_m": 650.0, "error_tag": "x"}')
+        run = _run(conn, "2026-07-10 00:00+00", inputs=inputs, state='{"checkpoint": {"s": 1}}')
+        vt = "2026-07-11 02:30+00"
+        conn.execute("insert into fc.inflow values (%s, %s, -1, 300.0)", (run, vt))
+        conn.execute("insert into fc.level (run_id, valid_time, quantile_pct, level_m, storage_mcm, release_plan, flags) "
+                     "values (%s, %s, -1, 660.0, 2900.0, 'no_spill', '{above_frl,internal_x}')", (run, vt))
+        conn.execute("insert into fc.level (run_id, valid_time, quantile_pct, level_m, storage_mcm, release_plan) "
+                     "values (%s, %s, -1, 650.0, 2000.0, 'current_release')", (run, vt))
+        rows = conn.execute("select release_plan, flags from api.forecast_latest where model = 'zz-test-model' "
+                            "order by release_plan nulls first").fetchall()
+        run_flags = ["missing_release", "provisional_forcing", "stale_start", "start_lag"]
+        assert rows == [(None, run_flags), ("current_release", run_flags), ("no_spill", run_flags + ["above_frl"])], rows
+        # inputs without a flags array (e.g. a run before this key existed): empty, never an error
+        other = _run(conn, "2026-07-12 00:00+00", inputs='{"flags": "not-an-array"}')
+        conn.execute("insert into fc.inflow values (%s, '2026-07-13 02:30+00', -1, 1.0)", (other,))
+        assert conn.execute("select flags from api.forecast_latest where model = 'zz-test-model'").fetchall() == [([],)]
 
 
 def test_cwc_day_and_lead_day_pinned():

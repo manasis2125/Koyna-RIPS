@@ -116,8 +116,8 @@ SQL_UPSERT_OK = (
 SQL_INSERT_RAIN = "insert into fc.rain (run_id, subbasin, valid_time, quantile_pct, value_mm) values (%s, %s, %s, %s, %s)"
 SQL_INSERT_INFLOW = "insert into fc.inflow (run_id, valid_time, quantile_pct, value_cumecs) values (%s, %s, %s, %s)"
 SQL_INSERT_LEVEL = (
-    "insert into fc.level (run_id, valid_time, quantile_pct, level_m, storage_mcm, release_plan) "
-    "values (%s, %s, %s, %s, %s, %s)")
+    "insert into fc.level (run_id, valid_time, quantile_pct, level_m, storage_mcm, release_plan, flags) "
+    "values (%s, %s, %s, %s, %s, %s, %s)")
 SQL_UPSERT_FAILED = (
     "insert into fc.run (model, issued_at, pipeline_version, status, model_run_utc, state, inputs) "
     "values (%s, %s, %s, 'failed', %s, null, %s) "
@@ -254,6 +254,10 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
     fol = _f(cwc.get("outflow_cumecs"))
     lag = (t - cwc_day).days
     stale = lag > STALE_START_DAYS
+    # Levels only from a start at the end of t itself: a 1-2 day old HHS would skip those days' water balance
+    # and stamp every lead a day or two late. start_lag (1..2 d) and stale_start (> 2 d) are exclusive reasons.
+    start_lag = 1 <= lag <= STALE_START_DAYS
+    route = lag == 0
 
     ck_state, ck_day, cold = _warm_state(refs, store, t, get)
     prov_start = (ck_day + timedelta(days=1)) if ck_day is not None else t
@@ -281,7 +285,7 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
     inflow = forecast_inflow(refs, run_state, rain, et, a_lake, MODEL)
     month = lead_days[0].month
     band = inflow_band(inflow, refs, month)
-    scen = {} if stale else route_scenarios(hhs, inflow, fol, curve, hyd)
+    scen = route_scenarios(hhs, inflow, fol, curve, hyd) if route else {}
 
     vt = [cwc_day_end_utc(d) for d in lead_days]
     rain_rows = [(SUBBASIN, vt[k], -1, _f(refs.factors[MODEL][k] * rain[k]) if _f(rain[k]) is not None else None)
@@ -295,9 +299,14 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
         level_flags[plan] = []
         for k in range(LEADS):
             s = steps[k]
-            level_rows.append((vt[k], -1, _f(s["level_m"]) if s else None, _f(s["storage_mcm"]) if s else None, plan))
-            level_flags[plan].append(list(s["flags"]) if s else [])
+            fl = list(s["flags"]) if s else []
+            level_rows.append((vt[k], -1, _f(s["level_m"]) if s else None, _f(s["storage_mcm"]) if s else None, plan,
+                               fl or None))
+            level_flags[plan].append(fl)
 
+    missing_release = route and fol is None
+    run_flags = {"stale_start": stale, "start_lag": start_lag, "provisional_forcing": bool(prov_days),
+                 "missing_release": missing_release}
     inputs = {
         "issue_day": _iso(t), "cwc_day": _iso(cwc_day), "start_lag_days": lag,
         "hhs_m": hhs, "fol_cumecs": fol, "lake_area_km2": a_lake,
@@ -305,7 +314,9 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
         "rain_stored": "bias_corrected", "versions": versions, "hydraulics": HYDRAULICS_METHOD_VERSION,
         "cold_start": cold, "checkpoint_day": _iso(ck_day) if ck_day else None,
         "provisional_forcing": bool(prov_days), "provisional_days": [_iso(d) for d in prov_days],
-        "stale_start": stale, "missing_release": (not stale) and fol is None,
+        "stale_start": stale, "start_lag": start_lag, "missing_release": missing_release,
+        # stable public key: api.forecast_latest shows only whitelisted entries of this list
+        "flags": sorted(k for k, v in run_flags.items() if v),
         "above_frl": any("above_frl" in f for fl in level_flags.values() for f in fl),
         "level_flags": level_flags, "band": band is not None, "band_month": month,
     }

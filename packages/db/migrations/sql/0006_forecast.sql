@@ -14,7 +14,7 @@ alter table fc.run add constraint run_model_model_run_utc_pipeline_version_key u
 
 comment on column fc.run.model_run_utc is 'Initialisation time (UTC) of the NWP model run, read from the provider metadata.';
 comment on column fc.run.state is 'Internal: model state checkpoint for the next run. Never exposed in api.*.';
-comment on column fc.run.inputs is 'Internal: run inputs and flags (CWC day, start HHS, FOL, factor and parameter versions, stale_start, missing_release, error_tag). Never exposed in api.*.';
+comment on column fc.run.inputs is 'Internal: run inputs and flags (CWC day, start HHS, FOL, factor and parameter versions, error_tag; run flags as a text array under the key flags). Never exposed in api.*; api.forecast_latest shows only whitelisted entries of inputs->flags.';
 
 -- fc.level: two release scenarios per valid_time; the plan joins the primary key.
 alter table fc.level alter column release_plan set not null;
@@ -22,7 +22,11 @@ alter table fc.level add constraint level_release_plan_check check (release_plan
 alter table fc.level drop constraint level_pkey;
 alter table fc.level add primary key (run_id, valid_time, quantile_pct, release_plan);
 
+-- Per-row level flags (above_frl, off_curve, curve_extrapolated) set by the pipeline; NULL = none recorded.
+alter table fc.level add column flags text[];
+
 comment on column fc.level.release_plan is 'current_release = fixed release at the last CWC FOL (FOU fallback); no_spill = release 0, an upper bound. All gates closed, no lake evaporation in both.';
+comment on column fc.level.flags is 'Per-row flags from routing: above_frl (kept, never capped), off_curve (level left the curve; values NULL), curve_extrapolated.';
 
 -- The lumped catchment unit that lumped forecast rain refers to (the 19 sub-basins come later); idempotent.
 insert into ref.subbasin (code, name, area_km2, geom)
@@ -60,7 +64,13 @@ drop view api.forecast_latest;
 
 create view api.forecast_latest as
 with latest_run as (
-  select distinct on (model) id, model, model_run_utc, issued_at, pipeline_version
+  -- run flags: a WHITELIST of inputs->'flags'; nothing else of inputs or state leaves fc
+  select distinct on (model) id, model, model_run_utc, issued_at, pipeline_version,
+         array(select f
+                 from jsonb_array_elements_text(case when jsonb_typeof(inputs -> 'flags') = 'array'
+                                                     then inputs -> 'flags' else '[]'::jsonb end) as f
+                where f in ('stale_start', 'start_lag', 'provisional_forcing', 'missing_release')
+                order by f) as run_flags
     from fc.run
    where status = 'ok'
    order by model, model_run_utc desc, id desc
@@ -68,10 +78,10 @@ with latest_run as (
 steps as (
   -- inflow and level rows are unioned, never joined, so the two level scenarios cannot multiply inflow rows
   select run_id, valid_time, quantile_pct, value_cumecs as inflow_cumecs, null::text as release_plan,
-         null::double precision as level_m, null::double precision as storage_mcm
+         null::double precision as level_m, null::double precision as storage_mcm, null::text[] as row_flags
     from fc.inflow
   union all
-  select run_id, valid_time, quantile_pct, null::double precision, release_plan, level_m, storage_mcm
+  select run_id, valid_time, quantile_pct, null::double precision, release_plan, level_m, storage_mcm, flags
     from fc.level
 )
 select r.model,
@@ -88,7 +98,9 @@ select r.model,
        s.level_m,
        s.storage_mcm,
        'forecast'::text as label,
-       'not_official_warning'::text as disclaimer_key
+       'not_official_warning'::text as disclaimer_key,
+       r.run_flags || array(select f from unnest(coalesce(s.row_flags, '{}'::text[])) as f
+                             where f in ('above_frl', 'off_curve', 'curve_extrapolated')) as flags
   from latest_run r
   join steps s on s.run_id = r.id;
 
@@ -103,6 +115,7 @@ comment on column api.forecast_latest.level_m is 'forecast: routed reservoir lev
 comment on column api.forecast_latest.storage_mcm is 'forecast: routed storage, MCM; NULL on inflow rows.';
 comment on column api.forecast_latest.label is 'Always forecast: model output, never measured or derived.';
 comment on column api.forecast_latest.pipeline_version is 'Pipeline version of the forecast run (method version for provenance).';
+comment on column api.forecast_latest.flags is 'Whitelisted flags: run-level (stale_start, start_lag, provisional_forcing, missing_release) on every row, plus per-row level flags (above_frl, off_curve, curve_extrapolated). Empty array = none.';
 comment on column api.forecast_latest.disclaimer_key is 'Front-end must show the not-an-official-warning disclaimer for this key.';
 
 create view api.forecast_skill as

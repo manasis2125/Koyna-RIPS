@@ -170,6 +170,8 @@ def test_happy_path_writes_ok_run():
     assert inp["stale_start"] is False and inp["missing_release"] is False
     assert inp["provisional_forcing"] is True and inp["provisional_days"] == ["2026-07-14", "2026-07-15"]
     assert inp["cold_start"] is True
+    assert inp["flags"] == ["provisional_forcing"]
+    assert all(r[6] is None or set(r[6]) <= {"above_frl", "off_curve", "curve_extrapolated"} for r in st.level)
     assert st.tx_count == 1
 
 
@@ -199,13 +201,32 @@ def test_stale_start_writes_inflow_only():
     assert st.level == [] and len([r for r in st.inflow if r[2] == -1]) == 4
     inp = st.runs[0]["inputs"]
     assert inp["stale_start"] is True and inp["cwc_day"] == "2026-07-12"
+    assert inp["start_lag"] is False and inp["flags"] == ["provisional_forcing", "stale_start"]
 
 
-def test_two_day_old_start_is_not_stale():
+def test_start_lag_zero_writes_levels():
+    st = FakeStore()  # CWC day == t
+    assert go(st).status == "ok"
+    inp = st.runs[0]["inputs"]
+    assert len(st.level) == 8 and inp["start_lag_days"] == 0 and inp["start_lag"] is False
+    assert "start_lag" not in inp["flags"] and "stale_start" not in inp["flags"]
+
+
+def test_start_lag_one_day_writes_no_levels():
+    st = FakeStore(cwc=[{"day": T - timedelta(days=1), "level_m": 640.0, "outflow_cumecs": 60.0}])
+    assert go(st).status == "ok"
+    inp = st.runs[0]["inputs"]
+    assert st.level == [] and len(st.inflow) == 12  # inflow + band only
+    assert inp["start_lag"] is True and inp["start_lag_days"] == 1 and inp["stale_start"] is False
+    assert inp["flags"] == ["provisional_forcing", "start_lag"]
+    assert inp["missing_release"] is False
+
+
+def test_two_day_old_start_is_start_lag_not_stale():
     st = FakeStore(cwc=[{"day": T - timedelta(days=2), "level_m": 640.0, "outflow_cumecs": 60.0}])
     assert go(st).status == "ok"
-    assert len(st.level) == 8 and st.runs[0]["inputs"]["stale_start"] is False
-    assert st.runs[0]["inputs"]["start_lag_days"] == 2
+    inp = st.runs[0]["inputs"]
+    assert st.level == [] and inp["stale_start"] is False and inp["start_lag"] is True and inp["start_lag_days"] == 2
 
 
 def test_log_line_has_no_url_or_secret():
@@ -287,6 +308,16 @@ def test_missing_release_routes_no_spill_only():
     assert go(st).status == "ok"
     assert len(st.level) == 4 and {r[5] for r in st.level} == {"no_spill"}
     assert st.runs[0]["inputs"]["missing_release"] is True
+    assert st.runs[0]["inputs"]["flags"] == ["missing_release", "provisional_forcing"]
+
+
+def test_above_frl_flag_is_stored_on_the_level_row():
+    st = FakeStore(cwc=[{"day": T, "level_m": 659.3, "outflow_cumecs": 0.0}])
+    assert go(st, FakeOM(fc_rain=150.0)).status == "ok"
+    high = [r for r in st.level if r[3] is not None and r[3] > 659.43]
+    assert high and all(r[6] is not None and "above_frl" in r[6] for r in high)
+    assert all(r[6] is None or "above_frl" not in r[6] for r in st.level if r[3] is not None and r[3] <= 659.43)
+    assert st.runs[0]["inputs"]["above_frl"] is True
 
 
 def test_warm_start_fetches_only_missing_days():
