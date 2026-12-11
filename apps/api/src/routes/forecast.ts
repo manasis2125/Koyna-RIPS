@@ -17,6 +17,13 @@ const FORECAST_SOURCE = "Koyna RIFS forecast: ECMWF IFS 0.25° (Open-Meteo), bia
 const NOTE = "Forecast, not an official warning. Level scenarios assume the stated release; no_spill is an upper bound.";
 const DISCLAIMER = "Public forecast, not an official warning";
 const AUTHORITY = { name: "CWC Flood Forecasting System", url: "https://ffs.india-water.gov.in/" };
+/**
+ * FRL the site draws on the level chart (spec 4.5). A copy, not a runtime read: the Worker bundles no JSON reference
+ * file. It is the CWC FFS operational FRL, the same value the pipeline flags above_frl against (forecast_core.FRL_M);
+ * the design FRL in the same file is 657.90. The API test asserts this equals the file.
+ */
+const FRL_M = 659.43;
+const FRL_SOURCE = "data/reference/koyna_salient_features.json levels_m.frl_cwc_ffs_operational (CWC FFS operational FRL)";
 /** Run-level flags (the view whitelist); any other flag on a row is a per-row level flag. */
 const RUN_FLAGS = new Set(["stale_start", "start_lag", "provisional_forcing", "missing_release"]);
 /** Reasons a run has no level rows, in the order they are reported. */
@@ -24,7 +31,14 @@ const NO_LEVEL_REASONS = ["stale_start", "start_lag"];
 /** Derived-inflow days with these flags are left out of the derived metrics (interval too long to trust). */
 const DERIVED_EXCLUDED = ["time_gap"];
 
-const LATEST_LABELS = { det: "forecast", p10: "forecast", p90: "forecast", level_m: "forecast", storage_mcm: "forecast" };
+const LATEST_LABELS = {
+  det: "forecast", p10: "forecast", p90: "forecast", level_m: "forecast", storage_mcm: "forecast", frl_m: "reference",
+};
+/** Where the start state and the current_release scenario come from (the values themselves stay internal). */
+const LATEST_OBSERVATIONS = {
+  start_level: { label: "measured", source: CWC_SOURCE, code: "HHS" },
+  release: { label: "measured", source: CWC_SOURCE, code: "FOL", fallback_code: "FOU" },
+};
 const FC_VS_MEASURED = "forecast_vs_measured";
 const FC_VS_DERIVED = "forecast_vs_derived";
 const SKILL_LABELS = {
@@ -87,6 +101,15 @@ interface LevelStep { cwc_day: string; lead_day: number; level_m: number | null;
 const skillQuery = z.object({ window: z.enum(["30", "90", "365"]).default("90") });
 
 /** Shape the latest-run rows: inflow by CWC day (det, p10, p90) and the two level scenarios. */
+const DAY_MS = 86_400_000;
+
+/** Issue day t: the last complete CWC day the run starts from. Lead k is CWC day t+1+k. */
+export function issueDay(rows: LatestRow[]): string | null {
+  const r = rows[0];
+  if (!r) return null;
+  return new Date(Date.parse(`${r.cwc_day}T00:00:00Z`) - (r.lead_day + 1) * DAY_MS).toISOString().slice(0, 10);
+}
+
 export function shapeLatest(rows: LatestRow[]) {
   const first = rows[0];
   if (!first) return null;
@@ -180,9 +203,15 @@ export function forecastRoutes(getDb: GetDb) {
   });
 
   app.get("/latest", async (c) => {
-    const data = shapeLatest(await run<LatestRow>(LATEST_SQL, [MODEL]));
+    const rows = await run<LatestRow>(LATEST_SQL, [MODEL]);
+    const data = shapeLatest(rows);
     c.header("Cache-Control", "public, max-age=300");
-    return c.json({ data, meta: meta(LATEST_LABELS, data?.run.pipeline_version ?? null) });
+    return c.json({
+      data,
+      meta: meta(LATEST_LABELS, data?.run.pipeline_version ?? null, {
+        issue_day: issueDay(rows), frl_m: FRL_M, frl_source: FRL_SOURCE, observations: LATEST_OBSERVATIONS,
+      }),
+    });
   });
 
   app.get("/skill", async (c) => {

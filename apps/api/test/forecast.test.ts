@@ -82,6 +82,34 @@ describe("API v1 forecast", () => {
     assert.equal(ended(), 1);
   });
 
+  it("latest meta carries FRL as a labelled reference value from the salient features", async () => {
+    const salient = JSON.parse(readFileSync(
+      path.resolve(import.meta.dirname, "../../../data/reference/koyna_salient_features.json"), "utf8"));
+    const { app } = appWith([inflowRow("2026-07-11", 0, -1, 120.5)]);
+    const meta = ((await (await app.request("/api/v1/forecast/latest")).json()) as Body).meta;
+    assert.equal(meta.frl_m, 659.43);
+    assert.equal(meta.frl_m, salient.levels_m.frl_cwc_ffs_operational);
+    assert.equal((meta.labels as Record<string, string>).frl_m, "reference");
+    assert.match(meta.frl_source as string, /koyna_salient_features\.json/);
+    // also present when there is no run, so the site can always draw the line
+    const empty = ((await (await appWith([]).app.request("/api/v1/forecast/latest")).json()) as Body).meta;
+    assert.equal(empty.frl_m, 659.43);
+  });
+
+  it("latest meta carries the issue day and the observation source codes", async () => {
+    const rows = [inflowRow("2026-07-11", 0, -1, 120.5), inflowRow("2026-07-12", 1, -1, 140)];
+    const { app } = appWith(rows);
+    const meta = ((await (await app.request("/api/v1/forecast/latest")).json()) as Body).meta;
+    // lead 0 = CWC day t+1, so t = 2026-07-10
+    assert.equal(meta.issue_day, "2026-07-10");
+    assert.deepEqual(meta.observations, {
+      start_level: { label: "measured", source: "CWC FFS 032-UKDPUNE", code: "HHS" },
+      release: { label: "measured", source: "CWC FFS 032-UKDPUNE", code: "FOL", fallback_code: "FOU" },
+    });
+    const empty = ((await (await appWith([]).app.request("/api/v1/forecast/latest")).json()) as Body).meta;
+    assert.equal(empty.issue_day, null);
+  });
+
   it("latest with stale start returns level null and reason", async () => {
     const rows = [inflowRow("2026-07-11", 0, -1, 120.5, ["stale_start"]), inflowRow("2026-07-12", 1, -1, 99, ["stale_start"])];
     const { app } = appWith(rows);

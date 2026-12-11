@@ -24,11 +24,9 @@ import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
 
-import geopandas as gpd
 import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
-from shapely import contains_xy
 
 ROOT = Path(__file__).resolve().parents[2]
 FORCING = ROOT / "data" / "forcing"
@@ -41,6 +39,9 @@ VARS = ["precipitation", "et0_fao_evapotranspiration"]
 
 def unit_weights(sample_m: float = 200.0) -> pd.DataFrame:
     """weight[unit, point] = fraction of the unit's area whose nearest grid point is `point`."""
+    # GIS imports are lazy: the forecast job and CI import this module only for its time helpers.
+    import geopandas as gpd
+    from shapely import contains_xy
     pts = pd.DataFrame(json.loads((FORCING / "ecmwf_ifs_gridpoints.json").read_text()))
     gp = gpd.GeoSeries.from_xy(pts["lon"], pts["lat"], crs=4326).to_crs(UTM)
     tree = cKDTree(np.c_[gp.x, gp.y])
@@ -141,7 +142,9 @@ def point_elevations(sample_m: float = 300.0) -> pd.DataFrame:
 
     ECMWF grid-point terrain is smoothed (e.g. 198 m model elevation for a cell whose catchment part sits ~800 m),
     so temperature/pressure are corrected to the real terrain the point represents."""
+    import geopandas as gpd
     import rasterio
+    from shapely import contains_xy
     pts = pd.read_csv(FORCING / "unit_weights.csv")[["lat", "lon"]].drop_duplicates().reset_index(drop=True)
     gp = gpd.GeoSeries.from_xy(pts["lon"], pts["lat"], crs=4326).to_crs(UTM)
     tree = cKDTree(np.c_[gp.x, gp.y])
