@@ -30,6 +30,7 @@ import pandas as pd
 from scipy.optimize import differential_evolution
 
 from .gr4j import GR4J, simulate, uh_ordinates
+from .paths import data_root
 
 ROOT = Path(__file__).resolve().parents[2]
 AREA_KM2 = 895.25
@@ -48,14 +49,15 @@ def _catch(path: Path, col: str, area: pd.Series) -> pd.Series:
 
 
 def load_inputs(product: str = "ecmwf") -> pd.DataFrame:
-    gj = json.loads((ROOT / "data/gis/delineation/koyna_units_v2.geojson").read_text())
+    DATA = data_root()
+    gj = json.loads((DATA / "gis/delineation/koyna_units_v2.geojson").read_text())
     area = pd.Series({f["properties"]["code"]: f["properties"]["area_km2"] for f in gj["features"]})
     rain_file = {"ecmwf": "ecmwf_ifs_units_daily.csv", "imd": "imd_units_daily.csv"}[product]
-    P = _catch(ROOT / "data/forcing" / rain_file, "precip_mm", area)
-    E = _catch(ROOT / "data/forcing/ecmwf_ifs_units_daily_et.csv", "et0_mm", area)
-    curve = pd.read_csv(ROOT / "data/reference/koyna_reservoir_curve.csv")
-    lvl = pd.read_csv(ROOT / "data/ffs/koyna_daily.csv", parse_dates=["date"]).set_index("date")["level_m"]
-    v = pd.read_csv(ROOT / "data/ffs/backcalc_validation.csv", parse_dates=["date"]).set_index("date")
+    P = _catch(DATA / "forcing" / rain_file, "precip_mm", area)
+    E = _catch(DATA / "forcing/ecmwf_ifs_units_daily_et.csv", "et0_mm", area)
+    curve = pd.read_csv(DATA / "reference/koyna_reservoir_curve.csv")
+    lvl = pd.read_csv(DATA / "ffs/koyna_daily.csv", parse_dates=["date"]).set_index("date")["level_m"]
+    v = pd.read_csv(DATA / "ffs/backcalc_validation.csv", parse_dates=["date"]).set_index("date")
     d = pd.DataFrame({"P": P, "E": E}).dropna()
     d = d.join(lvl.rename("level")).join(v[["ours_inflow_cumecs", "cwc_inflow_cumecs", "flags"]])
     d["level"] = d["level"].interpolate(limit=5).ffill().bfill()  # lake area only; not presented as observed

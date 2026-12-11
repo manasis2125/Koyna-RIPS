@@ -1,0 +1,36 @@
+{
+  "model": "ecmwf_ifs025",
+  "months": [
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "min_derived_cumecs": 50,
+  "leads": {
+    "0": [
+      0.552,
+      2.2059
+    ],
+    "1": [
+      0.5625,
+      2.3847
+    ],
+    "2": [
+      0.5596,
+      2.3068
+    ],
+    "3": [
+      0.5219,
+      2.4114
+    ]
+  },
+  "n": {
+    "0": 247,
+    "1": 247,
+    "2": 247,
+    "3": 247
+  },
+  "note": "p10/p90 of forecast/derived inflow, monsoon hindcast days, perfect initial state, all years"
+}

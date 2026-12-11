@@ -32,10 +32,12 @@ import pandas as pd
 
 from .calibrate import AREA_KM2, MONSOON, load_inputs
 from .forcing import _get, cwc_day
+from .paths import data_root
 from .gr4j import GR4J
 
 ROOT = Path(__file__).resolve().parents[2]
-CACHE = ROOT / "data/forcing/prevruns"
+DATA = data_root()
+CACHE = DATA / "forcing/prevruns"
 API = "https://previous-runs-api.open-meteo.com/v1/forecast"
 LEADS = (0, 1, 2, 3)
 MODELS = {  # name: (first usable day, training monsoons, test monsoon)
@@ -47,17 +49,22 @@ MODELS = {  # name: (first usable day, training monsoons, test monsoon)
 VARS = ["precipitation"] + [f"precipitation_previous_day{k}" for k in LEADS[1:]]
 
 
+def catchment_points() -> pd.DataFrame:
+    """Grid points (lat, lon) with their weight cw in the catchment-mean rain; cw sums to 1."""
+    w = pd.read_csv(DATA / "forcing/unit_weights.csv")
+    gj = json.loads((DATA / "gis/delineation/koyna_units_v2.geojson").read_text())
+    area = pd.Series({x["properties"]["code"]: x["properties"]["area_km2"] for x in gj["features"]})
+    w["cw"] = w["weight"] * w["unit"].map(area) / area.sum()  # point weight in the catchment mean
+    return w.groupby(["lat", "lon"], as_index=False)["cw"].sum()
+
+
 def fetch(model: str, start: date, end: date) -> pd.DataFrame:
     """Daily (CWC day) catchment-mean rain per lead for one model, cached."""
     f = CACHE / f"{model}_{start}_{end}.csv"
     if f.exists():
         return pd.read_csv(f, parse_dates=["date"]).set_index("date")
     CACHE.mkdir(parents=True, exist_ok=True)
-    w = pd.read_csv(ROOT / "data/forcing/unit_weights.csv")
-    gj = json.loads((ROOT / "data/gis/delineation/koyna_units_v2.geojson").read_text())
-    area = pd.Series({x["properties"]["code"]: x["properties"]["area_km2"] for x in gj["features"]})
-    w["cw"] = w["weight"] * w["unit"].map(area) / area.sum()  # point weight in the catchment mean
-    pts = w.groupby(["lat", "lon"], as_index=False)["cw"].sum()
+    pts = catchment_points()
     frames = []
     for i in range(0, len(pts), 25):
         ch = pts.iloc[i:i + 25]
@@ -100,8 +107,39 @@ def nse(s, o):
     return 1 - ((s - o) ** 2).sum() / ((o - o.mean()) ** 2).sum()
 
 
+def hindcast_days(d: pd.DataFrame, par: dict, fc: pd.DataFrame, k_by_lead: dict[int, float]) -> pd.DataFrame:
+    """Per-day monsoon hindcast for one model: forecast inflow per lead next to derived inflow. No file writes.
+
+    d = calibrate.load_inputs(); fc = fetch(...); k_by_lead = bias factor per lead. For every issue day t the GR4J
+    state comes from the run on truth rain (m*P) up to t, then leads 0..3 run on k*forecast rain (valid t+1+k).
+    Returns columns valid, lead, fc_inflow_cumecs, derived_inflow_cumecs (monsoon valid days, derived present)."""
+    model = GR4J(par["x1"], 0.0, par["x3"], par["x4"])
+    st = model.initial_state()
+    states = {}
+    for t, row in d.iterrows():
+        model.step(st, par["rain_multiplier"] * row.P, row.E)
+        states[t] = copy.deepcopy(st)
+    j = d.join(fc, how="inner")
+    out = []
+    for t in j.index:
+        valid = [t + pd.Timedelta(days=1 + k) for k in LEADS]
+        if t not in states or not all(v in j.index for v in valid):
+            continue
+        rains = [j.at[v, f"lead{k}"] * k_by_lead[k] for k, v in zip(LEADS, valid)]
+        if any(pd.isna(rains)):
+            continue
+        s = copy.deepcopy(states[t])
+        for k, v, p in zip(LEADS, valid, rains):
+            q = model.step(s, p, j.at[v, "E"])["Q"]
+            o = d["ours_inflow_cumecs"].get(v, np.nan)
+            if v.month in MONSOON and pd.notna(o):
+                out.append({"valid": v, "lead": k, "fc_inflow_cumecs": (q * (AREA_KM2 - j.at[v, "A_lake"]) + p * j.at[v, "A_lake"]) * 1e3 / 86400,
+                            "derived_inflow_cumecs": float(o)})
+    return pd.DataFrame(out, columns=["valid", "lead", "fc_inflow_cumecs", "derived_inflow_cumecs"])
+
+
 def main(end: date | None = None):
-    par = json.loads((ROOT / "data/model/gr4j_lumped_ecmwf.json").read_text())
+    par = json.loads((DATA / "model/gr4j_lumped_ecmwf.json").read_text())
     m = par["rain_multiplier"]
     d = load_inputs("ecmwf")
     d["truth"] = m * d["P"]
@@ -196,13 +234,13 @@ def main(end: date | None = None):
     hind = pd.DataFrame(rows)
     print(hind.pivot_table(index=["model", "rain"], columns="lead_day", values=["KGE", "NSE"]).round(2).to_string())
 
-    out = ROOT / "data/model/forecast_rain_factors.json"
+    out = DATA / "model/forecast_rain_factors.json"
     out.write_text(json.dumps({"reference": f"calibrated archive rain, m={m:.3f}", "leads_days": list(LEADS),
                                "factors": factors, "note": "multiply forecast lead-day rain by k[model][lead]"},
                               indent=2))
-    rain.to_csv(ROOT / "data/model/forecast_rain_bias.csv", index=False, float_format="%.4f")
-    hind.to_csv(ROOT / "data/model/forecast_inflow_hindcast.csv", index=False, float_format="%.4f")
-    print(f"\nwrote {out.relative_to(ROOT)}")
+    rain.to_csv(DATA / "model/forecast_rain_bias.csv", index=False, float_format="%.4f")
+    hind.to_csv(DATA / "model/forecast_inflow_hindcast.csv", index=False, float_format="%.4f")
+    print(f"\nwrote {out}")
 
 
 if __name__ == "__main__":
