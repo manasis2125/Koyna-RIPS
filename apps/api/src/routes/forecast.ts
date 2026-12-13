@@ -3,9 +3,10 @@ import { Hono } from "hono";
 import { queryRunner, type GetDb } from "./v1.js";
 
 /**
- * Public forecast API (Slice 2A). Reads only api.forecast_latest and api.forecast_skill (owner-rights views over
- * fc.*); never fc.* directly. Every forecast number is labelled `forecast`; skill metrics compare a forecast with
- * a CWC measurement (HHS, FIN) or with our derived inflow and are labelled so.
+ * Public forecast API (Slice 2A). /latest is public: it reads only api.forecast_latest (owner-rights view over fc.*),
+ * never fc.* directly, and every forecast number is labelled `forecast`. The skill helpers (SKILL_SQL, SKILL_LABELS,
+ * OBSERVATIONS, metrics, skillPerLead) are kept for the admin API (Slice 3, admin-only per DECISIONS 2026-12-13);
+ * no public route serves them.
  */
 
 const MODEL = "ecmwf_ifs025"; // the one model the daily pipeline runs (global constraints)
@@ -60,12 +61,12 @@ const LATEST_OBSERVATIONS = {
 };
 const FC_VS_MEASURED = "forecast_vs_measured";
 const FC_VS_DERIVED = "forecast_vs_derived";
-const SKILL_LABELS = {
+export const SKILL_LABELS = {
   level_mae_m: FC_VS_MEASURED, level_bias_m: FC_VS_MEASURED, level_nse: FC_VS_MEASURED,
   inflow_mae_fin: FC_VS_MEASURED, inflow_bias_fin: FC_VS_MEASURED, inflow_nse_fin: FC_VS_MEASURED,
   inflow_mae_derived: FC_VS_DERIVED, inflow_bias_derived: FC_VS_DERIVED, inflow_nse_derived: FC_VS_DERIVED,
 };
-const OBSERVATIONS = {
+export const OBSERVATIONS = {
   level: { label: "measured", source: CWC_SOURCE, code: "HHS" },
   inflow_fin: { label: "measured", source: CWC_SOURCE, code: "FIN" },
   inflow_derived: { label: "derived", method_version: METHOD_VERSION, excluded_flags: DERIVED_EXCLUDED },
@@ -80,7 +81,7 @@ const LATEST_SQL = `select model, model_run_utc, issued_at, pipeline_version, cw
 
 // One row per (model run, CWC day): a forced re-run (new pipeline_version) of the same model run must not count
 // a day twice, so the newest run wins.
-const SKILL_SQL = `select distinct on (model_run_utc, cwc_day)
+export const SKILL_SQL = `select distinct on (model_run_utc, cwc_day)
        lead_day, cwc_day::text as cwc_day, pipeline_version, inflow_fc, level_fc, level_hhs, inflow_fin,
        inflow_derived, derived_flags
   from api.forecast_skill
@@ -119,7 +120,6 @@ interface SkillRow {
 interface InflowStep { cwc_day: string; lead_day: number; det: number | null }
 interface LevelStep { cwc_day: string; lead_day: number; level_m: number | null; storage_mcm: number | null; flags: string[] }
 
-/** Shape the latest-run rows: inflow by CWC day (det) and the two level scenarios. */
 const DAY_MS = 86_400_000;
 
 /** Issue day t: the last complete CWC day the run starts from. Lead k is CWC day t+1+k. */
@@ -140,6 +140,7 @@ export function staleness(issue: string | null, nowMs: number = Date.now()): { a
   return { age_days: age, stale: age > STALE_AFTER_DAYS };
 }
 
+/** Shape the latest-run rows: inflow by CWC day (det) and the two level scenarios. */
 export function shapeLatest(rows: LatestRow[]) {
   const first = rows[0];
   if (!first) return null;

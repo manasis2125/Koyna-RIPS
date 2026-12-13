@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { createApp } from "../src/app.js";
-import { skillPerLead, staleness } from "../src/routes/forecast.js";
+import { OBSERVATIONS, SKILL_LABELS, SKILL_SQL, skillPerLead, staleness } from "../src/routes/forecast.js";
 
 const csvPath = path.resolve(import.meta.dirname, "../../../data/reference/koyna_eac.csv");
 const curves = buildReservoirCurves(EacCurve.fromCsv(readFileSync(csvPath, "utf8"), "Koyna EAC"));
@@ -290,6 +290,22 @@ describe("API v1 forecast", () => {
       lead_day: 3, n: 0, level_n: 0, level_mae_m: null, level_bias_m: null, level_nse: null,
       inflow_fin_n: 0, inflow_mae_fin: null, inflow_bias_fin: null, inflow_nse_fin: null,
       inflow_derived_n: 0, inflow_mae_derived: null, inflow_bias_derived: null, inflow_nse_derived: null,
+    });
+  });
+
+  it("skill SQL and labels stay covered for the admin API", () => {
+    assert.match(SKILL_SQL, /distinct on \(model_run_utc, cwc_day\)/);
+    assert.match(SKILL_SQL, /from api\.forecast_skill/);
+    assert.doesNotMatch(SKILL_SQL, /\bfc\./);
+    const m = "forecast_vs_measured", d = "forecast_vs_derived";
+    assert.deepEqual(SKILL_LABELS, {
+      level_mae_m: m, level_bias_m: m, level_nse: m, inflow_mae_fin: m, inflow_bias_fin: m, inflow_nse_fin: m,
+      inflow_mae_derived: d, inflow_bias_derived: d, inflow_nse_derived: d,
+    });
+    assert.deepEqual(OBSERVATIONS, {
+      level: { label: "measured", source: "CWC FFS 032-UKDPUNE", code: "HHS" },
+      inflow_fin: { label: "measured", source: "CWC FFS 032-UKDPUNE", code: "FIN" },
+      inflow_derived: { label: "derived", method_version: "wb-1.0", excluded_flags: ["time_gap"] },
     });
   });
 
