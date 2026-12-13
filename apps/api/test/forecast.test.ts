@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { createApp } from "../src/app.js";
-import { staleness } from "../src/routes/forecast.js";
+import { OBSERVATIONS, SKILL_LABELS, SKILL_SQL, skillPerLead, staleness } from "../src/routes/forecast.js";
 
 const csvPath = path.resolve(import.meta.dirname, "../../../data/reference/koyna_eac.csv");
 const curves = buildReservoirCurves(EacCurve.fromCsv(readFileSync(csvPath, "utf8"), "Koyna EAC"));
@@ -59,8 +59,8 @@ describe("API v1 forecast", () => {
     const d = body.data!;
     assert.deepEqual(d.run, { ...RUN, flags: [], current_release_cumecs: RELEASE });
     assert.deepEqual(d.inflow, [
-      { cwc_day: "2026-07-11", lead_day: 0, det: 120.5, p10: 80, p90: 190 },
-      { cwc_day: "2026-07-12", lead_day: 1, det: 140, p10: null, p90: null },
+      { cwc_day: "2026-07-11", lead_day: 0, det: 120.5 },
+      { cwc_day: "2026-07-12", lead_day: 1, det: 140 },
     ]);
     assert.deepEqual(d.level, {
       current_release: [
@@ -77,7 +77,7 @@ describe("API v1 forecast", () => {
     assert.equal(body.meta.disclaimer, "Public forecast, not an official warning");
     assert.deepEqual(body.meta.authority, { name: "CWC Flood Forecasting System", url: "https://ffs.india-water.gov.in/" });
     assert.equal(body.meta.method_version, "fc-1.0");
-    for (const k of ["det", "p10", "p90", "level_m", "storage_mcm"]) {
+    for (const k of ["det", "level_m", "storage_mcm"]) {
       assert.equal((body.meta.labels as Record<string, string>)[k], "forecast", k);
     }
     assert.ok(!Number.isNaN(Date.parse(body.meta.generated_at as string)));
@@ -85,7 +85,28 @@ describe("API v1 forecast", () => {
     assert.match(calls[0]!.sql, /from api\.forecast_latest/);
     assert.doesNotMatch(calls[0]!.sql, /\bfc\./);
     assert.deepEqual(calls[0]!.params, ["ecmwf_ifs025"]);
+    // band rows never leave the database through the public route
+    assert.match(calls[0]!.sql, /quantile_pct = -1/);
     assert.equal(ended(), 1);
+  });
+
+  it("latest omits the band", async () => {
+    const rows = [
+      inflowRow("2026-07-11", 0, -1, 120.5), inflowRow("2026-07-11", 0, 10, 80), inflowRow("2026-07-11", 0, 90, 190),
+      inflowRow("2026-07-12", 1, 10, 70), inflowRow("2026-07-12", 1, 90, 200),
+    ];
+    const body = (await (await appWith(rows).app.request("/api/v1/forecast/latest")).json()) as Body;
+    const inflow = body.data!.inflow as Record<string, unknown>[];
+    assert.ok(inflow.length > 0);
+    for (const s of inflow) assert.deepEqual(Object.keys(s).sort(), ["cwc_day", "det", "lead_day"]);
+    const labels = body.meta.labels as Record<string, string>;
+    assert.ok(!("p10" in labels) && !("p90" in labels));
+  });
+
+  it("skill is not public", async () => {
+    const { app, calls } = appWith([]);
+    assert.equal((await app.request("/api/v1/forecast/skill")).status, 404);
+    assert.equal(calls.length, 0);
   });
 
   it("latest meta carries FRL as a labelled reference value from the salient features", async () => {
@@ -223,19 +244,7 @@ describe("API v1 forecast", () => {
     assert.equal(body.meta.method_version, null);
   });
 
-  it("skill rejects window=7", async () => {
-    const { app, calls, ended } = appWith([]);
-    for (const w of ["7", "abc", "90.0", ""]) {
-      const r = await app.request(`/api/v1/forecast/skill?window=${w}`);
-      assert.equal(r.status, 400, w);
-      assert.equal(r.headers.get("cache-control"), "no-store");
-      assert.equal(typeof ((await r.json()) as { error: string }).error, "string");
-    }
-    assert.equal(calls.length, 0);
-    assert.equal(ended(), 0);
-  });
-
-  it("skill computes nse per lead from fixture", async () => {
+  it("skillPerLead computes nse per lead from fixture", () => {
     const base = { model: "ecmwf_ifs025", pipeline_version: "fc-1.0" };
     const fin = [10, 20, 30, 40, 50];
     const fc = [12, 18, 33, 39, 50];
@@ -250,16 +259,7 @@ describe("API v1 forecast", () => {
       inflow_fin: 4, inflow_derived: null, derived_flags: null });
     rows.push({ ...base, lead_day: 1, cwc_day: "2026-07-12", inflow_fc: 7, level_fc: null, level_hhs: 650,
       inflow_fin: 6, inflow_derived: null, derived_flags: null });
-    const { app, calls } = appWith(rows);
-    const r = await app.request("/api/v1/forecast/skill?window=30");
-    assert.equal(r.status, 200);
-    assert.equal(r.headers.get("cache-control"), "public, max-age=3600");
-    const body = await r.json() as Body;
-    const d = body.data!;
-    assert.equal(d.window_days, 30);
-    assert.equal(d.model, "ecmwf_ifs025");
-    assert.deepEqual(d.pipeline_versions, ["fc-1.0"]);
-    const leads = d.leads as Record<string, number | null>[];
+    const leads = skillPerLead(rows as never) as unknown as Record<string, number | null>[];
     assert.deepEqual(leads.map((l) => l.lead_day), [0, 1, 2, 3]);
     const close = (a: number | null | undefined, b: number, k: string) => assert.ok(Math.abs((a as number) - b) < 1e-9, `${k}: ${a}`);
     const l0 = leads[0]!;
@@ -291,33 +291,22 @@ describe("API v1 forecast", () => {
       inflow_fin_n: 0, inflow_mae_fin: null, inflow_bias_fin: null, inflow_nse_fin: null,
       inflow_derived_n: 0, inflow_mae_derived: null, inflow_bias_derived: null, inflow_nse_derived: null,
     });
-    // labels and observation provenance
-    const labels = body.meta.labels as Record<string, string>;
-    assert.equal(labels.inflow_nse_fin, "forecast_vs_measured");
-    assert.equal(labels.inflow_nse_derived, "forecast_vs_derived");
-    assert.equal(labels.level_mae_m, "forecast_vs_measured");
-    assert.deepEqual(body.meta.observations, {
+  });
+
+  it("skill SQL and labels stay covered for the admin API", () => {
+    assert.match(SKILL_SQL, /distinct on \(model_run_utc, cwc_day\)/);
+    assert.match(SKILL_SQL, /from api\.forecast_skill/);
+    assert.doesNotMatch(SKILL_SQL, /\bfc\./);
+    const m = "forecast_vs_measured", d = "forecast_vs_derived";
+    assert.deepEqual(SKILL_LABELS, {
+      level_mae_m: m, level_bias_m: m, level_nse: m, inflow_mae_fin: m, inflow_bias_fin: m, inflow_nse_fin: m,
+      inflow_mae_derived: d, inflow_bias_derived: d, inflow_nse_derived: d,
+    });
+    assert.deepEqual(OBSERVATIONS, {
       level: { label: "measured", source: "CWC FFS 032-UKDPUNE", code: "HHS" },
       inflow_fin: { label: "measured", source: "CWC FFS 032-UKDPUNE", code: "FIN" },
       inflow_derived: { label: "derived", method_version: "wb-1.0", excluded_flags: ["time_gap"] },
     });
-    assert.equal(body.meta.note, NOTE);
-    // parameterised, api view only, one row per (model run, CWC day) when a run was forced
-    assert.deepEqual(calls[0]!.params, ["ecmwf_ifs025", 30]);
-    assert.match(calls[0]!.sql, /from api\.forecast_skill/);
-    assert.match(calls[0]!.sql, /distinct on \(model_run_utc, cwc_day\)/);
-    assert.doesNotMatch(calls[0]!.sql, /\bfc\./);
-  });
-
-  it("skill defaults to 90 days", async () => {
-    const { app, calls } = appWith([]);
-    const r = await app.request("/api/v1/forecast/skill");
-    assert.equal(r.status, 200);
-    assert.deepEqual(calls[0]!.params, ["ecmwf_ifs025", 90]);
-    const d = ((await r.json()) as Body).data!;
-    assert.equal(d.window_days, 90);
-    assert.deepEqual(d.pipeline_versions, []);
-    assert.equal((d.leads as unknown[]).length, 4);
   });
 
   it("cache-control public max-age 300", async () => {
