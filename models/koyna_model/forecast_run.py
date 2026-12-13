@@ -34,7 +34,7 @@ from typing import Any, Callable, Protocol
 import numpy as np
 import pandas as pd
 
-from .forecast_core import (advance, forecast_inflow, inflow_band, route_scenarios, state_from_json,
+from .forecast_core import (MONSOON, advance, forecast_inflow, inflow_band, route_scenarios, state_from_json,
                             state_to_json)
 from .forecast_fetch import FetchError, GetJson, archive_daily, forecast_window, http_get_json, model_run_utc
 from .forecast_time import cwc_day_end_utc, last_complete_cwc_day
@@ -48,6 +48,7 @@ SUBBASIN = "catchment"  # lumped unit seeded by revision 0006
 STALE_START_DAYS = 2  # spec §6.6: start older than 2 days -> inflow only
 MAX_GAP_DAYS = 14  # spec §4.2: a checkpoint older than this -> full warm-up
 WARMUP_DAYS = 365
+MIN_COLD_DAYS = 180  # a cold start needs at least this many contiguous archive days (GR4J stores fill in ~6 months)
 MAX_PROVISIONAL_DAYS = 14  # beyond this the archive is broken, not lagging: fail rather than run on forecasts
 LEADS = 4
 REPO = Path(__file__).resolve().parents[2]
@@ -217,7 +218,13 @@ def _pipeline_version(store: Store, model_run: datetime, force: bool) -> str:
 
 
 def _warm_state(refs, store: Store, t: date, get: GetJson):
-    """Advance to the newest archive-complete day <= t. Returns (state, checkpoint_day, cold_start)."""
+    """Advance to the newest archive-complete day <= t. Returns (state, checkpoint_day, cold_start, warm-up first day or None).
+
+    Warm start: only the contiguous days right after the checkpoint (the state cannot jump a gap).
+    Cold start: the longest contiguous run of complete archive days that ends at the newest archive day, at least
+    MIN_COLD_DAYS long. One missing archive hour far back must not fail every run, and starting the warm-up after
+    the gap (from the initial state) is the same thing a shorter warm-up would do. Shorter -> `archive_short`.
+    """
     prior = store.last_ok_state(MODEL)
     ck = (prior or {}).get("checkpoint") or None
     ck_day = date.fromisoformat(ck["day"]) if ck else None
@@ -226,19 +233,34 @@ def _warm_state(refs, store: Store, t: date, get: GetJson):
     else:
         state, start, cold = GR4J(refs.x1, 0.0, refs.x3, refs.x4).initial_state(), t - timedelta(days=WARMUP_DAYS - 1), True
     if start > t:
-        return state, ck_day, cold  # checkpoint is already t: nothing to fetch
+        return state, ck_day, cold, None  # checkpoint is already t: nothing to fetch
     arc = archive_daily(get, refs.points, start, t)  # one request, only the days since the checkpoint
-    days, d = [], start
-    while d <= t and d in arc.index:  # contiguous prefix only: the state cannot jump a gap
-        days.append(d)
-        d += timedelta(days=1)
-    if not days:
-        if cold:
-            raise RunError("archive_missing")
-        return state, ck_day, cold
+    if cold:
+        days = _cold_days(set(arc.index), start, t)
+    else:
+        days, d = [], start
+        while d <= t and d in arc.index:  # contiguous prefix only: the state cannot jump a gap
+            days.append(d)
+            d += timedelta(days=1)
+        if not days:
+            return state, ck_day, cold, None
     P = [refs.m * float(arc.at[x, "rain_mm"]) for x in days]  # calibration truth = m·P_archive
     E = [float(arc.at[x, "et0_mm"]) for x in days]
-    return advance(refs, state, P, E), days[-1], cold
+    return advance(refs, state, P, E), days[-1], cold, days[0]
+
+
+def _cold_days(present: set, start: date, t: date) -> list[date]:
+    """Cold-start warm-up days: the contiguous run of archive days ending at the newest one in [start, t]."""
+    have = [d for d in present if start <= d <= t]
+    if not have:
+        raise RunError("archive_missing")
+    d, days = max(have), []
+    while d >= start and d in present:
+        days.append(d)
+        d -= timedelta(days=1)
+    if len(days) < MIN_COLD_DAYS:
+        raise RunError("archive_short")
+    return days[::-1]
 
 
 def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, hyd: dict,
@@ -259,7 +281,7 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
     start_lag = 1 <= lag <= STALE_START_DAYS
     route = lag == 0
 
-    ck_state, ck_day, cold = _warm_state(refs, store, t, get)
+    ck_state, ck_day, cold, warm_from = _warm_state(refs, store, t, get)
     prov_start = (ck_day + timedelta(days=1)) if ck_day is not None else t
     prov_days = [prov_start + timedelta(days=i) for i in range((t - prov_start).days + 1)] if ck_day is not None else []
     if len(prov_days) > MAX_PROVISIONAL_DAYS:
@@ -283,17 +305,17 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
     et = [float(v) for v in leads["et0_mm"]]
     a_lake = float(np.interp(hhs, curve["elevation_m"], curve["area_km2"]))  # lake area at the start level
     inflow = forecast_inflow(refs, run_state, rain, et, a_lake, MODEL)
-    month = lead_days[0].month
-    band = inflow_band(inflow, refs, month)
+    months = [d.month for d in lead_days]  # per lead: each lead's own CWC day decides its band
+    band = inflow_band(inflow, refs, months)
     scen = route_scenarios(hhs, inflow, fol, curve, hyd) if route else {}
 
     vt = [cwc_day_end_utc(d) for d in lead_days]
     rain_rows = [(SUBBASIN, vt[k], -1, _f(refs.factors[MODEL][k] * rain[k]) if _f(rain[k]) is not None else None)
                  for k in range(LEADS)]
     inflow_rows = [(vt[k], -1, _f(inflow[k])) for k in range(LEADS)]
-    if band is not None:
-        for q in (10, 90):
-            inflow_rows += [(vt[k], q, _f(band[q][k])) for k in range(LEADS)]
+    band_leads = [k for k in range(LEADS) if months[k] in MONSOON] if band is not None else []
+    for q in (10, 90):  # quantile rows only for Jun–Oct leads (global constraints); other leads have none
+        inflow_rows += [(vt[k], q, _f(band[q][k])) for k in band_leads]
     level_rows, level_flags = [], {}
     for plan, steps in scen.items():
         level_flags[plan] = []
@@ -312,13 +334,13 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
         "hhs_m": hhs, "fol_cumecs": fol, "lake_area_km2": a_lake,
         "model": MODEL, "factor_key": MODEL, "archive_model": ARCHIVE_MODEL,
         "rain_stored": "bias_corrected", "versions": versions, "hydraulics": HYDRAULICS_METHOD_VERSION,
-        "cold_start": cold, "checkpoint_day": _iso(ck_day) if ck_day else None,
+        "cold_start": cold, "warmup_from": _iso(warm_from) if warm_from else None, "checkpoint_day": _iso(ck_day) if ck_day else None,
         "provisional_forcing": bool(prov_days), "provisional_days": [_iso(d) for d in prov_days],
         "stale_start": stale, "start_lag": start_lag, "missing_release": missing_release,
         # stable public key: api.forecast_latest shows only whitelisted entries of this list
         "flags": sorted(k for k, v in run_flags.items() if v),
         "above_frl": any("above_frl" in f for fl in level_flags.values() for f in fl),
-        "level_flags": level_flags, "band": band is not None, "band_month": month,
+        "level_flags": level_flags, "band": bool(band_leads), "band_leads": band_leads,
     }
     state = {"checkpoint": {"day": _iso(ck_day), "state": state_to_json(ck_state)} if ck_day else None,
              "run": {"day": _iso(t), "state": state_to_json(run_state)}}

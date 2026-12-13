@@ -14,7 +14,7 @@ alter table fc.run add constraint run_model_model_run_utc_pipeline_version_key u
 
 comment on column fc.run.model_run_utc is 'Initialisation time (UTC) of the NWP model run, read from the provider metadata.';
 comment on column fc.run.state is 'Internal: model state checkpoint for the next run. Never exposed in api.*.';
-comment on column fc.run.inputs is 'Internal: run inputs and flags (CWC day, start HHS, FOL, factor and parameter versions, error_tag; run flags as a text array under the key flags). Never exposed in api.*; api.forecast_latest shows only whitelisted entries of inputs->flags.';
+comment on column fc.run.inputs is 'Internal: run inputs and flags (CWC day, start HHS, FOL, factor and parameter versions, error_tag; run flags as a text array under the key flags). Never exposed in api.* as a whole; api.forecast_latest shows only whitelisted entries of inputs->flags and the number inputs->fol_cumecs (the measured release held in current_release).';
 
 -- fc.level: two release scenarios per valid_time; the plan joins the primary key.
 alter table fc.level alter column release_plan set not null;
@@ -25,7 +25,7 @@ alter table fc.level add primary key (run_id, valid_time, quantile_pct, release_
 -- Per-row level flags (above_frl, off_curve, curve_extrapolated) set by the pipeline; NULL = none recorded.
 alter table fc.level add column flags text[];
 
-comment on column fc.level.release_plan is 'current_release = fixed release at the last CWC FOL (FOU fallback); no_spill = release 0, an upper bound. All gates closed, no lake evaporation in both.';
+comment on column fc.level.release_plan is 'What-if scenarios, not predictions of operator action: current_release = fixed release at the last CWC FOL (FOU fallback); no_spill = release 0, an upper bound. All spillway gates closed, no lake evaporation in both.';
 comment on column fc.level.flags is 'Per-row flags from routing: above_frl (kept, never capped), off_curve (level left the curve; values NULL), curve_extrapolated.';
 
 -- The lumped catchment unit that lumped forecast rain refers to (the 19 sub-basins come later); idempotent.
@@ -40,17 +40,23 @@ do $$ begin
   end if;
 end $$;
 
-create policy forecast_rw on fc.run for all to rifs_forecast using (true) with check (true);
-create policy forecast_rw on fc.rain for all to rifs_forecast using (true) with check (true);
-create policy forecast_rw on fc.inflow for all to rifs_forecast using (true) with check (true);
-create policy forecast_rw on fc.level for all to rifs_forecast using (true) with check (true);
+-- Least privilege. fc.run: read (skip check, pipeline versions, last state, upsert RETURNING), insert, and update
+-- only rows that are not ok yet (a failed or running row is re-used; an ok run is final). The runner's upsert
+-- filters `where fc.run.status <> 'ok'` before this policy is checked, so a second run is still a clean skip.
+-- Child tables: insert only (the runner never reads them back).
+create policy forecast_read on fc.run for select to rifs_forecast using (true);
+create policy forecast_insert on fc.run for insert to rifs_forecast with check (true);
+create policy forecast_update_not_ok on fc.run for update to rifs_forecast using (status <> 'ok') with check (true);
+create policy forecast_insert on fc.rain for insert to rifs_forecast with check (true);
+create policy forecast_insert on fc.inflow for insert to rifs_forecast with check (true);
+create policy forecast_insert on fc.level for insert to rifs_forecast with check (true);
 
 -- Writes fc.* (no delete: a failed run stays as a 'failed' row), reads api.reservoir_daily, nothing else.
 -- Foreign-key checks (fc.rain -> ref.subbasin, fc.* -> fc.run) run with the referenced table owner's rights,
 -- so no grant on ref is needed.
 grant usage on schema fc to rifs_forecast;
 grant select, insert, update on fc.run to rifs_forecast;
-grant select, insert on fc.rain, fc.inflow, fc.level to rifs_forecast;
+grant insert on fc.rain, fc.inflow, fc.level to rifs_forecast;
 grant usage on sequence fc.run_id_seq to rifs_forecast;
 grant usage on schema api to rifs_forecast;
 grant select on api.reservoir_daily to rifs_forecast;
@@ -64,8 +70,11 @@ drop view api.forecast_latest;
 
 create view api.forecast_latest as
 with latest_run as (
-  -- run flags: a WHITELIST of inputs->'flags'; nothing else of inputs or state leaves fc
+  -- a WHITELIST of inputs: the run flags in inputs->'flags' and the number inputs->'fol_cumecs'; nothing else of
+  -- inputs or state leaves fc
   select distinct on (model) id, model, model_run_utc, issued_at, pipeline_version,
+         case when jsonb_typeof(inputs -> 'fol_cumecs') = 'number'
+              then (inputs ->> 'fol_cumecs')::double precision end as current_release_cumecs,
          array(select f
                  from jsonb_array_elements_text(case when jsonb_typeof(inputs -> 'flags') = 'array'
                                                      then inputs -> 'flags' else '[]'::jsonb end) as f
@@ -100,7 +109,8 @@ select r.model,
        'forecast'::text as label,
        'not_official_warning'::text as disclaimer_key,
        r.run_flags || array(select f from unnest(coalesce(s.row_flags, '{}'::text[])) as f
-                             where f in ('above_frl', 'off_curve', 'curve_extrapolated')) as flags
+                             where f in ('above_frl', 'off_curve', 'curve_extrapolated')) as flags,
+       r.current_release_cumecs
   from latest_run r
   join steps s on s.run_id = r.id;
 
@@ -116,6 +126,7 @@ comment on column api.forecast_latest.storage_mcm is 'forecast: routed storage, 
 comment on column api.forecast_latest.label is 'Always forecast: model output, never measured or derived.';
 comment on column api.forecast_latest.pipeline_version is 'Pipeline version of the forecast run (method version for provenance).';
 comment on column api.forecast_latest.flags is 'Whitelisted flags: run-level (stale_start, start_lag, provisional_forcing, missing_release) on every row, plus per-row level flags (above_frl, off_curve, curve_extrapolated). Empty array = none.';
+comment on column api.forecast_latest.current_release_cumecs is 'measured: the CWC release (FOL, FOU fallback via api.reservoir_daily.outflow_cumecs) of the issue day, m3/s, held constant in the current_release scenario; the same on every row of the run; NULL if CWC had none (then only no_spill is routed).';
 comment on column api.forecast_latest.disclaimer_key is 'Front-end must show the not-an-official-warning disclaimer for this key.';
 
 create view api.forecast_skill as

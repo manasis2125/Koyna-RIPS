@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { createApp } from "../src/app.js";
+import { staleness } from "../src/routes/forecast.js";
 
 const csvPath = path.resolve(import.meta.dirname, "../../../data/reference/koyna_eac.csv");
 const curves = buildReservoirCurves(EacCurve.fromCsv(readFileSync(csvPath, "utf8"), "Koyna EAC"));
@@ -23,16 +24,21 @@ const RUN = {
   model: "ecmwf_ifs025", model_run_utc: "2026-07-10T00:00:00.000Z", issued_at: "2026-07-10T08:41:00.000Z",
   pipeline_version: "fc-1.0",
 };
+const RELEASE = 1234.5; // view column current_release_cumecs: measured FOL of the issue day, same on every row
 const inflowRow = (day: string, lead: number, q: number, v: number, flags: string[] = []) => ({
   ...RUN, cwc_day: day, lead_day: lead, quantile_pct: q, inflow_cumecs: v, release_plan: null, level_m: null,
-  storage_mcm: null, flags,
+  storage_mcm: null, flags, current_release_cumecs: RELEASE,
 });
 const levelRow = (day: string, lead: number, plan: string, lvl: number, sto: number, flags: string[] = []) => ({
   ...RUN, cwc_day: day, lead_day: lead, quantile_pct: -1, inflow_cumecs: null, release_plan: plan, level_m: lvl,
-  storage_mcm: sto, flags,
+  storage_mcm: sto, flags, current_release_cumecs: RELEASE,
 });
 
-const NOTE = "Forecast, not an official warning. Level scenarios assume the stated release; no_spill is an upper bound.";
+const NOTE =
+  "Forecast, not an official warning. The level scenarios are what-if levels with ALL SPILLWAY GATES CLOSED and no " +
+  "lake evaporation, not predictions of what the dam operator will do: current_release holds the last measured CWC " +
+  "release (FOL, FOU fallback) constant, no_spill releases nothing. A level above FRL or MWL shows how much water would have to be " +
+  "released, not a level the reservoir is expected to reach.";
 
 interface Body { data: Record<string, unknown> | null; meta: Record<string, unknown> }
 
@@ -51,7 +57,7 @@ describe("API v1 forecast", () => {
     assert.equal(r.status, 200);
     const body = await r.json() as Body;
     const d = body.data!;
-    assert.deepEqual(d.run, { ...RUN, flags: [] });
+    assert.deepEqual(d.run, { ...RUN, flags: [], current_release_cumecs: RELEASE });
     assert.deepEqual(d.inflow, [
       { cwc_day: "2026-07-11", lead_day: 0, det: 120.5, p10: 80, p90: 190 },
       { cwc_day: "2026-07-12", lead_day: 1, det: 140, p10: null, p90: null },
@@ -94,6 +100,78 @@ describe("API v1 forecast", () => {
     // also present when there is no run, so the site can always draw the line
     const empty = ((await (await appWith([]).app.request("/api/v1/forecast/latest")).json()) as Body).meta;
     assert.equal(empty.frl_m, 659.43);
+  });
+
+  it("latest says the level scenarios are what-if levels with all gates closed", async () => {
+    const { app, calls } = appWith([levelRow("2026-07-11", 0, "current_release", 663.05, 3300, ["above_frl"])]);
+    const body = (await (await app.request("/api/v1/forecast/latest")).json()) as Body;
+    const note = body.meta.note as string;
+    assert.match(note, /what-if/);
+    assert.match(note, /ALL SPILLWAY GATES CLOSED/);
+    assert.match(note, /not predictions of what the dam operator will do/);
+    assert.match(note, /current_release holds the last measured CWC release \(FOL/);
+    assert.match(note, /no_spill releases nothing/);
+    const sc = body.meta.scenarios as Record<string, Record<string, unknown>>;
+    assert.deepEqual(Object.keys(sc).sort(), ["current_release", "no_spill"]);
+    for (const k of ["current_release", "no_spill"]) {
+      assert.equal(sc[k]!.gates, "all spillway gates closed", k);
+      assert.equal(sc[k]!.kind, "what_if", k);
+      assert.equal(sc[k]!.evaporation_mm, 0, k);
+    }
+    // the release held in current_release is public, measured, from the view's whitelisted number
+    assert.equal((body.data!.run as Record<string, unknown>).current_release_cumecs, RELEASE);
+    assert.equal((body.meta.labels as Record<string, string>).current_release_cumecs, "measured");
+    assert.match(calls[0]!.sql, /current_release_cumecs/);
+  });
+
+  it("latest run release is null when CWC had none", async () => {
+    const row = { ...inflowRow("2026-07-11", 0, -1, 120.5, ["missing_release"]), current_release_cumecs: null };
+    const d = ((await (await appWith([row]).app.request("/api/v1/forecast/latest")).json()) as Body).data!;
+    assert.equal((d.run as Record<string, unknown>).current_release_cumecs, null);
+  });
+
+  it("latest meta carries MWL as a labelled reference value from the salient features", async () => {
+    const salient = JSON.parse(readFileSync(
+      path.resolve(import.meta.dirname, "../../../data/reference/koyna_salient_features.json"), "utf8"));
+    const meta = ((await (await appWith([]).app.request("/api/v1/forecast/latest")).json()) as Body).meta;
+    assert.equal(meta.mwl_m, salient.levels_m.mwl);
+    assert.equal(meta.mwl_m, 661.337);
+    assert.equal((meta.labels as Record<string, string>).mwl_m, "reference");
+    assert.match(meta.mwl_source as string, /koyna_salient_features\.json levels_m\.mwl/);
+    assert.ok((meta.mwl_m as number) > (meta.frl_m as number));
+  });
+
+  it("staleness counts whole days from the issue day to today in IST", () => {
+    // 2026-07-10 08:41 UTC = 14:11 IST on the run day: age 0
+    assert.deepEqual(staleness("2026-07-10", Date.parse("2026-07-10T08:41:00Z")), { age_days: 0, stale: false });
+    // next morning IST, before the next run: age 1, not stale
+    assert.deepEqual(staleness("2026-07-10", Date.parse("2026-07-11T02:00:00Z")), { age_days: 1, stale: false });
+    // IST midnight boundary: 2026-07-11T18:29Z is still 07-11 IST, 18:30Z is 07-12 IST
+    assert.deepEqual(staleness("2026-07-10", Date.parse("2026-07-11T18:29:00Z")), { age_days: 1, stale: false });
+    assert.deepEqual(staleness("2026-07-10", Date.parse("2026-07-11T18:30:00Z")), { age_days: 2, stale: true });
+    assert.deepEqual(staleness("2026-07-10", Date.parse("2026-07-20T06:00:00Z")), { age_days: 10, stale: true });
+    assert.deepEqual(staleness(null, Date.parse("2026-07-10T08:41:00Z")), { age_days: null, stale: null });
+  });
+
+  it("latest meta carries age_days and stale", async () => {
+    // a run from 2026-07-10 read today is old: stale, with the rule and the label
+    const meta = ((await (await appWith([inflowRow("2026-07-11", 0, -1, 120.5)]).app.request("/api/v1/forecast/latest")).json()) as Body).meta;
+    const want = staleness("2026-07-10");
+    assert.equal(meta.age_days, want.age_days);
+    assert.equal(meta.stale, want.stale);
+    assert.ok((meta.age_days as number) > 1 && meta.stale === true);
+    assert.equal((meta.labels as Record<string, string>).age_days, "run_metadata");
+    assert.match(meta.stale_rule as string, /today \(IST\) - issue_day; stale when > 1/);
+    // a run issued today is fresh
+    const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+    const lead0 = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const fresh = ((await (await appWith([inflowRow(lead0, 0, -1, 1)]).app.request("/api/v1/forecast/latest")).json()) as Body).meta;
+    assert.equal(fresh.issue_day, today);
+    assert.equal(fresh.age_days, 0);
+    assert.equal(fresh.stale, false);
+    const empty = ((await (await appWith([]).app.request("/api/v1/forecast/latest")).json()) as Body).meta;
+    assert.equal(empty.age_days, null);
+    assert.equal(empty.stale, null);
   });
 
   it("latest meta carries the issue day and the observation source codes", async () => {

@@ -14,7 +14,21 @@ const LEADS = [0, 1, 2, 3] as const;
 const MIN_NSE_N = 5; // NSE over fewer days is noise, not skill
 const CWC_SOURCE = "CWC FFS 032-UKDPUNE";
 const FORECAST_SOURCE = "Koyna RIFS forecast: ECMWF IFS 0.25° (Open-Meteo), bias-corrected rain, lumped GR4J";
-const NOTE = "Forecast, not an official warning. Level scenarios assume the stated release; no_spill is an upper bound.";
+const NOTE =
+  "Forecast, not an official warning. The level scenarios are what-if levels with ALL SPILLWAY GATES CLOSED and no " +
+  "lake evaporation, not predictions of what the dam operator will do: current_release holds the last measured CWC " +
+  "release (FOL, FOU fallback) constant, no_spill releases nothing. A level above FRL or MWL shows how much water would have to be " +
+  "released, not a level the reservoir is expected to reach.";
+/** What each level scenario assumes (spec 6.4; global constraints). Neither is an operator plan. */
+const SCENARIOS = {
+  current_release: {
+    release: "last measured CWC release (FOL, FOU fallback) of the issue day, held constant; value in data.run.current_release_cumecs",
+    gates: "all spillway gates closed",
+    evaporation_mm: 0,
+    kind: "what_if",
+  },
+  no_spill: { release: "zero release (upper bound)", gates: "all spillway gates closed", evaporation_mm: 0, kind: "what_if" },
+};
 const DISCLAIMER = "Public forecast, not an official warning";
 const AUTHORITY = { name: "CWC Flood Forecasting System", url: "https://ffs.india-water.gov.in/" };
 /**
@@ -24,6 +38,11 @@ const AUTHORITY = { name: "CWC Flood Forecasting System", url: "https://ffs.indi
  */
 const FRL_M = 659.43;
 const FRL_SOURCE = "data/reference/koyna_salient_features.json levels_m.frl_cwc_ffs_operational (CWC FFS operational FRL)";
+/** Maximum water level (design), same file; a reference line next to FRL. The API test asserts it equals the file. */
+const MWL_M = 661.337;
+const MWL_SOURCE = "data/reference/koyna_salient_features.json levels_m.mwl (design maximum water level, 2170 ft)";
+/** A run whose issue day is more than this many days before today (IST) is stale: a daily run was missed. */
+const STALE_AFTER_DAYS = 1;
 /** Run-level flags (the view whitelist); any other flag on a row is a per-row level flag. */
 const RUN_FLAGS = new Set(["stale_start", "start_lag", "provisional_forcing", "missing_release"]);
 /** Reasons a run has no level rows, in the order they are reported. */
@@ -33,8 +52,9 @@ const DERIVED_EXCLUDED = ["time_gap"];
 
 const LATEST_LABELS = {
   det: "forecast", p10: "forecast", p90: "forecast", level_m: "forecast", storage_mcm: "forecast", frl_m: "reference",
+  mwl_m: "reference", current_release_cumecs: "measured", age_days: "run_metadata",
 };
-/** Where the start state and the current_release scenario come from (the values themselves stay internal). */
+/** Where the start state and the current_release scenario come from (the release value is data.run.current_release_cumecs). */
 const LATEST_OBSERVATIONS = {
   start_level: { label: "measured", source: CWC_SOURCE, code: "HHS" },
   release: { label: "measured", source: CWC_SOURCE, code: "FOL", fallback_code: "FOU" },
@@ -53,7 +73,7 @@ const OBSERVATIONS = {
 };
 
 const LATEST_SQL = `select model, model_run_utc, issued_at, pipeline_version, cwc_day::text as cwc_day, lead_day,
-       quantile_pct, inflow_cumecs, release_plan, level_m, storage_mcm, flags
+       quantile_pct, inflow_cumecs, release_plan, level_m, storage_mcm, flags, current_release_cumecs
   from api.forecast_latest
  where model = $1
  order by cwc_day, release_plan nulls first, quantile_pct`;
@@ -82,6 +102,7 @@ interface LatestRow {
   level_m: number | null;
   storage_mcm: number | null;
   flags: string[] | null;
+  current_release_cumecs: number | null;
 }
 
 interface SkillRow {
@@ -110,6 +131,17 @@ export function issueDay(rows: LatestRow[]): string | null {
   return new Date(Date.parse(`${r.cwc_day}T00:00:00Z`) - (r.lead_day + 1) * DAY_MS).toISOString().slice(0, 10);
 }
 
+/**
+ * Age of the run in whole days: today (IST) minus the issue day. A run made today is 0 (issue day t = the run's UTC
+ * date, published 14:00 IST); tomorrow morning, before the next run, it is 1; more than 1 means a daily run was missed.
+ */
+export function staleness(issue: string | null, nowMs: number = Date.now()): { age_days: number | null; stale: boolean | null } {
+  if (issue === null) return { age_days: null, stale: null };
+  const todayIst = Date.parse(`${new Date(nowMs + 5.5 * 3_600_000).toISOString().slice(0, 10)}T00:00:00Z`);
+  const age = Math.round((todayIst - Date.parse(`${issue}T00:00:00Z`)) / DAY_MS);
+  return { age_days: age, stale: age > STALE_AFTER_DAYS };
+}
+
 export function shapeLatest(rows: LatestRow[]) {
   const first = rows[0];
   if (!first) return null;
@@ -135,6 +167,7 @@ export function shapeLatest(rows: LatestRow[]) {
     run: {
       model: first.model, model_run_utc: first.model_run_utc, issued_at: first.issued_at,
       pipeline_version: first.pipeline_version, flags: runFlags,
+      current_release_cumecs: isNum(first.current_release_cumecs) ? first.current_release_cumecs : null,
     },
     inflow: [...inflow.values()],
     level: hasLevel ? level : null,
@@ -205,11 +238,14 @@ export function forecastRoutes(getDb: GetDb) {
   app.get("/latest", async (c) => {
     const rows = await run<LatestRow>(LATEST_SQL, [MODEL]);
     const data = shapeLatest(rows);
+    const issue = issueDay(rows);
     c.header("Cache-Control", "public, max-age=300");
     return c.json({
       data,
       meta: meta(LATEST_LABELS, data?.run.pipeline_version ?? null, {
-        issue_day: issueDay(rows), frl_m: FRL_M, frl_source: FRL_SOURCE, observations: LATEST_OBSERVATIONS,
+        issue_day: issue, ...staleness(issue), stale_rule: `age_days = today (IST) - issue_day; stale when > ${STALE_AFTER_DAYS}`,
+        frl_m: FRL_M, frl_source: FRL_SOURCE, mwl_m: MWL_M, mwl_source: MWL_SOURCE, scenarios: SCENARIOS,
+        observations: LATEST_OBSERVATIONS,
       }),
     });
   });

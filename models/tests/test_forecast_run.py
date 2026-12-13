@@ -35,8 +35,9 @@ class FakeOM:
     """Fake Open-Meteo. Archive hours end at archive_until (labels <= it); forecast past/leads are constant."""
 
     def __init__(self, run=RUN, now=NOW, archive_until=datetime(2026, 7, 13, 2, 0), rain=5.0, et=3.0,
-                 fc_rain=20.0, fc_et=2.5, fail_forecast=None):
+                 fc_rain=20.0, fc_et=2.5, fail_forecast=None, archive_gaps=()):
         self.run, self.now, self.archive_until = run, now, archive_until
+        self.archive_gaps = {g.strftime("%Y-%m-%dT%H:%M") for g in archive_gaps}  # archive hour labels left out
         self.rain, self.et, self.fc_rain, self.fc_et = rain, et, fc_rain, fc_et
         self.fail_forecast = fail_forecast
         self.urls: list[str] = []
@@ -64,6 +65,8 @@ class FakeOM:
         while t <= last:
             times.append(t.strftime("%Y-%m-%dT%H:%M"))
             t += timedelta(hours=1)
+        if url.startswith(ARCHIVE_API):
+            times = [x for x in times if x not in self.archive_gaps]
         h = {"time": times, "precipitation": [r / 24] * len(times), "et0_fao_evapotranspiration": [e / 24] * len(times)}
         return [{"hourly": h} for _ in range(n)]
 
@@ -346,6 +349,62 @@ def test_old_checkpoint_falls_back_to_cold_start():
     assert st.runs[1]["inputs"]["cold_start"] is True
 
 
+def _gap(d: date) -> datetime:
+    """An archive hour label that belongs to CWC day d (hour ends in (d-1 02:30, d 02:30] UTC)."""
+    return datetime.combine(d, datetime.min.time())
+
+
+NEWEST_ARCHIVE_DAY = date(2026, 7, 13)  # FakeOM default archive_until = 07-13 02:00 UTC
+
+
+def test_cold_start_runs_past_one_missing_archive_day():
+    # one missing hour 250 days back used to fail every cold start (contiguous 365-day prefix); now the warm-up
+    # is the contiguous run that ends at the newest archive day
+    gap_day = NEWEST_ARCHIVE_DAY - timedelta(days=250)
+    st = FakeStore()
+    res = go(st, FakeOM(archive_gaps=[_gap(gap_day)]))
+    assert res.status == "ok", res
+    inp = st.runs[0]["inputs"]
+    assert inp["cold_start"] is True and inp["checkpoint_day"] == NEWEST_ARCHIVE_DAY.isoformat()
+    assert inp["warmup_from"] == (gap_day + timedelta(days=1)).isoformat()
+
+
+def test_cold_start_without_gap_uses_the_full_warmup():
+    st = FakeStore()
+    assert go(st).status == "ok"
+    assert st.runs[0]["inputs"]["warmup_from"] == (T - timedelta(days=fr.WARMUP_DAYS - 1)).isoformat()
+
+
+def test_cold_start_needs_180_contiguous_days():
+    assert fr.MIN_COLD_DAYS == 180
+    # exactly 180 contiguous days ending at the newest archive day: runs
+    st = FakeStore()
+    ok = go(st, FakeOM(archive_gaps=[_gap(NEWEST_ARCHIVE_DAY - timedelta(days=180))]))
+    assert ok.status == "ok", ok
+    assert st.runs[0]["inputs"]["warmup_from"] == (NEWEST_ARCHIVE_DAY - timedelta(days=179)).isoformat()
+    # 179 days: fails with a clear tag, writes no forecast rows
+    st = FakeStore()
+    res = go(st, FakeOM(archive_gaps=[_gap(NEWEST_ARCHIVE_DAY - timedelta(days=179))]))
+    assert res.status == "failed" and res.tag == "archive_short", res
+    assert [r["status"] for r in st.runs] == ["failed"] and st.runs[0]["inputs"] == {"error_tag": "archive_short"}
+    assert st.inflow == [] and st.level == [] and st.rain == []
+
+
+def test_warm_start_still_stops_at_a_gap():
+    # a warm start never jumps a gap: it advances only to the day before it; later days run provisional
+    st = FakeStore()
+    go(st)
+    st2 = FakeStore()
+    st2.runs = copy.deepcopy(st.runs)
+    st2.runs[0]["model_run_utc"] = RUN - timedelta(days=5)
+    st2.runs[0]["state"]["checkpoint"]["day"] = "2026-07-10"
+    res = go(st2, FakeOM(archive_gaps=[_gap(date(2026, 7, 12))]))
+    assert res.status == "ok", res
+    inp = st2.runs[1]["inputs"]
+    assert inp["cold_start"] is False and inp["checkpoint_day"] == "2026-07-11", inp
+    assert inp["provisional_days"] == ["2026-07-12", "2026-07-13", "2026-07-14", "2026-07-15"]
+
+
 def test_stale_model_run_fails_without_row():
     st = FakeStore()
     res = go(st, FakeOM(run=RUN - timedelta(days=2)))
@@ -358,6 +417,39 @@ def test_no_band_outside_monsoon():
     om = FakeOM(run=run, now=now, archive_until=datetime(2026, 12, 9, 2, 0), rain=0.0, fc_rain=0.0)
     assert go(st, om, now=now).status == "ok"
     assert {r[2] for r in st.inflow} == {-1} and len(st.inflow) == 4
+
+
+def _run_on(day: date, rain=10.0):
+    run, now = datetime.combine(day, datetime.min.time(), timezone.utc), datetime.combine(day, datetime.min.time(), timezone.utc) + timedelta(hours=8, minutes=30)
+    st = FakeStore(cwc=[{"day": day, "level_m": 640.0, "outflow_cumecs": 40.0}])
+    om = FakeOM(run=run, now=now, archive_until=datetime.combine(day - timedelta(days=2), datetime.min.time()) + timedelta(hours=2),
+                rain=rain, fc_rain=rain)
+    assert go(st, om, now=now).status == "ok"
+    return st
+
+
+def test_band_month_is_per_lead_31_oct():
+    # run on 31 Oct: lead 0 = CWC day 1 Nov, so no lead is in Jun–Oct: no band at all
+    st = _run_on(date(2026, 10, 31))
+    assert {r[2] for r in st.inflow} == {-1} and len(st.inflow) == 4
+    assert st.runs[0]["inputs"]["band"] is False and st.runs[0]["inputs"]["band_leads"] == []
+
+
+def test_band_month_is_per_lead_30_oct():
+    # run on 30 Oct: lead 0 = 31 Oct has a band, leads 1..3 (1–3 Nov) have none (lead 0's month used to decide all)
+    st = _run_on(date(2026, 10, 30))
+    band = sorted((r[1], r[2]) for r in st.inflow if r[2] != -1)
+    vt0 = datetime(2026, 10, 31, 2, 30, tzinfo=timezone.utc)
+    assert band == [(vt0, 10), (vt0, 90)], band
+    assert st.runs[0]["inputs"]["band_leads"] == [0]
+
+
+def test_band_month_is_per_lead_30_may():
+    # run on 30 May: lead 0 = 31 May has no band, leads 1..3 (1–3 Jun) do
+    st = _run_on(date(2026, 5, 30))
+    days = sorted({r[1].date() for r in st.inflow if r[2] in (10, 90)})
+    assert days == [date(2026, 6, 1), date(2026, 6, 2), date(2026, 6, 3)], days
+    assert st.runs[0]["inputs"]["band_leads"] == [1, 2, 3]
 
 
 def test_nan_forecast_rain_writes_null_not_zero():

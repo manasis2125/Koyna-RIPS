@@ -384,11 +384,12 @@ def test_forecast_role_writes_fc_only():
     with _tx() as conn:
         has = lambda t, p: conn.execute("select has_table_privilege('rifs_forecast', %s, %s)", (t, p)).fetchone()[0]
         for t in _FC_TABLES:
-            assert has(t, "select") and has(t, "insert"), t
+            assert has(t, "insert"), t
             assert not has(t, "delete") and not has(t, "truncate"), f"rifs_forecast may not delete from {t}"
-        assert has("fc.run", "update")
+        assert has("fc.run", "update") and has("fc.run", "select")
         for t in ("fc.rain", "fc.inflow", "fc.level"):
-            assert not has(t, "update"), t
+            # the runner never reads child rows back: insert only
+            assert not has(t, "update") and not has(t, "select"), t
         assert has("api.reservoir_daily", "select")
         for t in ("api.forecast_latest", "api.forecast_skill", "api.ingest_status", "obs.reading", "der.inflow", "ops.audit", "ref.subbasin"):
             assert not has(t, "select"), f"rifs_forecast must not read {t}"
@@ -406,6 +407,39 @@ def test_forecast_role_writes_fc_only():
         _expect(conn, "delete from fc.run where id = %s", "42501", (run,))
         _expect(conn, "update fc.inflow set value_cumecs = 1", "42501")
         _expect(conn, "select * from obs.reading limit 1", "42501")
+        _expect(conn, "select * from fc.inflow limit 1", "42501")
+
+
+# the runner's fc.run upserts (forecast_run.SQL_UPSERT_OK / SQL_UPSERT_FAILED), verbatim in shape
+_UPSERT_OK = ("insert into fc.run (model, issued_at, pipeline_version, status, model_run_utc, state, inputs) "
+              "values ('zz-test-model', now(), 'v1', 'ok', %s, '{}'::jsonb, '{}'::jsonb) "
+              "on conflict (model, model_run_utc, pipeline_version) do update "
+              "set issued_at = excluded.issued_at, status = excluded.status, state = excluded.state, inputs = excluded.inputs "
+              "where fc.run.status <> 'ok' returning id")
+_UPSERT_FAILED = ("insert into fc.run (model, issued_at, pipeline_version, status, model_run_utc, state, inputs) "
+                  "values ('zz-test-model', now(), 'v1', 'failed', %s, null, '{\"error_tag\": \"x\"}'::jsonb) "
+                  "on conflict (model, model_run_utc, pipeline_version) do update "
+                  "set issued_at = excluded.issued_at, status = 'failed', state = null, inputs = excluded.inputs "
+                  "where fc.run.status <> 'ok'")
+
+
+def test_forecast_role_cannot_update_ok_runs():
+    # M5: the RLS update policy is `using (status <> 'ok')`: an ok run is final even if the code's guard were lost
+    with _tx() as conn:
+        conn.execute("set local role rifs_forecast")
+        ok = _run(conn, "2026-07-10 00:00+00", inputs='{"cwc_day": "2026-07-10"}')
+        failed = _run(conn, "2026-07-11 00:00+00", status="failed")
+        # a direct update of an ok row matches no row (RLS filters it); a non-ok row is updatable
+        assert conn.execute("update fc.run set inputs = '{}'::jsonb where id = %s", (ok,)).rowcount == 0
+        assert conn.execute("update fc.run set status = 'ok' where id = %s", (failed,)).rowcount == 1
+        assert conn.execute("select inputs from fc.run where id = %s", (ok,)).fetchone()[0] == {"cwc_day": "2026-07-10"}
+        # the runner's upserts: re-running an ok model run is a clean skip (no row returned, no RLS error)
+        assert conn.execute(_UPSERT_OK, ("2026-07-10 00:00+00",)).fetchone() is None
+        assert conn.execute(_UPSERT_FAILED, ("2026-07-10 00:00+00",)).rowcount == 0
+        # a failed run is re-used in place and becomes ok
+        again = _run(conn, "2026-07-12 00:00+00", status="failed")
+        assert conn.execute(_UPSERT_OK, ("2026-07-12 00:00+00",)).fetchone()[0] == again
+        assert conn.execute("select status from fc.run where id = %s", (ok,)).fetchone()[0] == "ok"
 
 
 def test_two_scenarios_per_valid_time():
@@ -442,7 +476,7 @@ def test_latest_hides_failed_and_state():
                                            "where table_schema = 'api' and table_name = 'forecast_latest' order by ordinal_position").fetchall()]
         assert cols == ["model", "model_run_utc", "issued_at", "pipeline_version", "valid_time", "cwc_day", "lead_day",
                         "quantile_pct", "inflow_cumecs", "release_plan", "level_m", "storage_mcm", "label", "disclaimer_key",
-                        "flags"], cols
+                        "flags", "current_release_cumecs"], cols
         for view in ("forecast_latest", "forecast_skill"):
             leaked = conn.execute("select column_name from information_schema.columns where table_schema = 'api' and table_name = %s "
                                   "and column_name in ('state', 'inputs')", (view,)).fetchall()
@@ -481,6 +515,22 @@ def test_latest_flags_are_whitelisted():
         other = _run(conn, "2026-07-12 00:00+00", inputs='{"flags": "not-an-array"}')
         conn.execute("insert into fc.inflow values (%s, '2026-07-13 02:30+00', -1, 1.0)", (other,))
         assert conn.execute("select flags from api.forecast_latest where model = 'zz-test-model'").fetchall() == [([],)]
+
+
+def test_latest_exposes_only_the_release_number_of_inputs():
+    # I2: the measured release held in current_release is public (number only); any non-number becomes NULL
+    with _tx() as conn:
+        typ = conn.execute("select data_type from information_schema.columns where table_schema = 'api' "
+                           "and table_name = 'forecast_latest' and column_name = 'current_release_cumecs'").fetchone()
+        assert typ == ("double precision",), typ
+        run = _run(conn, "2026-07-10 00:00+00", inputs='{"fol_cumecs": 1234.5, "hhs_m": 650.0, "error_tag": "x"}')
+        conn.execute("insert into fc.inflow values (%s, '2026-07-11 02:30+00', -1, 300.0)", (run,))
+        assert conn.execute("select current_release_cumecs from api.forecast_latest where model = 'zz-test-model'").fetchall() == [(1234.5,)]
+        for i, bad in enumerate(('{"fol_cumecs": null}', '{"fol_cumecs": "1234.5"}', '{}')):
+            other = _run(conn, f"2026-07-1{2 + i} 00:00+00", inputs=bad)  # newer model run: becomes the latest
+            conn.execute("insert into fc.inflow values (%s, '2026-07-20 02:30+00', -1, 1.0)", (other,))
+            got = conn.execute("select current_release_cumecs from api.forecast_latest where model = 'zz-test-model'").fetchall()
+            assert got == [(None,)], (bad, got)
 
 
 def test_cwc_day_and_lead_day_pinned():

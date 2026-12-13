@@ -112,6 +112,21 @@ def test_band_none_outside_monsoon():
         assert inflow_band([100.0] * 4, REFS, month) is not None
 
 
+def test_band_months_per_lead():
+    # each lead's own CWC-day month decides its band: 31 Oct, 1-3 Nov -> lead 0 only; all November -> None
+    b = inflow_band([100.0] * 4, REFS, [10, 11, 11, 11])
+    assert b[10][0] is not None and b[90][0] is not None
+    assert b[10][1:] == [None] * 3 and b[90][1:] == [None] * 3
+    assert inflow_band([100.0] * 4, REFS, [11, 11, 11, 11]) is None
+    b = inflow_band([100.0] * 4, REFS, [5, 6, 6, 6])
+    assert b[10][0] is None and all(v is not None for v in b[10][1:])
+    try:
+        inflow_band([100.0] * 4, REFS, [6, 6])
+        raise AssertionError("month list must match the leads")
+    except ValueError:
+        pass
+
+
 def test_no_spill_ge_current():
     for inflow in ([800.0, 1200.0, 2500.0, 900.0], [50.0, 20.0, 10.0, 5.0], [-30.0, 40.0, -10.0, 200.0]):
         r = route_scenarios(640.0, inflow, 150.0, CURVE, HYD)

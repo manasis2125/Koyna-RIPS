@@ -1,10 +1,18 @@
 name: Forecast
 # Daily ECMWF -> GR4J -> level scenarios -> Neon fc.* (models/koyna_model/forecast_run.py).
-# 08:30 UTC = 14:00 IST, after the 00 UTC ECMWF run is on Open-Meteo. A second trigger for the same model run
-# (cron plus a manual dispatch) exits 0 as skipped; only `force` writes a new pipeline_version.
+# Three daily triggers, 08:30, 10:30 and 12:30 UTC (14:00, 16:00, 18:00 IST). The 00 UTC ECMWF run appears on
+# Open-Meteo at about 07:50 UTC and is replaced as the "latest" run by the 06 UTC run at about 13:50 UTC; the
+# runner accepts only the 00 UTC run, so ~07:50-13:50 UTC is the only window in which any run (cron or manual
+# dispatch) can succeed. The later triggers retry a late publication or a dropped schedule; once the day's run
+# is ok they exit 0 as skipped (same model run, same pipeline_version). Only `force` writes a new pipeline_version.
+# After ~13:50 UTC the day cannot be recovered (stale_model_run); the next day's run starts from the checkpoint.
+# GitHub disables scheduled workflows in a public repo after 60 days without repository activity: re-enable it
+# in the Actions tab (runbook: packages/db/README.md, "Forecast live gate").
 on:
   schedule:
     - cron: "30 8 * * *"
+    - cron: "30 10 * * *"
+    - cron: "30 12 * * *"
   workflow_dispatch:
     inputs:
       force:
@@ -13,6 +21,8 @@ on:
         default: false
 permissions:
   contents: read
+# One run at a time: a trigger that fires while a run is in progress waits (it is queued, not cancelled), then
+# sees the ok run and skips. A run lasts at most 10 min (timeout-minutes), far less than the 2 h between triggers.
 concurrency:
   group: forecast
   cancel-in-progress: false

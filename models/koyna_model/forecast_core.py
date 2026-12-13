@@ -93,19 +93,26 @@ def forecast_inflow(refs, state: GR4JState, rain_by_lead: list[float], et_by_lea
     return out
 
 
-def inflow_band(inflow: list[float | None], refs, month: int) -> dict[int, list[float | None]] | None:
+def inflow_band(inflow: list[float | None], refs, month: int | Sequence[int]) -> dict[int, list[float | None]] | None:
     """Empirical 10/90 band of the true (derived) inflow given the forecast, Jun–Oct only, else None.
 
     refs.band[lead] = (r10, r90) are quantiles of r = forecast/derived. Truth = forecast/r, which is
     decreasing in r, so the LOW truth (q10) is forecast/r90 and the HIGH truth (q90) is forecast/r10.
     A negative or missing forecast has no meaningful ratio band: None.
+
+    `month` is one month for every lead, or one month per lead (the month of each lead's own CWC day): the band
+    was fitted on monsoon days only, so a lead that falls in November has no band even if lead 0 is in October.
+    A lead outside Jun–Oct gives None; if no lead is in Jun–Oct the whole band is None.
     """
-    if month not in MONSOON:
+    months = [month] * len(inflow) if isinstance(month, int) else list(month)
+    if len(months) != len(inflow):
+        raise ValueError("one month per lead")
+    if not any(m in MONSOON for m in months):
         return None
     lo: list[float | None] = []
     hi: list[float | None] = []
     for k, v in enumerate(inflow):
-        if _bad(v) or v < 0:
+        if months[k] not in MONSOON or _bad(v) or v < 0:
             lo.append(None); hi.append(None)
             continue
         r10, r90 = refs.band[k]

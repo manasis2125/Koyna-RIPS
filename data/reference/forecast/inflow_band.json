@@ -32,5 +32,5 @@
     "2": 247,
     "3": 247
   },
-  "note": "p10/p90 of forecast/derived inflow, monsoon hindcast days, perfect initial state, all years"
+  "note": "p10/p90 of forecast/derived inflow ratios over monsoon (Jun-Oct) hindcast days 2024-2026, perfect initial state. IN-SAMPLE: the same monsoons were used to fit the bias factors (2024-25) and this band (2024-26), with no held-out year. Day-0 caveat: hindcast lead k uses Open-Meteo Previous Runs fields (lead 0 = precipitation = the latest run for each hour, about 0-6 h ahead; lead N = precipitation_previous_dayN = predicted about 24N h before valid time), while the live lead k is CWC day t+1+k from the 00 UTC run of day t (forecast hours about 3-26 for lead 0). Live leads are about one day longer than the fitted ones, and the hindcast also carries a +1 h label shift. The band is therefore OPTIMISTIC (narrower than the live error), size unquantified. Refit with run-anchored leads plus the spec 5/6.1 reproduction test is scheduled before monsoon 2027 (docs/DECISIONS.md)."
 }
