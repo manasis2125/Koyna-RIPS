@@ -21,6 +21,35 @@ in SQL, for example `create role <name> login password '...' in role rifs_api;` 
 `rifs_admin`). Do not create them through the Neon Console, CLI or API: roles created there are made
 members of `neon_superuser` (per Neon docs; verify before Phase C), which bypasses these grants and RLS.
 
+### Forecast writer (`rifs_forecast`, revision 0006)
+
+`rifs_forecast` is a NOLOGIN group role created by revision 0006. It may write `fc.*` and read
+`api.reservoir_daily`, nothing more. The planned login role is `rifs_forecast_worker in role rifs_forecast`;
+the user creates it in SQL with their own password (`create role rifs_forecast_worker login password '<your password>' in role rifs_forecast;`).
+Its connection string goes only into the GitHub Actions secret `FORECAST_DATABASE_URL`. Neither exists yet,
+and 0006 is not applied anywhere.
+
+`rifs_forecast` can read `fc.run`, insert into all `fc.*` tables, and update only `fc.run` rows whose status is
+not `ok` (RLS `using (status <> 'ok')`): an ok run is final. It cannot read the child tables back.
+
+### Forecast live gate (Task 8 runbook)
+
+1. **Deploy order.** Slice 1 must be live first: 0005 applied and the FFS ingest running, so that
+   `api.reservoir_daily` has rows up to yesterday. Without them the first forecast run fails `no_cwc_level`.
+   Then apply 0006 (test branch first, then production), create `rifs_forecast_worker`, set the secret.
+2. **Run window.** `.github/workflows/forecast.yml` fires at 08:30, 10:30 and 12:30 UTC. The runner accepts
+   only Open-Meteo's latest run when it is the 00 UTC run, which is the case from about 07:50 to about 13:50 UTC.
+   A manual dispatch works only inside that window; after ~13:50 UTC that day is lost (`stale_model_run`, no
+   `fc.run` row) and `/api/v1/forecast/latest` reports `stale: true` until the next good run.
+3. **First run is a cold start.** It needs at least 180 contiguous complete archive days ending at the newest
+   archive day (else `archive_short`).
+4. **Scheduled workflows go dormant.** GitHub disables scheduled workflows in a public repository after 60 days
+   without repository activity (likely between monsoons on a solo project). Watch for GitHub's warning email and
+   re-enable the workflow in the Actions tab, or push a commit.
+5. **Verify live** (skipped offline): `python packages/db/tests/test_schema.py` on the test branch, including
+   `test_forecast_role_cannot_update_ok_runs`; then one dispatched run, then a second dispatch that must print
+   `skipped`.
+
 ## Migrations (Alembic, raw SQL, forward-only)
 
 Revisions live in `migrations/versions/NNNN_*.py`; each runs a pinned `migrations/sql/NNNN_*.sql`

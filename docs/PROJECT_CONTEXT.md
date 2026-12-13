@@ -1,7 +1,7 @@
 # Koyna RIFS — Project Context (canonical)
 
 > **Read before changing anything.** `AGENTS.md` is the short binding brief; this file is the full context.
-> Last updated: **2026-12-07**. Update status and open questions when reality changes; append decisions to `docs/DECISIONS.md`.
+> Last updated: **2026-12-11**. Update status and open questions when reality changes; append decisions to `docs/DECISIONS.md`.
 > Older docs (`ARCHITECTURE.md`, `PROJECT_STRUCTURE.md`, `DATA_INVENTORY.md`) contain useful detail but some status lines are stale. When they disagree with this file, **this file wins**.
 
 ## 1. One sentence
@@ -89,7 +89,7 @@ Data sources and status:
 | IMD gridded rain/temp (0.25°/1°) | imdlib → `data/forcing/imd_units_daily.csv` | 🟩 2016–2025; timing only, volume 22–42% of gauge |
 | Pan evaporation | IMD / dam observatory | ⬜ missing |
 | CWC EAC rows 615–660.5 m | CWC | ⬜ missing |
-| HEC-RAS 2D model | external | ❓ existence/parameters unknown |
+| HEC-RAS 2D model | external | ❌ dropped 2026-12-11 (hydrology + level-pool routing cover the reservoir question) |
 
 **Known data issues:** `FIN = 0` means "not computed" (null, not zero); source typos and isolated level spikes (QC handles); `FOL` misses a dry-season withdrawal (likely western diversion, 40–150 m³/s); `STR` extends below the official EAC table.
 
@@ -103,13 +103,13 @@ Vercel — Next.js (public / official / admin)
                                                                │
 Cloudflare Worker (Hono): public API, FFS cron, webhooks, workflow triggers
                                                                │
-GitHub Actions: forecast (Linux), GIS (Linux), HEC-RAS events (Windows)
+GitHub Actions: forecast (Linux), GIS (Linux)
 ```
 
 Rules:
 - **Vercel:** UI + light server actions only; no long-running compute.
 - **Worker:** versioned public API + scheduled ingestion + secure triggers.
-- **Actions:** Python model, GIS builds, HEC-RAS. Heavy jobs are `workflow_dispatch`, not per-request.
+- **Actions:** Python model, GIS builds. Heavy jobs are `workflow_dispatch`, not per-request.
 - **Neon Postgres:** system of record for time series, runs, forecasts, users, audit.
 - **Object storage:** Cloudflare R2 or Neon Object Storage (pending choice); big files, never in git.
 
@@ -118,17 +118,17 @@ Rules:
 | Path | What | Status |
 |---|---|---|
 | `apps/api` | Hono Worker API | 🟨 health, EAC, lookup, backcalc; `/api/v1/reservoir/daily`, `/reservoir/latest`, `/status` + hourly FFS cron (tested with fake db; not deployed, Hyperdrive ids are placeholders) |
-| `apps/web` | Next.js frontend | 🟨 "Reservoir now" built and tested on live API data only; not deployed, not run against real data; auth, admin, forecast views not built |
+| `apps/web` | Next.js frontend | 🟨 "Reservoir now" built and tested on live API data only; not deployed, not run against real data; auth, admin, forecast page not built |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
 | `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 (`der.inflow`); `npm run backfill:ffs` local backfill | 🟨 tested offline; not run against Neon |
 | `packages/db` | Neon Postgres pool + `db:check` | 🟨 linked; 0001–0004 applied; 0005 written, not applied |
-| `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76) |
+| `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76); forecast backend `forecast_*.py` built, not deployed, has not run |
 | `scripts/` | ingest, validation, curve builder, hydraulics golden | ✅ |
 | `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
 | `gis/` (not created yet) | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
-| `hecras/` (not created yet) | HEC-RAS runner (last phase) | ⬜ |
-| `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (0001–0004 applied to Neon production 2026-12-06; 0005 written and tested offline, not applied to any branch; forecast writer not built) | 🟨 |
+| `hecras/` | HEC-RAS runner | ❌ dropped 2026-12-11 |
+| `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (0001–0004 applied to Neon production 2026-12-06; 0005 applied only on the Neon test branch, not production; 0006 (forecast, Slice 2A) written, not applied anywhere) | 🟨 |
 | `docs/orw/` | thesis outline builder | 🟨 |
 | `.github/workflows/ci.yml` | typecheck + test + API build check + web build + no-literals guard | ✅ |
 
@@ -136,7 +136,7 @@ Rules:
 
 **Current model:** lumped daily GR4J calibrated on ECMWF IFS × rain multiplier **m = 1.49** (x1 582 mm, x3 20 mm, x4 1.86 d); validation 2025–26 KGE **0.76**, NSE **0.79** (3-day 0.86). Forecast-rain bias per lead day: ECMWF IFS primary (k ≈ 1.65–1.79), GFS secondary (k 2.5–3.6, weak NSE); inflow hindcast lead day 1/2/3 KGE **0.76/0.71/0.71** vs persistence 0.70/0.55/0.38. IMD is timing-only.
 
-**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) slice 1 is not live: 0005 unapplied, login roles `rifs_ingest_worker` / `rifs_api_worker`, backfill, Hyperdrive configs and Worker + Vercel deploys wait on the user; (g) auth, admin, forecast pipeline and writer, WebSockets, 3D, HAND, HEC-RAS not built.
+**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) slice 1 is not live: 0005 unapplied, login roles `rifs_ingest_worker` / `rifs_api_worker`, backfill, Hyperdrive configs and Worker + Vercel deploys wait on the user; (g) Slice 2A forecast backend is built but NOT deployed and has not run (`forecast_{time,refs,fetch,core,run}.py`, revision 0006, `/api/v1/forecast/latest` and `/skill`, `.github/workflows/forecast.yml`); no forecast exists in any database; 0006 unapplied, login role `rifs_forecast_worker` and GitHub secret `FORECAST_DATABASE_URL` wait on the user; final-review fix wave done 2026-12-13 (three crons in the ~07:50–13:50 UTC window, what-if level wording + MWL + public release value, staleness, cold start ≥ 180 days, per-lead band months, least-privilege 0006); bias factors and band are optimistic (in-sample, day-0 lead mismatch) with a refit due before monsoon 2027; live-gate runbook in `packages/db/README.md`; (h) auth, admin, forecast page, WebSockets, 3D, HAND, HEC-RAS not built.
 
 ## 9. Hydrology invariants
 
@@ -252,7 +252,7 @@ Public API (versioned): `/api/v1/reservoir/current`, `/history`, `/inflow`, `/ra
 | **M5** | GR4J calibration + hindcast verification; public forecast page with uncertainty | Lumped calibration done (val KGE 0.76); next: 19-unit + hindcast at +24/48/72/90 h |
 | **M6** | Watershed saturation + runoff pages | Calibrated model |
 | **M7** | 3D digital twin (Three.js), replay 2019/2021 | Data contract + M1–M6 |
-| **M8** | HEC-RAS 2D events (Windows runner, precomputed, R2) | Model + budget |
+| **M8** | ~~HEC-RAS 2D events~~ dropped 2026-12-11 | — |
 | **M9** | Thesis evaluation, hardening, API docs | Deadline |
 
 The order is deliberate: the ledger and its public presentation are defensible before the forecast exists.
@@ -271,7 +271,7 @@ The order is deliberate: the ledger and its public presentation are defensible b
 | 8 | Units and language | m/MCM/TMC/m³/s/mm; English + Marathi TBD |
 | 9 | Public API access | Open with rate limits vs key for heavy queries |
 | 10 | Domain, Vercel/Neon accounts | Neon linked; Vercel/domain unknown |
-| 11 | HEC-RAS model availability (mesh, events) | Unknown; 2 events max on hosted Windows |
+| 11 | HEC-RAS model availability (mesh, events) | Closed: HEC-RAS dropped 2026-12-11 |
 | 12 | Permission to republish CWC-derived data | Must confirm before public launch |
 | 13 | Pan evaporation / powerhouse data access | Unknown |
 

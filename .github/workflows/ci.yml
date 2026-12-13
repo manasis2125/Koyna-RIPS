@@ -17,11 +17,20 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: packages/db/requirements.txt
+          cache-dependency-path: |
+            packages/db/requirements.txt
+            models/requirements.txt
       - run: npm ci
-      - run: pip install -r packages/db/requirements.txt
+      - run: pip install -r packages/db/requirements.txt -r models/requirements.txt
       - run: python packages/db/tests/test_migrations.py
       - run: python packages/db/tests/test_schema.py
+      # Models tests need only data/reference/ (committed); no KOYNA_DATA_DIR, no database, no network.
+      - name: models tests
+        run: |
+          for t in models/tests/test_*.py; do
+            echo "== $t"
+            python "$t"
+          done
       - run: npm run typecheck
       - run: npm test
       - run: npm run build:check -w @koyna/api

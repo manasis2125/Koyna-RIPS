@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { safeErrorTag } from "@koyna/ingest";
+import { forecastRoutes } from "./routes/forecast.js";
 import { reservoirRoutes } from "./routes/reservoir.js";
 import { v1Routes, type GetDb } from "./routes/v1.js";
 
@@ -13,7 +14,10 @@ export function createApp(curves: ReservoirCurves, corsOrigin: string, getDb?: G
 
   app.get("/api/health", (c) => c.json({ status: "ok" }));
   app.route("/api/reservoir", reservoirRoutes(curves));
-  if (getDb) app.route("/api/v1", v1Routes(getDb));
+  if (getDb) {
+    app.route("/api/v1", v1Routes(getDb));
+    app.route("/api/v1/forecast", forecastRoutes(getDb));
+  }
 
   app.notFound((c) => c.json({ error: "not found" }, 404));
   app.onError((err, c) => {
