@@ -109,7 +109,7 @@ def _run(conn, model_run_utc, status="ok", model="zz-test-model", version="v1", 
     ).fetchone()[0]
 
 
-HEAD = "0006"  # latest revision; bump with each new revision
+HEAD = "0007"  # latest revision; bump with each new revision
 
 # Test days sit in 1960 (IST is +05:30 then) so they never collide with real data on the branch.
 DAY = "1960-01-01"
@@ -433,9 +433,12 @@ def test_forecast_role_cannot_update_ok_runs():
         assert conn.execute("update fc.run set inputs = '{}'::jsonb where id = %s", (ok,)).rowcount == 0
         assert conn.execute("update fc.run set status = 'ok' where id = %s", (failed,)).rowcount == 1
         assert conn.execute("select inputs from fc.run where id = %s", (ok,)).fetchone()[0] == {"cwc_day": "2026-07-10"}
-        # the runner's upserts: re-running an ok model run is a clean skip (no row returned, no RLS error)
-        assert conn.execute(_UPSERT_OK, ("2026-07-10 00:00+00",)).fetchone() is None
-        assert conn.execute(_UPSERT_FAILED, ("2026-07-10 00:00+00",)).rowcount == 0
+        # an upsert onto an ok model run is refused outright: Postgres checks the UPDATE policy's USING on the
+        # conflicting row before the DO UPDATE ... WHERE (live finding, 2026-12-13). The runner never gets here:
+        # it reads the run status first and skips an ok run (forecast_run.py), and the workflow's concurrency
+        # group stops two runs racing. A race would fail loudly and leave the ok run untouched.
+        _expect(conn, _UPSERT_OK, "42501", ("2026-07-10 00:00+00",))
+        _expect(conn, _UPSERT_FAILED, "42501", ("2026-07-10 00:00+00",))
         # a failed run is re-used in place and becomes ok
         again = _run(conn, "2026-07-12 00:00+00", status="failed")
         assert conn.execute(_UPSERT_OK, ("2026-07-12 00:00+00",)).fetchone()[0] == again
