@@ -1,6 +1,5 @@
 import { METHOD_VERSION } from "@koyna/ingest";
 import { Hono } from "hono";
-import { z } from "zod";
 import { queryRunner, type GetDb } from "./v1.js";
 
 /**
@@ -51,7 +50,7 @@ const NO_LEVEL_REASONS = ["stale_start", "start_lag"];
 const DERIVED_EXCLUDED = ["time_gap"];
 
 const LATEST_LABELS = {
-  det: "forecast", p10: "forecast", p90: "forecast", level_m: "forecast", storage_mcm: "forecast", frl_m: "reference",
+  det: "forecast", level_m: "forecast", storage_mcm: "forecast", frl_m: "reference",
   mwl_m: "reference", current_release_cumecs: "measured", age_days: "run_metadata",
 };
 /** Where the start state and the current_release scenario come from (the release value is data.run.current_release_cumecs). */
@@ -76,6 +75,7 @@ const LATEST_SQL = `select model, model_run_utc, issued_at, pipeline_version, cw
        quantile_pct, inflow_cumecs, release_plan, level_m, storage_mcm, flags, current_release_cumecs
   from api.forecast_latest
  where model = $1
+   and quantile_pct = -1
  order by cwc_day, release_plan nulls first, quantile_pct`;
 
 // One row per (model run, CWC day): a forced re-run (new pipeline_version) of the same model run must not count
@@ -116,12 +116,10 @@ interface SkillRow {
   derived_flags: string[] | null;
 }
 
-interface InflowStep { cwc_day: string; lead_day: number; det: number | null; p10: number | null; p90: number | null }
+interface InflowStep { cwc_day: string; lead_day: number; det: number | null }
 interface LevelStep { cwc_day: string; lead_day: number; level_m: number | null; storage_mcm: number | null; flags: string[] }
 
-const skillQuery = z.object({ window: z.enum(["30", "90", "365"]).default("90") });
-
-/** Shape the latest-run rows: inflow by CWC day (det, p10, p90) and the two level scenarios. */
+/** Shape the latest-run rows: inflow by CWC day (det) and the two level scenarios. */
 const DAY_MS = 86_400_000;
 
 /** Issue day t: the last complete CWC day the run starts from. Lead k is CWC day t+1+k. */
@@ -150,10 +148,8 @@ export function shapeLatest(rows: LatestRow[]) {
   const level: { current_release: LevelStep[]; no_spill: LevelStep[] } = { current_release: [], no_spill: [] };
   for (const r of rows) {
     if (r.release_plan === null) {
-      const s = inflow.get(r.cwc_day) ?? { cwc_day: r.cwc_day, lead_day: r.lead_day, det: null, p10: null, p90: null };
+      const s = inflow.get(r.cwc_day) ?? { cwc_day: r.cwc_day, lead_day: r.lead_day, det: null };
       if (r.quantile_pct === -1) s.det = r.inflow_cumecs;
-      else if (r.quantile_pct === 10) s.p10 = r.inflow_cumecs;
-      else if (r.quantile_pct === 90) s.p90 = r.inflow_cumecs;
       inflow.set(r.cwc_day, s);
     } else if (r.quantile_pct === -1) {
       level[r.release_plan].push({
@@ -197,6 +193,7 @@ export function metrics(pairs: [number, number][]): Metrics {
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const pairOf = (f: number | null, o: number | null): [number, number] | null => (isNum(f) && isNum(o) ? [f, o] : null);
 
+// Kept for the admin API (Slice 3, admin-only per DECISIONS 2026-12-13); not served publicly.
 export function skillPerLead(rows: SkillRow[]) {
   return LEADS.map((lead) => {
     const rs = rows.filter((r) => r.lead_day === lead);
@@ -247,19 +244,6 @@ export function forecastRoutes(getDb: GetDb) {
         frl_m: FRL_M, frl_source: FRL_SOURCE, mwl_m: MWL_M, mwl_source: MWL_SOURCE, scenarios: SCENARIOS,
         observations: LATEST_OBSERVATIONS,
       }),
-    });
-  });
-
-  app.get("/skill", async (c) => {
-    const q = skillQuery.safeParse(c.req.query());
-    if (!q.success) return c.json({ error: "window must be one of 30, 90, 365" }, 400);
-    const windowDays = Number(q.data.window);
-    const rows = await run<SkillRow>(SKILL_SQL, [MODEL, windowDays]);
-    const versions = [...new Set(rows.map((r) => r.pipeline_version))].sort();
-    c.header("Cache-Control", "public, max-age=3600");
-    return c.json({
-      data: { model: MODEL, window_days: windowDays, pipeline_versions: versions, leads: skillPerLead(rows) },
-      meta: meta(SKILL_LABELS, versions.at(-1) ?? null, { observations: OBSERVATIONS }),
     });
   });
 
