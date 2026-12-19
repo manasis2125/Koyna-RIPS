@@ -108,7 +108,7 @@ GitHub Actions: forecast (Linux), GIS (Linux)
 ```
 
 Rules:
-- **Vercel:** UI + light server actions only; no long-running compute.
+- **Vercel:** UI + light server actions only; no long-running compute. One exception: `apps/relay` (Mumbai) passes CWC FFS readings to the Worker, because CWC does not reliably answer Cloudflare. Built and tested locally, not deployed (2026-12-19).
 - **Worker:** versioned public API + scheduled ingestion + secure triggers.
 - **Actions:** Python model, GIS builds. Heavy jobs are `workflow_dispatch`, not per-request.
 - **Neon Postgres:** system of record for time series, runs, forecasts, users, audit.

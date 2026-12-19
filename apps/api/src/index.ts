@@ -8,6 +8,7 @@ import curveCsv from "../../../data/reference/koyna_reservoir_curve.csv";
 import pg from "pg";
 import { createApp } from "./app.js";
 import { safeErrorTag } from "@koyna/ingest";
+import { relayFetcher } from "@koyna/sources";
 import { runScheduledIngest } from "./cron.js";
 
 /** Minimal Workers runtime shapes (no @cloudflare/workers-types dependency). */
@@ -25,6 +26,10 @@ interface Env {
   CORS_ORIGIN?: string;
   HD_INGEST: Hyperdrive;
   HD_API: Hyperdrive;
+  /** CWC refuses Cloudflare servers, so readings come through apps/relay (Vercel, Mumbai). */
+  CWC_RELAY_URL?: string;
+  /** Worker secret; the same value is set on the relay. */
+  CWC_RELAY_SECRET?: string;
 }
 
 const curves = buildReservoirCurves(
@@ -56,7 +61,9 @@ export default {
         const client = new pg.Client({ connectionString: env.HD_INGEST.connectionString });
         try {
           await client.connect();
-          const { status, counts } = await runScheduledIngest(client, curves, new Date());
+          const { status, counts } = await runScheduledIngest(
+            client, curves, new Date(), relayFetcher(env.CWC_RELAY_URL, env.CWC_RELAY_SECRET),
+          );
           console.log(`ffs ingest ${status}`, JSON.stringify(counts));
         } catch (e) {
           // Message only: never log the client or env (connection details).

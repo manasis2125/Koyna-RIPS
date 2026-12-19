@@ -10,6 +10,7 @@ data/*
 *.log
 .DS_Store
 .wrangler/
+.vercel/
 .dev.vars
 __pycache__/
 *.pyc
