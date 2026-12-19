@@ -411,6 +411,26 @@ def test_stale_model_run_fails_without_row():
     assert res.status == "failed" and res.tag == "stale_model_run" and st.runs == []
 
 
+def test_late_trigger_skips_when_todays_run_is_ok():
+    """GitHub delays the 12:30 UTC cron past ~13:50, when Open-Meteo already serves the 06 UTC run."""
+    late = RUN + timedelta(hours=14)
+    newer = FakeOM(run=RUN + timedelta(hours=6), now=late)
+    st = FakeStore()
+    assert go(st, FakeOM()).status == "ok"
+    res = go(st, newer, now=late)
+    assert (res.status, res.tag, res.model_run_utc) == ("skipped", "already_ok", RUN), res
+    assert len(st.runs) == 1
+    # the day is really lost: no run, a failed run, or only yesterday's run must still fail the job
+    assert go(FakeStore(), newer, now=late).tag == "stale_model_run"
+    st.runs[0]["status"] = "failed"
+    assert go(st, newer, now=late).status == "failed"
+    st.runs[0]["status"] = "ok"
+    nxt = late + timedelta(days=1)
+    assert go(st, FakeOM(run=RUN + timedelta(days=1, hours=6), now=nxt), now=nxt).status == "failed"
+    # --force asks for a new run, so it must not be reported as done
+    assert go(st, newer, now=late, force=True).status == "failed"
+
+
 def test_no_band_outside_monsoon():
     run, now = datetime(2026, 12, 11, tzinfo=timezone.utc), datetime(2026, 12, 11, 8, 30, tzinfo=timezone.utc)
     st = FakeStore(cwc=[{"day": date(2026, 12, 11), "level_m": 655.0, "outflow_cumecs": 40.0}])
