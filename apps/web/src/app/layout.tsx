@@ -1,17 +1,43 @@
-import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { DISCLAIMER_TEXT, SITE_TITLE } from "../lib/site.js";
+import { SITE, THEME_COLORS } from "@/lib/site";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: SITE_TITLE,
-  description: `Live Koyna reservoir level, storage, inflow and outflow from CWC FFS, with derived inflow labelled. ${DISCLAIMER_TEXT}`,
+  metadataBase: new URL(SITE.url),
+  title: {
+    default: SITE.title,
+    template: `%s · ${SITE.name}`,
+  },
+  description: SITE.description,
+  applicationName: SITE.name,
+  authors: [{ name: "Koyna RIFS" }],
+  keywords: ["Koyna", "Shivsagar", "reservoir", "inflow", "forecast", "CWC", "Maharashtra", "flood"],
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    siteName: SITE.name,
+    title: SITE.title,
+    description: SITE.description,
+  },
+  robots: { index: true, follow: true },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
+  ],
+};
+
+const themeScript = `(function(){try{var t=localStorage.getItem("koyna-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t}}catch(e){}})();`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="antialiased">{children}</body>
+    <html lang="en-IN" suppressHydrationWarning>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {children}
+      </body>
     </html>
   );
 }

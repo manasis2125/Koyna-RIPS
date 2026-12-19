@@ -46,3 +46,48 @@ export function mcmToTmc(mcm: number | null): number | null {
 export function istToday(now: Date): string {
   return new Date(now.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
 }
+
+/* ---- Display helpers for the dashboard. Missing stays "—". ---- */
+
+const grouped = (digits: number) =>
+  new Intl.NumberFormat("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+/** Number with Indian digit grouping; negative values keep their sign (never clipped). */
+export function num(value: number | null | undefined, digits = 0): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return MISSING;
+  const s = grouped(digits).format(Math.abs(value));
+  return value < 0 && Number(value.toFixed(digits)) !== 0 ? `−${s}` : s;
+}
+
+/** Like `num`, with an explicit plus sign for increases. */
+export function signed(value: number | null | undefined, digits = 0): string {
+  const s = num(value, digits);
+  return value !== null && value !== undefined && Number(value.toFixed(digits)) > 0 ? `+${s}` : s;
+}
+
+export function addDays(day: string, delta: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+export type VolumeUnit = "MCM" | "TMC";
+
+export function parseVolumeUnit(raw: string | null | undefined): VolumeUnit {
+  return raw?.toUpperCase() === "TMC" ? "TMC" : "MCM";
+}
+
+export const volumeDigits = (unit: VolumeUnit): number => (unit === "TMC" ? DECIMALS.tmc : 0);
+
+export function convertMcm(valueMcm: number | null | undefined, unit: VolumeUnit): number | null {
+  if (valueMcm === null || valueMcm === undefined) return null;
+  return unit === "TMC" ? mcmToTmc(valueMcm) : valueMcm;
+}
+
+export function vol(valueMcm: number | null | undefined, unit: VolumeUnit): string {
+  return `${num(convertMcm(valueMcm, unit), volumeDigits(unit))} ${unit}`;
+}
