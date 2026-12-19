@@ -42,7 +42,7 @@ Meanings are **inferred** from values; ✓ = cross-checked.
 | `FIN` | **Inflow, m³/s** (dam-reported) | daily 08:00 | 2017-06 | calibration target |
 | `FOL` | **Outflow, m³/s** | daily 08:00 | — | replaced `FOU` (≤2017) |
 | `MPS` | Daily rainfall at dam, mm | daily 08:30 | 2017-06 | |
-| `HHT`, `IPC`, `MPM`, `BAT` | Telemetry: level sensor, rain, battery V | sub-daily | — | HHT reads ~662.6 m → different datum, **don't use** without offset |
+| `HHT`, `IPC`, `MPM`, `BAT` | Telemetry: level sensor, rain, battery V | sub-daily | — | HHT is on its own datum and it jumps: daily median HHT − HHS was about +3.2 m in 2023 and 2025, but ranged from about −31 m to +8 m in 2026 (checked 2026-12-19). **Don't use** as a level. Stored raw in `obs.reading` since revision 0008 |
 | `HZS` | unknown | rare | — | |
 
 ## Handling rules
