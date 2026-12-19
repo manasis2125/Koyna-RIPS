@@ -16,14 +16,14 @@ describe("api", () => {
     assert.deepEqual(await getLatest(), { ok: false, error: "API not configured" });
   });
 
-  it("getDaily passes the range, revalidate and a timeout signal", async () => {
+  it("getDaily passes the range, skips the Next cache and sets a timeout", async () => {
     process.env.API_BASE_URL = BASE + "/";
     const f = stubFetch(async () => Response.json({ data: rows, meta }));
     const r = await getDaily("2026-12-01", "2026-12-05");
     assert.deepEqual(r, { ok: true, data: rows, meta });
-    const [url, init] = f.mock.calls[0]!.arguments as [string, RequestInit & { next?: { revalidate: number } }];
+    const [url, init] = f.mock.calls[0]!.arguments as [string, RequestInit];
     assert.equal(url, `${BASE}/api/v1/reservoir/daily?from=2026-12-01&to=2026-12-05`);
-    assert.equal(init.next?.revalidate, 300);
+    assert.equal(init.cache, "no-store");
     assert.ok(init.signal instanceof AbortSignal);
   });
 

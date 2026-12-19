@@ -4,16 +4,26 @@ Public page that shows only live data from the Koyna RIFS API (`/api/v1`). No fi
 every number comes from the API, and `npm run check:no-literals` fails the build check if a `.tsx` file
 contains a numeric literal (other than 0 and 1, or inside `className`).
 
-## What it shows
+## Pages
 
-- Latest CWC day: level (m), storage (MCM and TMC), inflow measured (CWC FIN) beside inflow derived
-  (our water balance), outflow. Each card carries a `measured`/`derived` chip, the CWC day and the QC flag.
-  Derived-inflow flags (e.g. `negative_inflow`) are shown, never hidden or clipped.
-- Freshness pill on the newest CWC reading (green < 26 h, amber < 50 h, red otherwise) and the last ingest run.
-- History for `?range=30|120|365|all` (default 120; `all` = API maximum of 3660 days): an SVG chart
-  (level; FIN solid, derived dashed; gaps stay gaps; flagged derived points marked) and the full table.
-- `/data.csv?range=…`: exactly the API rows for that range.
-- If an API call fails, its section says "Data unavailable" and renders no numbers.
+| Path | What |
+|---|---|
+| `/` | Level, live storage, inflow, release; history for the season, 30 or 7 days, the 2019 and 2021 floods, or everything |
+| `/forecast` | 4-day inflow and what-if levels. Basic numbers only: no band, no skill |
+| `/hydraulics` | What-if spillway release and storage, computed by `@koyna/hydrology` (hyd-1.0, unvalidated) |
+| `/about`, `/api` | Labels, sources, limits; public endpoints |
+| `/data.csv?range=30\|120\|365\|all` | Exactly the API rows |
+
+Rules the code keeps:
+
+- Every number carries a `measured`, `derived`, `forecast` or `missing` chip. If an API call fails, the page says so and shows no numbers.
+- Missing days are gaps. Negative derived inflow is drawn below zero and marked, never clipped. FIN = 0 means "not computed".
+- Level typos caught by `qcDaily` are left off the chart and listed under it with their value and date.
+- "Storage" is live storage, the datum of CWC's STR and the capacity table. "Percent full" is live storage divided by live storage at the operational FRL (659.43 m).
+- The freshness badge follows the newest *level*, not the newest reading of any code.
+- `check:no-literals` exempts `components/ui` (styles) and files starting with `// no-literals: <reason>` (drawings).
+
+Dam constants and the storage curve are read from `data/reference/` on the server.
 
 ## Run
 

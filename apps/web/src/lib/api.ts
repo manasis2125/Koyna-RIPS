@@ -2,6 +2,7 @@
  * Server-side client for the public Koyna RIFS API (Task 6). Reads API_BASE_URL on the server only.
  * Every failure becomes `{ ok: false, error }` with a short message that never contains the URL.
  */
+import { checkForecast, type ForecastResult } from "./forecast.js";
 
 export interface Meta {
   source: string;
@@ -47,8 +48,6 @@ export const DAILY_COLUMNS: readonly (keyof DailyRow)[] = [
   "inflow_derived_cumecs", "qc_flag", "method_version", "inflow_derived_flags", "updated_at",
 ];
 
-/** Matches the API's own Cache-Control max-age. */
-export const REVALIDATE_SECONDS = 300;
 export const FETCH_TIMEOUT_MS = 8000;
 
 async function apiGet<T>(path: string): Promise<ApiResult<T>> {
@@ -57,7 +56,8 @@ async function apiGet<T>(path: string): Promise<ApiResult<T>> {
   let res: Response;
   try {
     res = await fetch(`${base.replace(/\/+$/, "")}${path}`, {
-      next: { revalidate: REVALIDATE_SECONDS },
+      // Next would hand the first visitor after a quiet spell the previous, possibly days-old, response.
+      cache: "no-store",
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
   } catch (e) {
@@ -92,4 +92,9 @@ export function getLatest(): Promise<ApiResult<DailyRow | null>> {
 
 export function getStatus(): Promise<ApiResult<StatusRow[]>> {
   return apiGet<StatusRow[]>("/api/v1/status");
+}
+
+/** Latest public forecast, checked for the fields the page reads. */
+export async function getForecast(): Promise<ForecastResult> {
+  return checkForecast(await apiGet<unknown>("/api/v1/forecast/latest"));
 }
