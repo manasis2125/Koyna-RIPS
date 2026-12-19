@@ -66,7 +66,8 @@ CWC FFS station **`032-UKDPUNE`** is the authority for reservoir observations.
 | `FIN` | Dam-reported inflow, m³/s | Calibration target |
 | `FOL` | Outflow, m³/s (pre-2017: `FOU`) | Release term |
 | `MPS` | Dam rainfall, mm, 08:30 | Rain check |
-| `HHT` | Telemetry level | **Unusable** (~8 m datum offset) |
+| `HHT` | Telemetry level, hourly with gaps, 2022-05 → | Stored raw; **not a level** (datum jumps between years) |
+| `IPC`, `MPM`, `BAT` | Telemetry rain (meaning inferred) and battery, hourly with gaps, 2022-05 → | Stored raw; not used or public yet |
 
 Data sources and status:
 

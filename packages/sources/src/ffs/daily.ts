@@ -16,7 +16,17 @@ export const COLUMN_SOURCES: { column: Exclude<keyof DailyRow, "date">; codes: s
   { column: "rainMm", codes: ["MPS"], nominal: "08:30" },
 ];
 
+/** Codes that feed the daily table. */
 export const FFS_CODES = [...new Set(COLUMN_SOURCES.flatMap((s) => s.codes))];
+
+/**
+ * Sub-daily telemetry (2022-05 onwards, hourly at best, with gaps). Stored raw and kept out of the daily table:
+ * HHT sits on its own datum, which has jumped between years, so it is not a reservoir level.
+ */
+export const FFS_TELEMETRY_CODES = ["HHT", "IPC", "MPM", "BAT"];
+
+/** Everything the database ingest stores. */
+export const FFS_INGEST_CODES = [...FFS_CODES, ...FFS_TELEMETRY_CODES];
 
 const minutesOfDay = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 

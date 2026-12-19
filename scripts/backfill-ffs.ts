@@ -12,13 +12,13 @@ import path from "node:path";
 import pg from "pg";
 import { buildReservoirCurves, EacCurve } from "@koyna/hydrology";
 import { ingestFfs, recomputeInflow, safeErrorTag } from "@koyna/ingest";
-import { FFS_CODES } from "@koyna/sources";
+import { FFS_INGEST_CODES } from "@koyna/sources";
 import { USAGE, decideRecompute, parseArgs } from "./backfill-lib.js";
 
 const repoRoot = path.resolve(import.meta.dirname, "..");
 const IST_MS = 5.5 * 3600_000;
 
-const parsed = parseArgs(process.argv.slice(2), FFS_CODES);
+const parsed = parseArgs(process.argv.slice(2), FFS_INGEST_CODES);
 if (!parsed.ok) {
   console.error(`${parsed.error}
 ${USAGE}`);

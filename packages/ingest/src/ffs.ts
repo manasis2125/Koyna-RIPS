@@ -2,7 +2,7 @@
  * CWC FFS ingest core: fetch each code, store only readings that are new or changed
  * (obs.reading is append-only; the newest stored row per key is the current value).
  */
-import { FFS_CODES, KOYNA_STATION, fetchSeries, type FfsRecord } from "@koyna/sources";
+import { FFS_INGEST_CODES, KOYNA_STATION, fetchSeries, type FfsRecord } from "@koyna/sources";
 import type { ReservoirCurves } from "@koyna/hydrology";
 import type { Db } from "./db.js";
 import { recomputeInflow } from "./inflow.js";
@@ -29,7 +29,8 @@ export interface IngestResult {
   errors: string[];
 }
 
-const UNITS: Record<string, string> = { HHS: "m", STR: "MCM", FIN: "m3/s", FOL: "m3/s", FOU: "m3/s", MPS: "mm" };
+// IPC and MPM have no unit here: CWC does not document them, so the stored unit stays null until it is verified.
+const UNITS: Record<string, string> = { HHS: "m", STR: "MCM", FIN: "m3/s", FOL: "m3/s", FOU: "m3/s", MPS: "mm", HHT: "m", BAT: "V" };
 const IST_MS = 5.5 * 3600_000;
 
 /** CWC times are IST wall clock without an offset. */
@@ -93,7 +94,7 @@ export async function ingestFfs(
   db: Db,
   opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number; curves?: ReservoirCurves; now?: Date; source?: string } = {},
 ): Promise<IngestResult> {
-  const codes = opts.codes ?? FFS_CODES;
+  const codes = opts.codes ?? FFS_INGEST_CODES;
   const fetcher: Fetcher = opts.fetcher ?? ((code, o) => fetchSeries(code, o));
   const run = await db.query<{ id: number | string }>(
     "insert into ops.ingest_run (source, status) values ($1, 'running') returning id",
