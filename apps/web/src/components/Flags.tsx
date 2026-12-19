@@ -1,6 +1,6 @@
-import { explainFlag, FLAGS_HEADING, FLAGS_KEPT_NOTE, type FlagTone } from "../lib/flags.js";
+import { explainFlag, FLAGS_HEADING, FLAGS_KEPT_NOTE, type FlagTone } from "@/lib/flags";
 
-const TONE: Record<FlagTone, string> = { caution: "text-fresh-red", info: "text-muted" };
+const TONE: Record<FlagTone, string> = { caution: "text-destructive", info: "text-muted-foreground" };
 
 /** A flag token with its explanation on hover (title) and to screen readers; the text itself is shown nearby. */
 export function FlagToken({ flag }: { flag: string }) {
@@ -29,21 +29,21 @@ export function FlagGlossary({ flags }: { flags: string[] }) {
     <div className="flex flex-col gap-1 text-xs">
       {flags.length > 0 ? (
         <>
-          <h3 className="font-semibold text-ink">{FLAGS_HEADING}</h3>
+          <h3 className="font-semibold text-foreground">{FLAGS_HEADING}</h3>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             {flags.map((f) => {
               const e = explainFlag(f);
               return (
                 <div key={f} className="contents" data-flag={f}>
                   <dt className={`font-medium ${TONE[e.tone]}`}>{f}</dt>
-                  <dd className="text-ink">{e.text}</dd>
+                  <dd className="text-foreground">{e.text}</dd>
                 </div>
               );
             })}
           </dl>
         </>
       ) : null}
-      <p className="text-muted">{FLAGS_KEPT_NOTE}</p>
+      <p className="text-muted-foreground">{FLAGS_KEPT_NOTE}</p>
     </div>
   );
 }

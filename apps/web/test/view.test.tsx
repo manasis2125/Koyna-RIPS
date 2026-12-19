@@ -1,75 +1,72 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ReservoirView } from "../src/components/ReservoirView.js";
-import { down, okDaily, okLatest, okStatus } from "./fixtures.js";
+import { OverviewView } from "../src/components/data/OverviewView.js";
+import { Unavailable } from "../src/components/Unavailable.js";
+import { SiteFooter } from "../src/components/layout/SiteFooter.js";
+import type { DailyRow } from "../src/lib/api.js";
+import { explainFlag } from "../src/lib/flags.js";
+import { down, meta, rows } from "./fixtures.js";
 
 const now = new Date("2026-12-06T12:00:00.000Z");
-const window = { from: "2026-08-09", to: "2026-12-06" };
+const render = (data: DailyRow[], at = now) =>
+  renderToStaticMarkup(<OverviewView daily={{ ok: true, data, meta }} window="season" now={at} />);
+const text = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'");
 
-function text(html: string): string {
-  return html.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ");
-}
-/** Visible text outside header, footer and the range control (which carry station code, method version and range labels). */
-function bodyText(html: string): string {
-  const stripped = html
-    .replace(/<header[\s\S]*?<\/header>/g, "")
-    .replace(/<footer[\s\S]*?<\/footer>/g, "")
-    .replace(/<nav aria-label="History range"[\s\S]*?<\/nav>/g, "");
-  return text(stripped);
-}
-
-describe("ReservoirView", () => {
-  it("renders unavailable state", () => {
-    const html = renderToStaticMarkup(
-      <ReservoirView latest={down} status={down} daily={down} range="120" window={window} now={now} />,
-    );
+describe("overview page", () => {
+  it("a failed API call shows no numbers", () => {
+    const html = renderToStaticMarkup(<OverviewView daily={down} window="season" now={now} />);
     assert.match(html, /Data unavailable/);
     assert.match(html, /API unreachable/);
-    assert.doesNotMatch(bodyText(html), /\d/);
-    assert.match(html, /Not an official warning\. For flood warnings follow CWC and the Maharashtra Water Resources Department\./);
-    assert.match(html, /href="https:\/\/ffs\.india-water\.gov\.in\/"/);
+    assert.doesNotMatch(text(html), /\d/);
   });
 
-  it("one failed source does not hide the others", () => {
-    const html = renderToStaticMarkup(
-      <ReservoirView latest={okLatest} status={down} daily={down} range="120" window={window} now={now} />,
-    );
-    assert.match(html, /Data unavailable/);
-    assert.match(html, /657\.29/);
+  it("no rows renders no numbers", () => {
+    const html = render([]);
+    assert.match(html, /No reservoir data yet/);
+    assert.doesNotMatch(text(html), /\d/);
   });
 
-  it("label chips present", () => {
-    const html = renderToStaticMarkup(
-      <ReservoirView latest={okLatest} status={okStatus} daily={okDaily} range="120" window={window} now={now} />,
-    );
+  it("shows the API values with their labels, flags and note", () => {
+    const html = render(rows);
+    const t = text(html);
+    assert.match(t, /657\.29/);
+    assert.match(t, /18\.3|18\.2/);
+    assert.match(t, /05 Dec 2026/);
     assert.match(html, /measured/);
     assert.match(html, /derived/);
-    assert.match(html, /flag: negative_inflow/);
-    assert.match(html, /-7\.3/);
-    assert.match(html, /FIN:raw,FOL:raw,HHS:raw,STR:raw/);
-    assert.match(html, /05 Dec 2026/);
-    assert.match(html, /Derived inflow is net of the western powerhouse draw/);
-    assert.match(html, /06 Dec 2026, 08:00 IST/); // newest_obs_time 02:30Z
-    assert.match(html, /06 Dec 2026, 08:21 IST/); // last_finished_at 02:51Z
-    assert.match(html, /98\.48/); // 2788.6 MCM / 28.316846592 MCM per TMC
-    assert.match(html, /wb-1\.0/);
-    assert.doesNotMatch(bodyText(html), /NaN|undefined/);
+    assert.match(t, /flag: negative_inflow/);
+    assert.match(t, /net of the western powerhouse draw/);
+    assert.match(t, /Flagged days are kept and shown, not hidden/);
+    assert.doesNotMatch(t, /NaN|undefined|Infinity/);
   });
 
-  it("no ingest rows means a red pill and a plain message", () => {
-    const html = renderToStaticMarkup(
-      <ReservoirView latest={okLatest} status={{ ...okStatus, data: [] }} daily={okDaily} range="120" window={window} now={now} />,
-    );
-    assert.match(html, /No ingest has run yet/);
-    assert.match(html, /data-freshness="red"/);
+  it("an old level raises a banner, a current one does not", () => {
+    assert.match(text(render(rows, new Date("2026-12-12T12:00:00Z"))), /Stale · last level 05 Dec 2026/);
+    assert.doesNotMatch(text(render(rows, new Date("2026-12-05T12:00:00Z"))), /Stale|Delayed/);
   });
 
-  it("no reservoir rows yet renders no numbers", () => {
-    const html = renderToStaticMarkup(
-      <ReservoirView latest={{ ...okLatest, data: null }} status={down} daily={{ ...okDaily, data: [] }} range="120" window={window} now={now} />,
-    );
-    assert.match(html, /No reservoir data yet/);
-    assert.doesNotMatch(bodyText(html), /\d/);
+  it("FIN = 0 is shown as not computed, never as a measured zero", () => {
+    const t = text(render([{ ...rows[2]!, inflow_measured_cumecs: 0, inflow_derived_cumecs: null, outflow_cumecs: null, storage_mcm: null, inflow_derived_flags: ["outflow_missing"] }]));
+    assert.match(t, /CWC sent 0, which means not computed/);
+    assert.match(t, /Not reported by CWC for this day/);
+    assert.ok(t.includes(explainFlag("outflow_missing").text));
+  });
+
+  it("a level typo is left off the chart and listed", () => {
+    const d = (day: string, level_m: number): DailyRow => ({ ...rows[2]!, day, level_m, storage_mcm: null });
+    const t = text(render([d("2026-12-01", 656.8), d("2026-12-02", 200.438), d("2026-12-03", 656.6)]));
+    assert.match(t, /likely typing errors in the CWC record: 200\.44 m on 02 Dec 2026/);
+  });
+
+  it("a flagged value keeps its mark on the chart", () => {
+    assert.match(render(rows), /data-flagged="2026-12-05"/);
+  });
+
+  it("footer carries the disclaimer and the authority link", () => {
+    const html = renderToStaticMarkup(<SiteFooter />);
+    assert.match(html, /Not an official warning\. For flood warnings follow CWC and the Maharashtra Water Resources Department\./);
+    assert.match(html, /href="https:\/\/ffs\.india-water\.gov\.in\/"/);
+    assert.match(renderToStaticMarkup(<Unavailable error="x" />), /role="status"/);
   });
 });

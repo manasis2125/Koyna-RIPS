@@ -28,6 +28,13 @@ describe("no-hardcoded-numbers script", () => {
   it("fails on a number in a JSX expression or prop", () => {
     assert.equal(scan({ "src/a.tsx": "export const A = () => <circle r={3} />;\n" }).status, 1);
   });
+  it("a drawing file opts out only with a reason on its first line, and is listed", () => {
+    const ok = scan({ "src/Chart.tsx": "// no-literals: chart geometry\nexport const W = 720;\n" });
+    assert.equal(ok.status, 0, ok.stdout);
+    assert.match(ok.stdout, /Chart\.tsx/);
+    assert.equal(scan({ "src/Chart.tsx": "// no-literals:\nexport const W = 720;\n" }).status, 1);
+    assert.equal(scan({ "src/Chart.tsx": "export const W = 720;\n// no-literals: late\n" }).status, 1);
+  });
   it("allows 0, 1, className numbers, comments and files under test/", () => {
     const r = scan({
       "src/ok.tsx": [
