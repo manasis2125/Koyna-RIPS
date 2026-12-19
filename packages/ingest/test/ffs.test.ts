@@ -149,3 +149,15 @@ test("safeErrorTag returns code, else name, else Error", () => {
   assert.equal(safeErrorTag("str"), "Error");
   assert.equal(safeErrorTag(null), "Error");
 });
+
+test("by default stores the daily codes and the telemetry codes, telemetry rain without a unit", async () => {
+  const { db, calls } = fakeDb();
+  const r = await ingestFfs(db, { fetcher: okFetcher });
+  assert.equal(r.status, "ok");
+  const ins = calls.filter((c) => c.sql.includes("insert into obs.reading"));
+  assert.deepEqual(ins.map((c) => c.params![4]), ["HHS", "STR", "FIN", "FOL", "FOU", "MPS", "HHT", "IPC", "MPM", "BAT"]);
+  const unit = Object.fromEntries(ins.map((c) => [c.params![4], c.params![5]]));
+  assert.equal(unit.HHT, "m");
+  assert.equal(unit.IPC, null);
+  assert.equal(unit.MPM, null);
+});

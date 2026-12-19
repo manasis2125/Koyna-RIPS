@@ -15,11 +15,12 @@ fallthrough = true
 [triggers]
 crons = ["20 * * * *"]
 
-# Placeholder ids: the real Hyperdrive ids are set at deploy.
+# Hyperdrive config ids (not secrets; credentials live in Cloudflare). HD_INGEST = koyna-ingest, caching off;
+# HD_API = koyna-api, read-only rifs_api login.
 [[hyperdrive]]
 binding = "HD_INGEST"
-id = "00000000000000000000000000000000"
+id = "28d4ae746c784527b9b0f66e9698722e"
 
 [[hyperdrive]]
 binding = "HD_API"
-id = "00000000000000000000000000000000"
+id = "a115206d2f034ff6bd39f913a7cd8da6"
