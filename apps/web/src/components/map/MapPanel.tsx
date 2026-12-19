@@ -2,19 +2,21 @@
 
 import dynamic from "next/dynamic";
 
-/**
- * Leaflet is client-only and below the fold, so it is split out of the dashboard bundle entirely.
- * `ssr: false` is required: Leaflet touches `window` at import time.
- */
 const CatchmentMap = dynamic(() => import("./CatchmentMap"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-[420px] items-center justify-center rounded-[4px] border border-line bg-surface-2">
-      <span className="text-[12px] text-ink-3">Loading map…</span>
+    <div className="flex h-[420px] items-center justify-center border border-line bg-surface-2">
+      <span className="font-mono text-[11.5px] text-ink-3">LOADING GIS GEOMETRY…</span>
     </div>
   ),
 });
 
-export function MapPanel() {
-  return <CatchmentMap />;
+export function MapPanel({
+  defaultLayer = "units",
+  highlightedCodes,
+}: {
+  defaultLayer?: "units" | "basins";
+  highlightedCodes?: string[];
+}) {
+  return <CatchmentMap defaultLayer={defaultLayer} highlightedCodes={highlightedCodes} />;
 }

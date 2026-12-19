@@ -77,7 +77,25 @@ export function formatAge(days: number | null): string {
   return `${months} months old`;
 }
 
-/** "2 270" → used for storage and volumes. */
+/** "2,270" → used for storage and volumes. */
+export type VolumeUnit = "MCM" | "TMC";
+export const MCM_PER_TMC = 28.3168466;
+
+export function parseVolumeUnit(raw: string | undefined): VolumeUnit {
+  return raw?.toUpperCase() === "TMC" ? "TMC" : "MCM";
+}
+
+export function convertMcm(valueMcm: number | null | undefined, unit: VolumeUnit): number | null {
+  if (valueMcm === null || valueMcm === undefined || !Number.isFinite(valueMcm)) return null;
+  return unit === "TMC" ? valueMcm / MCM_PER_TMC : valueMcm;
+}
+
+export function vol(valueMcm: number | null | undefined, unit: VolumeUnit, digits?: number): string {
+  const converted = convertMcm(valueMcm, unit);
+  const d = digits ?? (unit === "TMC" ? 2 : 0);
+  return `${num(converted, d)} ${unit}`;
+}
+
 export function mcm(value: number | null | undefined, digits = 0): string {
   return `${num(value, digits)} MCM`;
 }

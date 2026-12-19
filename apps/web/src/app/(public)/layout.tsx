@@ -1,14 +1,15 @@
+import { AppShell } from "@/components/layout/AppShell";
+import { getFreshnessSnapshot } from "@/components/layout/FreshnessPill";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { UnitProvider } from "@/components/layout/UnitContext";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
+  const freshness = getFreshnessSnapshot();
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SiteHeader />
-      <main id="main" className="flex-1">
+    <UnitProvider>
+      <AppShell freshness={freshness} footer={<SiteFooter />}>
         {children}
-      </main>
-      <SiteFooter />
-    </div>
+      </AppShell>
+    </UnitProvider>
   );
 }

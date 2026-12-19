@@ -12,15 +12,15 @@ export const metadata: Metadata = {
 export default function LoginPage() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-line">
-        <div className="shell flex h-14 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 text-ink">
-            <span className="inline-flex size-7 items-center justify-center rounded-[5px] bg-brand text-bg">
-              <BrandMark className="size-[18px]" />
+      <header className="border-b bg-card">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
+          <Link href="/" className="flex items-center gap-2.5 text-foreground">
+            <span className="inline-flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <BrandMark className="size-4" />
             </span>
-            <span className="text-[15px] font-semibold tracking-tight">{SITE.name}</span>
+            <span className="text-sm font-semibold tracking-tight">{SITE.name}</span>
           </Link>
-          <Link href="/" className="text-[12px] text-ink-2 hover:text-ink">
+          <Link href="/" className="text-xs text-muted-foreground hover:text-foreground">
             Back to public site
           </Link>
         </div>
@@ -50,7 +50,7 @@ export default function LoginPage() {
                 type="email"
                 autoComplete="email"
                 disabled
-                className="h-10 w-full rounded-[4px] border border-line bg-surface-2 px-3 text-[13px] text-ink-3 disabled:cursor-not-allowed"
+                className="h-10 w-full border border-line bg-surface-2 px-3 text-[13px] text-ink-3 disabled:cursor-not-allowed"
                 placeholder="name@organisation.in"
               />
             </div>
@@ -64,14 +64,14 @@ export default function LoginPage() {
                 type="password"
                 autoComplete="current-password"
                 disabled
-                className="h-10 w-full rounded-[4px] border border-line bg-surface-2 px-3 text-[13px] text-ink-3 disabled:cursor-not-allowed"
+                className="h-10 w-full border border-line bg-surface-2 px-3 text-[13px] text-ink-3 disabled:cursor-not-allowed"
                 placeholder="••••••••"
               />
             </div>
             <button
               type="submit"
               disabled
-              className="h-10 w-full rounded-[4px] bg-brand text-[13px] font-medium text-bg opacity-50 disabled:cursor-not-allowed"
+              className="h-10 w-full bg-brand font-mono text-[12px] font-medium tracking-wide text-bg uppercase opacity-50 disabled:cursor-not-allowed"
             >
               Sign in
             </button>

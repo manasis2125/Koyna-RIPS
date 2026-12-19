@@ -19,23 +19,23 @@ export function Stat({
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-[11px] font-medium tracking-[0.08em] text-ink-3 uppercase">{label}</span>
+    <div className={cn("rounded-lg border bg-card p-4 shadow-xs flex min-w-0 flex-col justify-between gap-2", className)}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
         {provenance}
       </div>
       <div className="flex items-baseline gap-1.5">
         <span
           className={cn(
-            "tnum font-mono leading-none tracking-tight",
-            emphasis ? "text-[2.5rem] sm:text-[2.75rem]" : "text-[1.5rem]",
+            "tnum font-semibold tracking-tight text-foreground",
+            emphasis ? "text-3xl" : "text-2xl",
           )}
         >
           {value}
         </span>
-        {unit ? <span className="text-[13px] text-ink-3">{unit}</span> : null}
+        {unit ? <span className="text-xs font-medium text-muted-foreground">{unit}</span> : null}
       </div>
-      {hint ? <div className="text-[12px] leading-4 text-ink-3">{hint}</div> : null}
+      {hint ? <div className="text-xs text-muted-foreground">{hint}</div> : null}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { cn } from "@/lib/cn";
+import { Badge } from "@/components/ui/badge";
 import { PROVENANCE, type Provenance } from "@/lib/provenance";
 
 export function ProvenanceChip({
@@ -12,18 +12,11 @@ export function ProvenanceChip({
 }) {
   const meta = PROVENANCE[kind];
   return (
-    <span
-      title={detail ?? meta.description}
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] text-[10px] leading-4 font-medium whitespace-nowrap",
-        meta.chip,
-        className,
-      )}
-    >
+    <Badge variant={kind} title={detail ?? meta.description} className={className}>
       <span className="font-mono text-[10px] font-semibold" aria-hidden>
         {meta.letter}
       </span>
-      <span>{meta.label}</span>
-    </span>
+      <span className="capitalize">{meta.label}</span>
+    </Badge>
   );
 }

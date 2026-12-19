@@ -118,7 +118,7 @@ Rules:
 | Path | What | Status |
 |---|---|---|
 | `apps/edge` | Hono Worker API | 🟨 health, `/reservoir/eac`, `/eac/lookup`, `/reservoir/backcalc`, `/metrics` (Prometheus text), `/openapi.json` (generated 3.1 spec) |
-| `apps/web` | Next.js 16 frontend (public pages, login, admin/portal placeholders) | 🟨 scaffolded: `/`, `/forecast`, `/rainfall`, `/watershed`, `/about`, `/api`, `/login`, `/admin`, `/portal`; builds clean; auth + live data pending |
+| `apps/web` | Next.js 16 + shadcn/ui Observatory App Shell | 🟨 active rebuild: `/`, `/forecast`, `/rainfall`, `/watershed`, `/hydraulics`, `/about`, `/api`, `/login`, `/admin`, `/portal`; responsive Sidebar + Sheet + real CWC/back-calc/GR4J/hindcast/19-unit GIS/`hyd-1.0` data; live 6 h cron + Neon Auth pending |
 | `packages/observability` | Prometheus text encoder, Koyna metric set, freshness thresholds | ✅ tested (16) |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
@@ -266,11 +266,11 @@ The order is deliberate: the ledger and its public presentation are defensible b
 | 1 | Degree, institution, submission deadline | **Unknown — blocks planning** |
 | 2 | Auth method | Email + password, invite-only |
 | 3 | Who are "officials"; what do they see beyond public? | Invite-only; read-only + exports |
-| 4 | Show only high-saturation sub-basins? | Recommend show all 19 + filter; **do not implement hiding until confirmed** |
-| 5 | Hyetograph scope | All 19 small multiples vs selector; time step 15 min / hourly / daily |
-| 6 | Public rainfall source | `MPS` + ECMWF, clearly separated |
-| 7 | Forecast sections before model ready | Show "in development", never fake numbers |
-| 8 | Units and language | m/MCM/TMC/m³/s/mm; English + Marathi TBD |
+| 4 | Show only high-saturation sub-basins? | **Resolved (2026-12-06):** show all 19 (`koyna_units_v2.geojson`) + 3 basins with user-controlled filters |
+| 5 | Hyetograph scope | **Resolved (2026-12-06):** catchment `MPS` + `ECMWF IFS (×1.49)` on separate tracks + 19-unit selector; hourly pending |
+| 6 | Public rainfall source | **Resolved (2026-12-06):** `MPS` + `ECMWF IFS (×1.49)`, clearly separated |
+| 7 | Forecast sections before model ready | Show live 6 h run as "backend in progress", surface real GR4J + 0–90 h hindcast verification, never fake live forecasts |
+| 8 | Units and language | **Resolved (2026-12-06):** `m / MCM ↔ TMC / m³/s / mm`; English now, Marathi deferred |
 | 9 | Public API access | Open with rate limits vs key for heavy queries |
 | 10 | Domain, Vercel/Neon accounts | Neon linked; Vercel/domain unknown |
 | 11 | HEC-RAS model availability (mesh, events) | Unknown; 2 events max on hosted Windows |

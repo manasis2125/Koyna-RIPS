@@ -1,96 +1,133 @@
 @import "tailwindcss";
 
-/* Dark mode is driven by the `data-theme` attribute so the toggle wins over the OS setting.
-   Almost every component uses semantic tokens and needs no `dark:` variant at all. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
-  --font-display: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-sans: ui-sans-serif, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
 
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-ink: var(--ink);
-  --color-ink-2: var(--ink-2);
-  --color-ink-3: var(--ink-3);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-brand: var(--brand);
-  --color-brand-soft: var(--brand-soft);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-bg: var(--background);
+  --color-surface: var(--card);
+  --color-surface-2: var(--muted);
+  --color-ink: var(--foreground);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--muted-foreground);
+  --color-line: var(--border);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--primary);
+  --color-brand-soft: var(--brand-soft);
   --color-warn: var(--warn);
-  --color-danger: var(--danger);
+  --color-danger: var(--destructive);
   --color-ok: var(--ok);
 
   --color-level: var(--data-level);
   --color-inflow: var(--data-inflow);
   --color-outflow: var(--data-outflow);
   --color-rain: var(--data-rain);
-  --color-evap: var(--data-evap);
+  --color-model: var(--data-model);
 
-  --radius-card: 6px;
-  --radius-data: 4px;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
 :root {
   color-scheme: light;
+  --radius: 0.5rem;
 
-  --bg: oklch(0.982 0.004 240);
-  --surface: oklch(1 0 0);
-  --surface-2: oklch(0.965 0.005 240);
-  --ink: oklch(0.22 0.02 250);
-  --ink-2: oklch(0.44 0.02 250);
-  --ink-3: oklch(0.6 0.015 250);
-  --line: oklch(0.905 0.008 250);
-  --line-strong: oklch(0.8 0.012 250);
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0f4c81;
+  --primary-foreground: #f8fafc;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #0f4c81;
 
-  --brand: oklch(0.38 0.065 235);
-  --brand-soft: oklch(0.94 0.02 235);
-  --accent: oklch(0.55 0.15 42);
-  --warn: oklch(0.62 0.13 72);
-  --danger: oklch(0.54 0.17 25);
-  --ok: oklch(0.52 0.11 155);
+  --ink-2: #334155;
+  --line-strong: #cbd5e1;
+  --brand-soft: #e0effa;
+  --warn: #d97706;
+  --ok: #059669;
 
-  --data-level: oklch(0.45 0.11 245);
-  --data-inflow: oklch(0.5 0.1 195);
-  --data-outflow: oklch(0.56 0.15 45);
-  --data-rain: oklch(0.5 0.12 275);
-  --data-evap: oklch(0.66 0.09 85);
+  --data-level: #0284c7;
+  --data-inflow: #0d9488;
+  --data-outflow: #ea580c;
+  --data-rain: #4f46e5;
+  --data-model: #7c3aed;
 }
 
-@media not print {
-  [data-theme="dark"] {
-    color-scheme: dark;
+[data-theme="dark"] {
+  color-scheme: dark;
 
-    --bg: oklch(0.17 0.015 250);
-    --surface: oklch(0.21 0.015 250);
-    --surface-2: oklch(0.245 0.015 250);
-    --ink: oklch(0.93 0.008 250);
-    --ink-2: oklch(0.76 0.012 250);
-    --ink-3: oklch(0.63 0.012 250);
-    --line: oklch(0.29 0.012 250);
-    --line-strong: oklch(0.39 0.012 250);
+  --background: #090d16;
+  --foreground: #f8fafc;
+  --card: #0f172a;
+  --card-foreground: #f8fafc;
+  --popover: #0f172a;
+  --popover-foreground: #f8fafc;
+  --primary: #38bdf8;
+  --primary-foreground: #090d16;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #1e293b;
+  --accent-foreground: #f8fafc;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #1e293b;
+  --input: #1e293b;
+  --ring: #38bdf8;
 
-    --brand: oklch(0.74 0.09 235);
-    --brand-soft: oklch(0.28 0.04 235);
-    --accent: oklch(0.7 0.14 45);
-    --warn: oklch(0.79 0.13 80);
-    --danger: oklch(0.69 0.16 25);
-    --ok: oklch(0.72 0.11 155);
+  --ink-2: #cbd5e1;
+  --line-strong: #334155;
+  --brand-soft: #0c2b44;
+  --warn: #f59e0b;
+  --ok: #10b981;
 
-    --data-level: oklch(0.68 0.12 245);
-    --data-inflow: oklch(0.73 0.11 195);
-    --data-outflow: oklch(0.73 0.14 45);
-    --data-rain: oklch(0.71 0.12 275);
-    --data-evap: oklch(0.82 0.09 85);
-  }
+  --data-level: #38bdf8;
+  --data-inflow: #2dd4bf;
+  --data-outflow: #fb923c;
+  --data-rain: #818cf8;
+  --data-model: #a78bfa;
 }
 
 @layer base {
   * {
-    border-color: var(--line);
+    @apply border-border;
   }
 
   html {
@@ -99,50 +136,20 @@
   }
 
   body {
-    background-color: var(--bg);
-    color: var(--ink);
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    line-height: 1.55;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
+    @apply bg-background text-foreground font-sans antialiased overflow-x-hidden;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   h1,
   h2,
-  h3 {
-    font-family: var(--font-display);
-    font-weight: 500;
-    letter-spacing: -0.012em;
-    line-height: 1.15;
-    text-wrap: balance;
+  h3,
+  h4 {
+    @apply tracking-tight font-semibold;
   }
+}
 
-  ::selection {
-    background: var(--brand-soft);
-    color: var(--ink);
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-
-  table {
-    border-collapse: collapse;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-  }
+[data-theme="dark"] .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%);
 }
 
 @layer utilities {
@@ -151,105 +158,32 @@
     font-feature-settings: "tnum" 1;
   }
 
-  .shell {
-    margin-inline: auto;
-    width: 100%;
-    max-width: 1440px;
-    padding-inline: 1rem;
-  }
-
-  @media (min-width: 768px) {
-    .shell {
-      padding-inline: 1.5rem;
-    }
-  }
-
-  @media (min-width: 1280px) {
-    .shell {
-      padding-inline: 2rem;
-    }
-  }
-
   .prose-rifs {
-    max-width: 68ch;
+    max-width: 72ch;
   }
 
   .prose-rifs p {
-    margin-block: 1rem;
-    color: var(--ink-2);
+    @apply my-3.5 text-sm leading-6 text-muted-foreground;
   }
 
   .prose-rifs h2 {
-    margin-block: 2.5rem 0.75rem;
-    font-size: 1.75rem;
-  }
-
-  .prose-rifs h3 {
-    margin-block: 1.75rem 0.5rem;
-    font-family: var(--font-sans);
-    font-size: 1.0625rem;
-    font-weight: 600;
-    letter-spacing: 0;
+    @apply mt-8 mb-3 border-b pb-2 text-lg font-semibold text-foreground;
   }
 
   .prose-rifs ul {
-    margin-block: 1rem;
-    padding-left: 1.25rem;
-    list-style: disc;
-    color: var(--ink-2);
-  }
-
-  .prose-rifs li {
-    margin-block: 0.375rem;
-  }
-
-  .prose-rifs a {
-    color: var(--brand);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+    @apply my-3 list-disc pl-5 text-sm text-muted-foreground space-y-1.5;
   }
 }
 
-/* Print: a printed page is a reference document, so it keeps the data and drops the chrome.
-   Only chrome opts in with [data-print="hide"] — a blanket `header { display: none }` would
-   also erase Card headers, which are real <header> elements. */
 @media print {
-  @page {
-    margin: 14mm;
-  }
-
   [data-print="hide"] {
     display: none !important;
   }
 
   body {
-    /* The ladder bands and the absorption ribbon carry meaning in their colour, not only in
-       their labels, so the figure must survive the browser's ink-saving default. */
+    background: #ffffff !important;
+    color: #000000 !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
-    font-size: 10.5pt;
-  }
-
-  a {
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-
-  .shell {
-    max-width: none;
-    padding-inline: 0;
-  }
-
-  figure,
-  table,
-  pre {
-    break-inside: avoid;
-  }
-
-  h1,
-  h2,
-  h3 {
-    break-after: avoid;
   }
 }

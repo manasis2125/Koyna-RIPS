@@ -1,7 +1,9 @@
+import { ShadcnCard } from "@/components/ui/shadcn-card";
 import { cn } from "@/lib/cn";
 import type { ReactNode } from "react";
 
 export function Card({
+  section,
   title,
   subtitle,
   actions,
@@ -9,6 +11,7 @@ export function Card({
   className,
   padded = true,
 }: {
+  section?: string;
   title?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
@@ -17,17 +20,20 @@ export function Card({
   padded?: boolean;
 }) {
   return (
-    <section className={cn("min-w-0 rounded-[6px] border border-line bg-surface", className)}>
-      {title || actions ? (
-        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
+    <ShadcnCard className={cn("min-w-0 overflow-hidden", className)}>
+      {title || actions || section ? (
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b px-5 py-3.5">
           <div className="min-w-0">
-            {title ? <h2 className="text-[13px] leading-5 font-semibold text-ink">{title}</h2> : null}
-            {subtitle ? <p className="text-[11.5px] leading-4 text-ink-3">{subtitle}</p> : null}
+            {section ? (
+              <div className="mb-0.5 text-[11px] font-medium text-muted-foreground">{section}</div>
+            ) : null}
+            {title ? <h2 className="text-sm font-semibold text-foreground">{title}</h2> : null}
+            {subtitle ? <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}
           </div>
-          {actions ? <div className="shrink-0">{actions}</div> : null}
+          {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
         </header>
       ) : null}
-      <div className={cn(padded && "p-4")}>{children}</div>
-    </section>
+      <div className={cn(padded && "p-5")}>{children}</div>
+    </ShadcnCard>
   );
 }

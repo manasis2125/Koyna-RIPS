@@ -1,14 +1,15 @@
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/cn";
-import { AlertTriangle, Info, ShieldAlert, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, ShieldAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 type Variant = "info" | "warn" | "danger" | "ok";
 
-const STYLES: Record<Variant, { box: string; icon: ReactNode }> = {
-  info: { box: "border-line-strong/60 bg-surface-2 text-ink-2", icon: <Info className="size-4 shrink-0" aria-hidden /> },
-  warn: { box: "border-warn/45 bg-warn/8 text-ink", icon: <AlertTriangle className="size-4 shrink-0 text-warn" aria-hidden /> },
-  danger: { box: "border-danger/45 bg-danger/8 text-ink", icon: <ShieldAlert className="size-4 shrink-0 text-danger" aria-hidden /> },
-  ok: { box: "border-ok/40 bg-ok/8 text-ink", icon: <CheckCircle2 className="size-4 shrink-0 text-ok" aria-hidden /> },
+const MAP: Record<Variant, { alertVariant: "default" | "warn" | "destructive" | "ok"; icon: ReactNode }> = {
+  info: { alertVariant: "default", icon: <Info className="size-4" aria-hidden /> },
+  warn: { alertVariant: "warn", icon: <AlertTriangle className="size-4" aria-hidden /> },
+  danger: { alertVariant: "destructive", icon: <ShieldAlert className="size-4" aria-hidden /> },
+  ok: { alertVariant: "ok", icon: <CheckCircle2 className="size-4" aria-hidden /> },
 };
 
 export function Banner({
@@ -24,15 +25,15 @@ export function Banner({
   className?: string;
   actions?: ReactNode;
 }) {
-  const style = STYLES[variant];
+  const cfg = MAP[variant];
   return (
-    <div role={variant === "danger" ? "alert" : "status"} className={cn("flex gap-3 rounded-[6px] border px-3.5 py-3 text-[13px] leading-5", style.box, className)}>
-      <span className="mt-[2px]">{style.icon}</span>
+    <Alert variant={cfg.alertVariant} className={cn("flex flex-wrap items-center justify-between gap-3", className)}>
+      {cfg.icon}
       <div className="min-w-0 flex-1">
-        {title ? <div className="font-medium text-ink">{title}</div> : null}
-        {children ? <div className="text-ink-2">{children}</div> : null}
+        {title ? <AlertTitle>{title}</AlertTitle> : null}
+        {children ? <AlertDescription>{children}</AlertDescription> : null}
       </div>
-      {actions ? <div className="shrink-0 self-center">{actions}</div> : null}
-    </div>
+      {actions ? <div className="shrink-0 pl-0!">{actions}</div> : null}
+    </Alert>
   );
 }

@@ -12,22 +12,22 @@ export const metadata: Metadata = {
 export default function PortalPage() {
   return (
     <div className="min-h-dvh">
-      <header className="border-b border-line bg-surface">
-        <div className="shell flex h-14 items-center justify-between">
-          <div className="flex items-center gap-2.5 text-ink">
-            <span className="inline-flex size-7 items-center justify-center rounded-[5px] bg-brand text-bg">
-              <BrandMark className="size-[18px]" />
+      <header className="border-b bg-card">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
+          <div className="flex items-center gap-2.5 text-foreground">
+            <span className="inline-flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <BrandMark className="size-4" />
             </span>
-            <span className="text-[14px] font-semibold tracking-tight">Koyna RIFS</span>
-            <span className="rounded-full border border-line px-2 py-0.5 text-[10.5px] text-ink-3">Official</span>
+            <span className="text-sm font-semibold tracking-tight">Koyna RIFS</span>
+            <span className="rounded-md border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Official</span>
           </div>
-          <Link href="/" className="text-[12px] text-ink-2 hover:text-ink">
+          <Link href="/" className="text-xs text-muted-foreground hover:text-foreground">
             Public site
           </Link>
         </div>
       </header>
 
-      <div className="shell py-8">
+      <div className="mx-auto max-w-5xl px-4 py-8">
         <h1 className="text-[1.9rem]">Official portal</h1>
         <p className="mt-1 max-w-[60ch] text-[13px] leading-6 text-ink-2">
           Read-only detailed history, exports and event dossiers for invited officials.

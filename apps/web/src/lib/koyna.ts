@@ -133,3 +133,78 @@ export function areaAtLevel(levelM: number): number | null {
   const t = (levelM - a.levelM) / (b.levelM - a.levelM);
   return a.areaKm2 + t * (b.areaKm2 - a.areaKm2);
 }
+
+export interface OfficialEacPoint {
+  levelM: number;
+  capacityMcm: number;
+  areaKm2: number;
+}
+
+export interface HydraulicsConfig {
+  methodVersion: string;
+  g: number;
+  spillway: {
+    source: string;
+    crestM: number;
+    gates: number;
+    gateWidthM: number;
+    gateHeightM: number;
+    designDischargeCumecs: number;
+    designHeadM: number;
+    gateCd: number;
+    topOfBundM: number;
+  };
+  outlet: {
+    source: string;
+    inletM: number;
+    outletM: number;
+    diameterM: number;
+    lengthM: number;
+    manningN: number;
+    entranceK: number;
+  };
+  powerhouse: {
+    source: string;
+    muPerMcm: number;
+  };
+  reservoirCurve: {
+    source: string;
+    deadStorageBelowM: number;
+    extrapolatedAboveM: number;
+  };
+}
+
+let eacCache: OfficialEacPoint[] | null | undefined;
+
+export function getOfficialEac(): OfficialEacPoint[] | null {
+  if (eacCache !== undefined) return eacCache;
+  const dir = referenceDir();
+  if (!dir) return (eacCache = null);
+  const file = path.join(dir, "koyna_eac.csv");
+  if (!existsSync(file)) return (eacCache = null);
+  const lines = readFileSync(file, "utf8").trim().split(/\r?\n/);
+  const points: OfficialEacPoint[] = [];
+  for (const line of lines.slice(1)) {
+    const [level, cap, area] = line.split(",");
+    const levelM = Number(level);
+    const capacityMcm = Number(cap);
+    const areaKm2 = Number(area);
+    if (Number.isFinite(levelM) && Number.isFinite(capacityMcm) && Number.isFinite(areaKm2)) {
+      points.push({ levelM, capacityMcm, areaKm2 });
+    }
+  }
+  points.sort((a, b) => a.levelM - b.levelM);
+  return (eacCache = points);
+}
+
+let hydraulicsCache: HydraulicsConfig | null | undefined;
+
+export function getHydraulicsConfig(): HydraulicsConfig | null {
+  if (hydraulicsCache !== undefined) return hydraulicsCache;
+  const dir = referenceDir();
+  if (!dir) return (hydraulicsCache = null);
+  const file = path.join(dir, "koyna_hydraulics.json");
+  if (!existsSync(file)) return (hydraulicsCache = null);
+  hydraulicsCache = JSON.parse(readFileSync(file, "utf8")) as HydraulicsConfig;
+  return hydraulicsCache;
+}

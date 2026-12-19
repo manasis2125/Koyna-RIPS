@@ -1,67 +1,31 @@
 import { DISCLAIMER, SITE } from "@/lib/site";
 import Link from "next/link";
-import { BrandMark } from "./SiteHeader";
 
 export function SiteFooter() {
   return (
-    <footer data-print="hide" className="mt-16 border-t border-line bg-surface">
-      <div className="shell grid gap-10 py-12 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
-          <div className="flex items-center gap-2.5 text-ink">
-            <span className="inline-flex size-7 items-center justify-center rounded-[5px] bg-brand text-bg">
-              <BrandMark className="size-[18px]" />
-            </span>
-            <span className="text-[15px] font-semibold tracking-tight">{SITE.longName}</span>
-          </div>
-          <p className="mt-3 max-w-[46ch] text-[13px] leading-6 text-ink-2">{SITE.tagline}</p>
-          <p className="mt-3 max-w-[52ch] text-[11.5px] leading-5 text-ink-3">{DISCLAIMER}</p>
+    <footer data-print="hide" className="mt-8 border-t bg-card px-4 py-8 text-xs text-muted-foreground sm:px-6 lg:px-8">
+      <div className="mx-auto grid w-full max-w-[1440px] gap-6 md:grid-cols-3">
+        <div className="space-y-2">
+          <div className="text-sm font-semibold text-foreground">{SITE.longName}</div>
+          <p className="leading-5">{DISCLAIMER}</p>
         </div>
 
-        <div>
-          <h2 className="text-[11px] font-semibold tracking-[0.08em] text-ink-3 uppercase">Data</h2>
-          <ul className="mt-3 space-y-2 text-[12.5px] text-ink-2">
-            <li>
-              <span className="font-mono text-[11.5px] text-ink-3">CWC FFS</span> · station 032-UKDPUNE
-            </li>
-            <li>Mass-consistent reservoir curve</li>
-            <li>ECMWF IFS · forecast forcing</li>
-            <li>GR4J · lumped daily model</li>
-          </ul>
+        <div className="space-y-1.5">
+          <div className="font-semibold text-foreground">Data &amp; Method Provenance</div>
+          <p>CWC FFS 032-UKDPUNE (Measured) · Water Balance wb-1.2 (Derived, NSE 0.87)</p>
+          <p>GR4J + ECMWF IFS × 1.49 (Val KGE 0.76) · Hydraulics hyd-1.0 (Unvalidated)</p>
         </div>
 
-        <div>
-          <h2 className="text-[11px] font-semibold tracking-[0.08em] text-ink-3 uppercase">Project</h2>
-          <ul className="mt-3 space-y-2 text-[12.5px]">
-            <li>
-              <Link href="/about" className="text-ink-2 hover:text-ink">
-                Method and limitations
-              </Link>
-            </li>
-            <li>
-              <Link href="/about#status" className="text-ink-2 hover:text-ink">
-                Data status and corrections
-              </Link>
-            </li>
-            <li>
-              <Link href="/api" className="text-ink-2 hover:text-ink">
-                API and downloads
-              </Link>
-            </li>
-            <li>
-              <Link href="/login" className="text-ink-3 hover:text-ink">
-                Official sign in
-              </Link>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="border-t border-line">
-        <div className="shell flex flex-col gap-2 py-4 text-[11px] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            Academic project · Independent of CWC and the Government of Maharashtra · Not an official warning service
+        <div className="space-y-1.5">
+          <div className="font-semibold text-foreground">Recommended Citation</div>
+          <p className="rounded-md border bg-muted/50 p-2 font-mono text-[11px] text-foreground select-all">
+            Koyna RIFS (2026). Shivsagar Reservoir Water-Balance &amp; 90h Inflow Observatory. CWC FFS 032-UKDPUNE.
           </p>
-          <p className="font-mono">Koyna RIFS · 2026</p>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Link href="/about" className="hover:text-foreground hover:underline">About</Link>
+            <Link href="/api" className="hover:text-foreground hover:underline">API</Link>
+            <Link href="/login" className="hover:text-foreground hover:underline">Sign in</Link>
+          </div>
         </div>
       </div>
     </footer>

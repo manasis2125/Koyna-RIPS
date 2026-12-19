@@ -1,45 +1,58 @@
+import { Badge } from "@/components/ui/badge";
 import { loadDaily } from "@/lib/data/reservoir";
 import { ageDays, dayShort } from "@/lib/format";
 import { classifyFreshness } from "@koyna/observability";
 import Link from "next/link";
 
-const DOT = {
-  fresh: "bg-ok",
-  stale: "bg-warn",
-  critical: "bg-danger",
-  unknown: "bg-ink-3",
-} as const;
+export interface FreshnessSnapshot {
+  state: "fresh" | "stale" | "critical" | "unknown";
+  label: string;
+  latestDate: string | null;
+  daysOld: number | null;
+}
 
-/**
- * Data age, always visible in the header. This is the single most important honesty signal on the site:
- * a reader should never have to guess whether a number is current.
- */
-export function FreshnessPill() {
+export function getFreshnessSnapshot(): FreshnessSnapshot {
   const table = loadDaily();
   const latest = table?.rows.filter((r) => r.levelM !== null).at(-1) ?? null;
   const days = ageDays(latest?.date ?? null);
   const state = classifyFreshness(days === null ? null : days * 86_400);
-
   const label =
     state === "unknown"
-      ? "No data"
+      ? "No CWC data"
       : state === "fresh"
-        ? `Current · ${dayShort(latest!.date)}`
-        : `${days} ${days === 1 ? "day" : "days"} old`;
+        ? `Live · ${dayShort(latest!.date)}`
+        : `${dayShort(latest!.date)} (${days}d old)`;
+  return { state, label, latestDate: latest?.date ?? null, daysOld: days };
+}
+
+export function FreshnessPill() {
+  const snap = getFreshnessSnapshot();
+  const variant =
+    snap.state === "fresh"
+      ? "ok"
+      : snap.state === "stale"
+        ? "warn"
+        : snap.state === "critical"
+          ? "destructive"
+          : "outline";
 
   return (
-    <Link
-      href="/about#status"
-      className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[11.5px] whitespace-nowrap text-ink-2 transition-colors hover:border-line-strong"
-      title={
-        state === "fresh"
-          ? "The newest observation is within one daily CWC cycle."
-          : "The newest observation is older than one daily CWC cycle. Figures are not live."
-      }
-    >
-      <span aria-hidden className={`size-1.5 rounded-full ${DOT[state]}`} />
-      <span className="hidden sm:inline">Data</span>
-      <span className="font-medium">{label}</span>
+    <Link href="/about#status" title="Dataset freshness and ingest status">
+      <Badge variant={variant} className="gap-1.5 py-1">
+        <span
+          aria-hidden
+          className={
+            snap.state === "fresh"
+              ? "size-1.5 rounded-full bg-ok"
+              : snap.state === "stale"
+                ? "size-1.5 rounded-full bg-warn"
+                : snap.state === "critical"
+                  ? "size-1.5 rounded-full bg-destructive"
+                  : "size-1.5 rounded-full bg-muted-foreground"
+          }
+        />
+        <span>{snap.label}</span>
+      </Badge>
     </Link>
   );
 }

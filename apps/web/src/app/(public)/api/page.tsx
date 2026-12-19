@@ -65,17 +65,18 @@ koyna_data_age_seconds{dataset="reservoir_daily"} 1209600`,
 
 export default function ApiPage() {
   return (
-    <div className="shell py-8">
-      <p className="text-[11px] tracking-[0.1em] text-ink-3 uppercase">API</p>
-      <h1 className="mt-1 text-[2rem] sm:text-[2.4rem]">Public endpoints</h1>
-      <p className="mt-2 max-w-[64ch] text-[14px] leading-6 text-ink-2">
+    <div className="space-y-6">
+      <div className="space-y-1.5">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Public API</h1>
+        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
         Read-only JSON over HTTPS. No key is required. Endpoints return the same numbers the site shows, with the same
         provenance rules: measured, derived and forecast are never merged into one field. A machine-readable{" "}
         <span className="font-mono text-[13px]">OpenAPI 3.1</span> document is at{" "}
         <span className="font-mono text-[13px]">/api/openapi.json</span>.
       </p>
+      </div>
 
-      <Banner variant="info" className="mt-6" title="Status">
+      <Banner variant="info" title="Status">
         The Worker API is built and tested, but it is not deployed at a public host yet. The base URL below is a
         placeholder until the first deploy. Rate limits are not enforced; please cache and be considerate.
       </Banner>
@@ -85,7 +86,7 @@ export default function ApiPage() {
           <Card key={e.path} padded={false}>
             <div className="border-b border-line px-4 py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-[3px] border border-brand/30 bg-brand-soft px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-brand">
+                <span className="border border-brand/40 bg-brand-soft px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-brand">
                   {e.method}
                 </span>
                 <code className="font-mono text-[12.5px] text-ink">{e.path}</code>
@@ -95,13 +96,13 @@ export default function ApiPage() {
             <div className="grid gap-0 md:grid-cols-2">
               <div className="border-b border-line p-4 md:border-r md:border-b-0">
                 <p className="mb-2 text-[10.5px] tracking-[0.08em] text-ink-3 uppercase">Request</p>
-                <pre className="overflow-x-auto rounded-[4px] bg-surface-2 p-3 font-mono text-[11.5px] leading-5 text-ink-2">
+                <pre className="overflow-x-auto border border-line bg-surface-2 p-3 font-mono text-[11.5px] leading-5 text-ink-2">
                   <code>{e.example}</code>
                 </pre>
               </div>
               <div className="p-4">
                 <p className="mb-2 text-[10.5px] tracking-[0.08em] text-ink-3 uppercase">Response</p>
-                <pre className="overflow-x-auto rounded-[4px] bg-surface-2 p-3 font-mono text-[11.5px] leading-5 text-ink-2">
+                <pre className="overflow-x-auto border border-line bg-surface-2 p-3 font-mono text-[11.5px] leading-5 text-ink-2">
                   <code>{e.response}</code>
                 </pre>
               </div>
@@ -117,14 +118,14 @@ export default function ApiPage() {
             return <span className="font-mono">422</span> with a message. Unknown routes return{" "}
             <span className="font-mono">404</span>.
           </p>
-          <pre className="mt-3 overflow-x-auto rounded-[4px] bg-surface-2 p-3 font-mono text-[11.5px] leading-5 text-ink-2">
+          <pre className="mt-3 overflow-x-auto border border-line bg-surface-2 p-3 font-mono text-[11.5px] leading-5 text-ink-2">
             <code>{`{ "error": "level 700 is outside the curve range" }`}</code>
           </pre>
         </Card>
-        <Card title="Downloads and citation" subtitle="Planned">
+        <Card title="Downloads and citation" subtitle="Available on observatory charts">
           <p className="text-[13px] leading-5 text-ink-2">
-            CSV and JSON exports of the daily series, with a provenance header, are planned. Until then, cite the site
-            rather than scraping it:{" "}
+            Every hydrograph, hindcast verification table, rainfall comparison, and 19-unit watershed table includes
+            inline CSV and JSON exports with provenance metadata. Cite as:{" "}
             <span className="font-medium text-ink">Koyna RIFS (2026). Koyna Reservoir Intelligence &amp; Forecasting
             System.</span>
           </p>

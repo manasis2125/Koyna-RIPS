@@ -19,25 +19,25 @@ export const PROVENANCE: Record<Provenance, ProvenanceMeta> = {
   measured: {
     letter: "M",
     label: "measured",
-    chip: "border-ink/15 bg-surface-2 text-ink",
+    chip: "border-ink/25 bg-surface text-ink",
     description: "Reported by the source agency, unmodified.",
   },
   derived: {
     letter: "D",
     label: "derived",
-    chip: "border-brand/35 bg-brand-soft/60 text-brand",
+    chip: "border-brand/45 bg-brand-soft text-brand",
     description: "Computed by this project from measured inputs. Method version is shown.",
   },
   forecast: {
     letter: "F",
     label: "forecast",
-    chip: "border-dashed border-ink-3/60 text-ink-2",
+    chip: "border-dashed border-model/60 bg-surface text-model",
     description: "Model output for a future time. Not an observation.",
   },
   missing: {
     letter: "–",
     label: "missing",
-    chip: "border-dashed border-line-strong text-ink-3",
+    chip: "border-dashed border-line-strong bg-surface-2 text-ink-3",
     description: "Not reported. Rendered as a gap, never interpolated.",
   },
 };

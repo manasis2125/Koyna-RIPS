@@ -17,14 +17,14 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-start gap-3 rounded-[6px] border border-dashed border-line-strong/70 bg-surface-2/50 px-5 py-6",
+        "flex flex-col items-start gap-2.5 rounded-lg border border-dashed bg-muted/40 p-6",
         className,
       )}
     >
-      {icon ? <div className="text-ink-3">{icon}</div> : null}
+      {icon ? <div className="text-muted-foreground">{icon}</div> : null}
       <div className="space-y-1">
-        <p className="font-medium text-ink">{title}</p>
-        {children ? <div className="prose-rifs max-w-[60ch] text-[13px] leading-5 text-ink-2">{children}</div> : null}
+        <p className="text-sm font-semibold text-foreground">{title}</p>
+        {children ? <div className="prose-rifs text-xs leading-5 text-muted-foreground">{children}</div> : null}
       </div>
       {action}
     </div>

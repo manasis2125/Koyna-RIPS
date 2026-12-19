@@ -22,6 +22,10 @@ const FILES = [
   "summary.json",
 ];
 
+const EXTRA_FILES = [
+  { src: path.join(root, "data", "gis", "delineation", "koyna_units_v2.geojson"), destName: "koyna_units_v2.geojson" },
+];
+
 async function exists(p) {
   try {
     await stat(p);
@@ -47,6 +51,14 @@ for (const file of FILES) {
     continue;
   }
   await cp(src, path.join(to, file));
+  copied++;
+}
+for (const item of EXTRA_FILES) {
+  if (!(await exists(item.src))) {
+    console.warn(`skip ${item.destName} (not present)`);
+    continue;
+  }
+  await cp(item.src, path.join(to, item.destName));
   copied++;
 }
 
