@@ -355,7 +355,17 @@ def run(db: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, h
     try:
         mru = model_run_utc(get, MODEL, now_utc=now_utc)
     except Exception as e:  # no model run time: fc.run.model_run_utc is NOT NULL, so no row can be written
-        return RunResult("failed", None, _tag(e))
+        tag = _tag(e)
+        # A late trigger finds the 06 UTC run instead. That loses nothing if today's 00 UTC run is already stored.
+        if tag == "stale_model_run" and not force:
+            today = now_utc.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+            try:
+                if db.run_status(MODEL, today, PIPELINE_VERSION) == "ok":
+                    log.info("skip: already ok")
+                    return RunResult("skipped", None, "already_ok", today)
+            except Exception as e2:
+                log.error("run status not read: %s", _tag(e2))
+        return RunResult("failed", None, tag)
     base = {"model": MODEL, "model_run_utc": mru, "issued_at": now_utc.astimezone(timezone.utc)}
     try:
         pv = _pipeline_version(db, mru, force)
