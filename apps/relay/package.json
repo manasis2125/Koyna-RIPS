@@ -1,0 +1,13 @@
+{
+  "name": "@koyna/relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": { "@koyna/sources": "*" },
+  "devDependencies": { "esbuild": "^0.28.0" }
+}

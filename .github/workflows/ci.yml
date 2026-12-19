@@ -34,6 +34,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build:check -w @koyna/api
+      - run: npm run build -w @koyna/relay
       - run: npm run build -w @koyna/web
         env:
           API_BASE_URL: http://127.0.0.1:9
