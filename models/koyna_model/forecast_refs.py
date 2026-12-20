@@ -16,7 +16,9 @@ class ForecastRefs:
     m: float
     factors: dict[str, dict[int, float]]
     points: pd.DataFrame  # lat, lon, cw (cw sums to 1)
-    band: dict[int, tuple[float, float]]  # lead -> (p10, p90) of forecast/derived inflow
+    band: dict[int, tuple[float, float]]  # lead -> (p10, p90) of forecast/derived inflow (0.25 deg rain; not used live)
+    units: pd.DataFrame  # unit, lat, lon, weight: grid-point weights of the 19 sub-basins (sum to 1 per unit)
+    lake_points: pd.DataFrame  # lat, lon, weight, elev_m: grid points over the lake surface (weights sum to 1)
 
 
 def load_forecast_refs(root: Path) -> ForecastRefs:
@@ -28,4 +30,5 @@ def load_forecast_refs(root: Path) -> ForecastRefs:
         x1=par["x1"], x3=par["x3"], x4=par["x4"], m=par["rain_multiplier"],
         factors={mod: {int(k): float(v) for k, v in f.items()} for mod, f in fac.items()},
         points=pd.read_csv(d / "catchment_points.csv"),
-        band={int(k): (float(v[0]), float(v[1])) for k, v in band.items()})
+        band={int(k): (float(v[0]), float(v[1])) for k, v in band.items()},
+        units=pd.read_csv(d / "unit_weights.csv"), lake_points=pd.read_csv(d / "lake_points.csv"))

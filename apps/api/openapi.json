@@ -1,0 +1,996 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Koyna RIFS API",
+    "version": "1.1.0",
+    "summary": "Level, inflow, release, rain, evaporation and forecast for Koyna reservoir.",
+    "description": "Read-only and free, no key. Every field is measured (CWC), derived (our calculation) or forecast (model); `meta.labels` says which. Missing values are null. Forecasts are not official warnings: follow CWC and the Maharashtra Water Resources Department. Responses are cached for 5 minutes and CWC updates once a day, so a few requests a day are enough."
+  },
+  "servers": [
+    {
+      "url": "https://koyna-rifs-edge.koyna-api.workers.dev/api/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Reservoir",
+      "description": "Measured by CWC, with our derived inflow."
+    },
+    {
+      "name": "Weather",
+      "description": "Rain at the dam and lake evaporation."
+    },
+    {
+      "name": "Forecast",
+      "description": "Our 4-day forecast."
+    },
+    {
+      "name": "Service",
+      "description": "Health of the data feed."
+    }
+  ],
+  "paths": {
+    "/reservoir/latest": {
+      "get": {
+        "tags": [
+          "Reservoir"
+        ],
+        "summary": "Latest reservoir day",
+        "description": "The newest day with any CWC reading.",
+        "operationId": "getLatestReservoirDay",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/ReservoirDay"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reservoir/daily": {
+      "get": {
+        "tags": [
+          "Reservoir"
+        ],
+        "summary": "Reservoir history",
+        "description": "Daily history since 2017, oldest first.",
+        "operationId": "listReservoirDays",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ReservoirDay"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad date or range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "First day, YYYY-MM-DD. Default: 120 days before `to`.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Last day, YYYY-MM-DD. Default: today in IST. At most 3660 days per request.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/rain/daily": {
+      "get": {
+        "tags": [
+          "Weather"
+        ],
+        "summary": "Rain at the dam",
+        "description": "Daily rain at the dam gauge, oldest first.",
+        "operationId": "listGaugeRain",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RainDay"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad date or range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "First day, YYYY-MM-DD. Default: 120 days before `to`.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Last day, YYYY-MM-DD. Default: today in IST. At most 3660 days per request.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/evaporation/daily": {
+      "get": {
+        "tags": [
+          "Weather"
+        ],
+        "summary": "Lake evaporation",
+        "description": "Daily lake evaporation, oldest first.",
+        "operationId": "listLakeEvaporation",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EvaporationDay"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad date or range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "First day, YYYY-MM-DD. Default: 120 days before `to`.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Last day, YYYY-MM-DD. Default: today in IST. At most 3660 days per request.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/forecast/latest": {
+      "get": {
+        "tags": [
+          "Forecast"
+        ],
+        "summary": "Latest forecast",
+        "description": "Four days of inflow, rain, lake evaporation and what-if lake levels. `data` is null before the first run.",
+        "operationId": "getLatestForecast",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/Forecast"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/status": {
+      "get": {
+        "tags": [
+          "Service"
+        ],
+        "summary": "State of the CWC feed",
+        "description": "When each CWC fetch last ran and what it found.",
+        "operationId": "getFeedStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/IngestStatus"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Meta": {
+        "type": "object",
+        "description": "Where the numbers come from. `labels` gives every field as measured, derived, forecast or reference.",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "method_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Version of our method, where one method covers the whole response."
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "description": "Read this before using the numbers."
+          }
+        },
+        "required": [
+          "source",
+          "labels",
+          "method_version",
+          "generated_at",
+          "note"
+        ],
+        "additionalProperties": true
+      },
+      "Error": {
+        "type": "object",
+        "description": "Any status other than 200.",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "ReservoirDay": {
+        "type": "object",
+        "description": "One CWC day. A null is a value CWC did not send or we could not derive; it is never filled in.",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "description": "CWC day: the 24 hours ending 08:00 IST on this date."
+          },
+          "level_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Measured. Lake level at 08:00 IST (CWC HHS). Unit: m."
+          },
+          "storage_mcm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Measured. Live storage (CWC STR), often not sent. Unit: million m³."
+          },
+          "outflow_cumecs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Measured. Release (CWC FOL, or FOU before 2017). Water sent west to the powerhouses is not in it. Unit: m³/s."
+          },
+          "inflow_measured_cumecs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Measured. Inflow as computed by the dam (CWC FIN). 0 means CWC did not compute it, not that nothing flowed in. Unit: m³/s."
+          },
+          "inflow_derived_cumecs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Derived. Our water balance: change in storage plus release. Can be negative; never clipped. Unit: m³/s."
+          },
+          "qc_flag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "CWC code and quality flag of each measured value."
+          },
+          "method_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Version of the water balance."
+          },
+          "inflow_derived_flags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Warnings on the derived inflow, such as negative_inflow."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When this row last changed."
+          }
+        },
+        "required": [
+          "day",
+          "level_m",
+          "storage_mcm",
+          "outflow_cumecs",
+          "inflow_measured_cumecs",
+          "inflow_derived_cumecs",
+          "qc_flag",
+          "method_version",
+          "inflow_derived_flags",
+          "updated_at"
+        ]
+      },
+      "RainDay": {
+        "type": "object",
+        "description": "Rain at the dam gauge. One gauge, not the catchment mean.",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "description": "The 24 hours ending 08:30 IST on this date."
+          },
+          "rain_mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Measured. CWC MPS. Unit: mm."
+          },
+          "qc_flag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "raw, or validated when CWC checked it."
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When this row was fetched."
+          }
+        },
+        "required": [
+          "day",
+          "rain_mm",
+          "qc_flag",
+          "updated_at"
+        ]
+      },
+      "EvaporationDay": {
+        "type": "object",
+        "description": "Evaporation from the lake surface, worked out from weather data.",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "description": "CWC day: the 24 hours ending 08:00 IST on this date."
+          },
+          "evaporation_mm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Derived. Penman open water. Unit: mm."
+          },
+          "lake_area_km2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Derived. Lake area at that day's CWC level; null without a level. Unit: km²."
+          },
+          "evaporation_mcm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Derived. Depth times area. Unit: million m³."
+          },
+          "method_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Version of the evaporation method."
+          },
+          "computed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When we computed it."
+          }
+        },
+        "required": [
+          "day",
+          "evaporation_mm",
+          "lake_area_km2",
+          "evaporation_mcm",
+          "method_version",
+          "computed_at"
+        ]
+      },
+      "Range": {
+        "type": "object",
+        "description": "Spread of the ECMWF ensemble: one run in ten lies below p10 and one in ten above p90. Not yet checked against past monsoons.",
+        "properties": {
+          "p10": {
+            "type": "number",
+            "description": "10th percentile."
+          },
+          "p50": {
+            "type": "number",
+            "description": "50th percentile."
+          },
+          "p90": {
+            "type": "number",
+            "description": "90th percentile."
+          }
+        },
+        "required": [
+          "p10",
+          "p50",
+          "p90"
+        ]
+      },
+      "ForecastStep": {
+        "type": "object",
+        "description": "One forecast day.",
+        "properties": {
+          "cwc_day": {
+            "type": "string",
+            "format": "date",
+            "description": "CWC day: the 24 hours ending 08:00 IST on this date."
+          },
+          "lead_day": {
+            "type": "integer",
+            "description": "0 is the first CWC day after the model run."
+          },
+          "det": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The main forecast (ECMWF HRES)."
+          },
+          "range": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Range"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "cwc_day",
+          "lead_day",
+          "det",
+          "range"
+        ]
+      },
+      "LevelStep": {
+        "type": "object",
+        "description": "A what-if lake level with all spillway gates closed.",
+        "properties": {
+          "cwc_day": {
+            "type": "string",
+            "format": "date",
+            "description": "CWC day: the 24 hours ending 08:00 IST on this date."
+          },
+          "lead_day": {
+            "type": "integer",
+            "description": "0 is the first CWC day after the model run."
+          },
+          "level_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Can be above full level: that shows water that would have to be released. Unit: m."
+          },
+          "storage_mcm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Live storage. Unit: million m³."
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "above_frl when the level is above full."
+          }
+        },
+        "required": [
+          "cwc_day",
+          "lead_day",
+          "level_m",
+          "storage_mcm",
+          "flags"
+        ]
+      },
+      "Forecast": {
+        "type": "object",
+        "description": "The newest forecast run.",
+        "properties": {
+          "run": {
+            "type": "object",
+            "description": "The run itself.",
+            "properties": {
+              "model": {
+                "type": "string",
+                "description": "ecmwf_ifs is ECMWF IFS HRES on its 9 km grid."
+              },
+              "model_run_utc": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "Start time of the ECMWF run."
+              },
+              "issued_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "When we computed the forecast."
+              },
+              "pipeline_version": {
+                "type": "string",
+                "description": "Version of our forecast code."
+              },
+              "flags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Warnings about this run, such as stale_start."
+              },
+              "current_release_cumecs": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Measured. The CWC release held in the current_release case. Unit: m³/s."
+              }
+            },
+            "required": [
+              "model",
+              "model_run_utc",
+              "issued_at",
+              "pipeline_version",
+              "flags",
+              "current_release_cumecs"
+            ]
+          },
+          "inflow": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastStep"
+            },
+            "description": "Inflow to the lake. Unit: m³/s."
+          },
+          "rain": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForecastStep"
+            },
+            "description": "Mean rain over the catchment, bias-corrected. Unit: mm per day."
+          },
+          "rain_by_subbasin": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "One of 19 sub-basins.",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "description": "U-01 to U-19."
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The name used on this site: a fort, hill, river, town or village there. Not an official name."
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "One day.",
+                    "properties": {
+                      "cwc_day": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "CWC day: the 24 hours ending 08:00 IST on this date."
+                      },
+                      "lead_day": {
+                        "type": "integer",
+                        "description": "0 is the first CWC day after the model run."
+                      },
+                      "rain_mm": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "Bias-corrected rain. Unit: mm."
+                      }
+                    },
+                    "required": [
+                      "cwc_day",
+                      "lead_day",
+                      "rain_mm"
+                    ]
+                  },
+                  "description": "One entry per day."
+                }
+              },
+              "required": [
+                "code",
+                "name",
+                "steps"
+              ]
+            },
+            "description": "The same rain per sub-basin."
+          },
+          "evaporation": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "One day.",
+              "properties": {
+                "cwc_day": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "CWC day: the 24 hours ending 08:00 IST on this date."
+                },
+                "lead_day": {
+                  "type": "integer",
+                  "description": "0 is the first CWC day after the model run."
+                },
+                "evaporation_mm": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Lake evaporation. Unit: mm."
+                },
+                "evaporation_mcm": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Over the whole lake. Unit: million m³."
+                }
+              },
+              "required": [
+                "cwc_day",
+                "lead_day",
+                "evaporation_mm",
+                "evaporation_mcm"
+              ]
+            },
+            "description": "Lake evaporation."
+          },
+          "level": {
+            "oneOf": [
+              {
+                "type": "object",
+                "description": "Two what-if cases, not predictions of how the dam will be run.",
+                "properties": {
+                  "current_release": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LevelStep"
+                    },
+                    "description": "If the last CWC release continues."
+                  },
+                  "no_spill": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LevelStep"
+                    },
+                    "description": "If nothing is released."
+                  }
+                },
+                "required": [
+                  "current_release",
+                  "no_spill"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "level_unavailable_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why `level` is null."
+          }
+        },
+        "required": [
+          "run",
+          "inflow",
+          "rain",
+          "rain_by_subbasin",
+          "evaporation",
+          "level",
+          "level_unavailable_reason"
+        ]
+      },
+      "IngestStatus": {
+        "type": "object",
+        "description": "The newest fetch of one source.",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "Which fetch: cwc-ffs is the hourly one, cwc-ffs:backfill:… the history of one code."
+          },
+          "last_started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the newest run started."
+          },
+          "last_finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it ended; null while it runs."
+          },
+          "last_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ok, failed or running."
+          },
+          "last_ok_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a run last ended well."
+          },
+          "last_counts": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "Readings fetched, inserted, unchanged and skipped in that run."
+          },
+          "days_touched": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Days that got a new reading in that run."
+          },
+          "newest_obs_time": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Newest CWC reading we hold."
+          },
+          "label": {
+            "type": "string",
+            "description": "Kind of the readings."
+          }
+        },
+        "required": [
+          "source",
+          "last_started_at",
+          "last_finished_at",
+          "last_status",
+          "last_ok_at",
+          "last_counts",
+          "days_touched",
+          "newest_obs_time",
+          "label"
+        ]
+      }
+    }
+  }
+}

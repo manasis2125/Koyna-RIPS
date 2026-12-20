@@ -1,6 +1,7 @@
 import { METHOD_VERSION, safeErrorTag, type Db } from "@koyna/ingest";
 import { Hono } from "hono";
 import { z } from "zod";
+import openapi from "../../openapi.json" with { type: "json" };
 
 export type GetDb = () => Promise<Db & { end?(): Promise<void> }>;
 
@@ -44,6 +45,22 @@ const LATEST_SQL = `select day::text as day, level_m, storage_mcm, outflow_cumec
  order by day desc
  limit 1`;
 
+const RAIN_SQL = `select day::text as day, rain_mm, qc_flag, updated_at
+  from api.rain_daily
+ where day >= $1::date and day <= $2::date
+ order by day`;
+
+const EVAPORATION_SQL = `select day::text as day, ew_mm as evaporation_mm, lake_area_km2, volume_mcm as evaporation_mcm,
+       method_version, computed_at
+  from api.lake_evaporation_daily
+ where day >= $1::date and day <= $2::date
+ order by day`;
+const RAIN_NOTE = "One gauge at the dam (CWC MPS, 24 h to 08:30 IST), not a catchment mean. Null = CWC reported it missing.";
+const EVAPORATION_SOURCE = "Penman open-water evaporation on ECMWF IFS weather (Open-Meteo); lake area from the CWC level";
+const EVAPORATION_NOTE =
+  "Derived, not measured: no evaporation pan is public for this dam. No lake heat storage, so October to February is " +
+  "probably too low. Not used in the water balance.";
+
 const STATUS_SQL = `select source, last_started_at, last_finished_at, last_status, last_ok_at,
        last_counts, days_touched, newest_obs_time, label
   from api.ingest_status
@@ -85,20 +102,34 @@ export function v1Routes(getDb: GetDb) {
     else if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "public, max-age=300");
   });
 
-  app.get("/reservoir/daily", async (c) => {
-    const q = dailyQuery.safeParse(c.req.query());
-    if (!q.success) return c.json({ error: "invalid query" }, 400);
+  /** The from/to of a daily series, or the message of the 400. */
+  const range = (query: Record<string, string>): { from: string; to: string } | { error: string } => {
+    const q = dailyQuery.safeParse(query);
+    if (!q.success) return { error: "invalid query" };
     const toStr = q.data.to ?? todayIst();
     const to = parseDay(toStr);
-    if (to === null) return c.json({ error: "to must be a valid date in YYYY-MM-DD" }, 400);
+    if (to === null) return { error: "to must be a valid date in YYYY-MM-DD" };
     const fromStr = q.data.from ?? isoDay(to - (DEFAULT_DAYS - 1) * DAY_MS);
     const from = parseDay(fromStr);
-    if (from === null) return c.json({ error: "from must be a valid date in YYYY-MM-DD" }, 400);
-    if (from > to) return c.json({ error: "from must not be after to" }, 400);
-    if ((to - from) / DAY_MS + 1 > MAX_DAYS) return c.json({ error: `range must not exceed ${MAX_DAYS} days` }, 400);
-    const data = await run(DAILY_SQL, [fromStr, toStr]);
-    return c.json({ data, meta: meta(DAILY_LABELS) });
-  });
+    if (from === null) return { error: "from must be a valid date in YYYY-MM-DD" };
+    if (from > to) return { error: "from must not be after to" };
+    if ((to - from) / DAY_MS + 1 > MAX_DAYS) return { error: `range must not exceed ${MAX_DAYS} days` };
+    return { from: fromStr, to: toStr };
+  };
+  const daily = (path: string, sql: string, describe: () => object) =>
+    app.get(path, async (c) => {
+      const r = range(c.req.query());
+      if ("error" in r) return c.json(r, 400);
+      return c.json({ data: await run(sql, [r.from, r.to]), meta: describe() });
+    });
+
+  daily("/reservoir/daily", DAILY_SQL, () => meta(DAILY_LABELS));
+  daily("/rain/daily", RAIN_SQL, () => meta({ rain_mm: "measured" }, { method_version: null, note: RAIN_NOTE }));
+  daily("/evaporation/daily", EVAPORATION_SQL, () => meta(
+    { evaporation_mm: "derived", lake_area_km2: "derived", evaporation_mcm: "derived" },
+    { source: EVAPORATION_SOURCE, method_version: null, note: EVAPORATION_NOTE }));
+
+  app.get("/openapi.json", (c) => c.json(openapi));
 
   app.get("/reservoir/latest", async (c) => {
     const rows = await run(LATEST_SQL);

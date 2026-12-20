@@ -1,7 +1,10 @@
 import type { ApiResult } from "./api.js";
-import { formatDay, istToday, daysBetween } from "./format.js";
+import { istToday, daysBetween, num } from "./format.js";
 
-/** `/api/v1/forecast/latest`. The public response has no band, skill or past runs. */
+/** Ensemble spread of the weather forecast; null when today's ensemble has not run. */
+export interface Range { p10: number; p50: number; p90: number }
+/** `/api/v1/forecast/latest`. The public response has no skill or past runs. */
+export interface ForecastStep { cwc_day: string; lead_day: number; det: number | null; range?: Range | null }
 export interface LevelStep {
   cwc_day: string;
   lead_day: number;
@@ -18,7 +21,11 @@ export interface ForecastRun {
 }
 export interface ForecastData {
   run: ForecastRun;
-  inflow: { cwc_day: string; lead_day: number; det: number | null }[];
+  inflow: ForecastStep[];
+  /** Rain and evaporation are absent until the Worker that sends them is deployed. */
+  rain?: ForecastStep[];
+  rain_by_subbasin?: { code: string; steps: { cwc_day: string; rain_mm: number | null }[] }[];
+  evaporation?: { cwc_day: string; evaporation_mm: number | null; evaporation_mcm: number | null }[];
   level: { current_release?: LevelStep[] | null; no_spill?: LevelStep[] | null } | null;
   level_unavailable_reason: string | null;
 }
@@ -72,6 +79,12 @@ export type LevelCell = { kind: "value"; level: number; aboveFrl: boolean } | { 
 export interface ForecastRow {
   day: string;
   inflow: number | null;
+  inflowRange: Range | null;
+  /** Catchment mean, mm. */
+  rain: number | null;
+  rainRange: Range | null;
+  /** From the lake, mm. */
+  evaporation: number | null;
   noRelease: LevelCell;
   currentRelease: LevelCell;
 }
@@ -89,9 +102,14 @@ export function forecastRows(data: ForecastData): ForecastRow[] {
     ...(data.level?.no_spill ?? []).map((s) => s.cwc_day),
     ...(data.level?.current_release ?? []).map((s) => s.cwc_day),
   ]);
+  const at = <T extends { cwc_day: string }>(s: T[] | undefined, day: string) => s?.find((x) => x.cwc_day === day);
   return [...days].sort().map((day) => ({
     day,
-    inflow: data.inflow.find((i) => i.cwc_day === day)?.det ?? null,
+    inflow: at(data.inflow, day)?.det ?? null,
+    inflowRange: at(data.inflow, day)?.range ?? null,
+    rain: at(data.rain, day)?.det ?? null,
+    rainRange: at(data.rain, day)?.range ?? null,
+    evaporation: at(data.evaporation, day)?.evaporation_mm ?? null,
     noRelease: cell(data.level?.no_spill, day, "not available"),
     currentRelease: cell(data.level?.current_release, day, "not available: no recent CWC release"),
   }));
@@ -100,7 +118,15 @@ export function forecastRows(data: ForecastData): ForecastRow[] {
 export const staleText = (ageDays: number | null): string =>
   ageDays === null ? "This forecast is old." : `This forecast is ${ageDays} day${ageDays === 1 ? "" : "s"} old.`;
 
-export const FORECAST_TITLE = "4-day forecast";
+/** A range in words; null when there is none to show. */
+export function rangeText(r: Range | null, digits: number): string | null {
+  if (!r) return null;
+  const lo = num(r.p10, digits), hi = num(r.p90, digits);
+  return lo === hi ? "no spread" : `${lo} to ${hi}`;
+}
+
+export const RANGE_NOTE =
+  "The small figures are the range of 51 ECMWF ensemble runs: one run in ten is lower and one in ten higher. It covers the weather only, not errors in our river model, and has not been checked against a monsoon yet.";
+export const NO_RANGE_NOTE = "No range yet: today's ensemble run has not arrived.";
 export const WHAT_IF_NOTE =
   "The levels are what-if cases with all spillway gates closed, not a prediction of how the dam will be run. A level above the full reservoir level shows how much water would have to be released.";
-export const issuedFrom = (day: string | null): string => (day ? `Starts from CWC day ${formatDay(day)}` : "Start day not given");

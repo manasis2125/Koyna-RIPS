@@ -109,7 +109,7 @@ def _run(conn, model_run_utc, status="ok", model="zz-test-model", version="v1", 
     ).fetchone()[0]
 
 
-HEAD = "0008"  # latest revision; bump with each new revision
+HEAD = "0009"  # latest revision; bump with each new revision
 
 # Test days sit in 1960 (IST is +05:30 then) so they never collide with real data on the branch.
 DAY = "1960-01-01"
@@ -377,7 +377,7 @@ def test_rifs_api_reads_ingest_status():
 
 # --- 0006: forecast provenance, scenarios, skill view, forecast role ---
 
-_FC_TABLES = ("fc.run", "fc.rain", "fc.inflow", "fc.level")
+_FC_TABLES = ("fc.run", "fc.rain", "fc.inflow", "fc.level", "fc.lake_evaporation")
 
 
 def test_forecast_role_writes_fc_only():
@@ -387,7 +387,7 @@ def test_forecast_role_writes_fc_only():
             assert has(t, "insert"), t
             assert not has(t, "delete") and not has(t, "truncate"), f"rifs_forecast may not delete from {t}"
         assert has("fc.run", "update") and has("fc.run", "select")
-        for t in ("fc.rain", "fc.inflow", "fc.level"):
+        for t in ("fc.rain", "fc.inflow", "fc.level", "fc.lake_evaporation"):
             # the runner never reads child rows back: insert only
             assert not has(t, "update") and not has(t, "select"), t
         assert has("api.reservoir_daily", "select")
@@ -584,6 +584,49 @@ def test_catchment_subbasin_seeded():
     with _connect() as conn:
         row = conn.execute("select area_km2, geom is null from ref.subbasin where code = 'catchment'").fetchone()
         assert row == (895.25, True), row
+
+
+def test_nineteen_subbasins_seeded():
+    with _tx() as conn:
+        n, area = conn.execute("select count(*), sum(area_km2) from ref.subbasin where code ~ '^U-[0-9]{2}$'").fetchone()
+        assert n == 19 and abs(area - 895.25) < 0.1, (n, area)  # the units tile the lumped catchment
+
+
+def test_forecast_role_upserts_lake_evaporation():
+    with _tx() as conn:
+        conn.execute("set local role rifs_forecast")
+        sql = ("insert into der.lake_evaporation (day, ew_mm, lake_area_km2, volume_mcm, method_version) values (%s, %s, null, null, 'zz-test') "
+               "on conflict (day, method_version) do update set ew_mm = excluded.ew_mm, computed_at = now()")
+        conn.execute(sql, (DAY, 4.0))
+        conn.execute(sql, (DAY, 5.0))
+        assert conn.execute("select ew_mm from der.lake_evaporation where method_version = 'zz-test'").fetchall() == [(5.0,)]
+        _expect(conn, "delete from der.lake_evaporation", "42501")
+        _expect(conn, sql, "23514", (DAY, -1.0))
+
+
+def test_rain_daily_takes_the_morning_reading_and_keeps_null():
+    with _tx() as conn:
+        _reading(conn, "MPS", "2099-07-10 03:00+00", 88, "2099-07-10 05:00+00")
+        _reading(conn, "MPS", "2099-07-10 03:00+00", 90, "2099-07-10 06:00+00")  # corrected later
+        _reading(conn, "MPS", "2099-07-10 11:30+00", 5, "2099-07-10 12:00+00")  # 17:00 IST: not the daily total
+        _reading(conn, "MPS", "2099-07-11 03:00+00", None, "2099-07-11 05:00+00")
+        conn.execute("set local role rifs_api")
+        rows = conn.execute("select day, rain_mm, label from api.rain_daily where day >= '2099-07-01' order by day").fetchall()
+        assert rows == [(dt.date(2099, 7, 10), 90.0, "measured"), (dt.date(2099, 7, 11), None, "measured")], rows
+
+
+def test_forecast_rain_latest_shows_units_and_evaporation_of_the_newest_run():
+    with _tx() as conn:
+        for day, mm in ((10, 1.0), (11, 12.5)):
+            run = _run(conn, f"2099-07-{day} 00:00+00")
+            for code in ("catchment", "U-01"):
+                conn.execute("insert into fc.rain values (%s, %s, '2099-07-12 02:30+00', -1, %s)", (run, code, mm))
+            conn.execute("insert into fc.lake_evaporation values (%s, '2099-07-12 02:30+00', 4.2, 0.4)", (run,))
+        conn.execute("set local role rifs_api")
+        rows = conn.execute("select cwc_day, lead_day, subbasin, rain_mm, evaporation_mm from api.forecast_rain_latest "
+                            "where model = 'zz-test-model' order by subbasin nulls last").fetchall()
+        d = dt.date(2099, 7, 12)
+        assert sorted(rows, key=str) == sorted([(d, 0, "catchment", 12.5, None), (d, 0, "U-01", 12.5, None), (d, 0, None, None, 4.2)], key=str), rows
 
 
 if __name__ == "__main__":

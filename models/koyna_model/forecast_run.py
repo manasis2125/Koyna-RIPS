@@ -34,17 +34,17 @@ from typing import Any, Callable, Protocol
 import numpy as np
 import pandas as pd
 
-from .forecast_core import (MONSOON, advance, forecast_inflow, inflow_band, route_scenarios, state_from_json,
-                            state_to_json)
+from .evaporation import lake_evaporation
+from .forecast_core import advance, forecast_inflow, route_scenarios, state_from_json, state_to_json
 from .forecast_fetch import FetchError, GetJson, archive_daily, forecast_window, http_get_json, model_run_utc
 from .forecast_time import cwc_day_end_utc, last_complete_cwc_day
 from .gr4j import GR4J
 from .hydraulics import HYDRAULICS_METHOD_VERSION
 
-PIPELINE_VERSION = "fc-1.0"
-MODEL = "ecmwf_ifs025"
+PIPELINE_VERSION = "fc-1.1"
+MODEL = "ecmwf_ifs"  # IFS HRES, native 9 km grid (DECISIONS 2026-12-19; fc-1.0 ran on the 0.25 deg open data)
 ARCHIVE_MODEL = "ecmwf_ifs"  # calibration forcing source (warm-up)
-SUBBASIN = "catchment"  # lumped unit seeded by revision 0006
+SUBBASIN = "catchment"  # lumped unit seeded by revision 0006; the 19 sub-basins by 0009
 STALE_START_DAYS = 2  # spec §6.6: start older than 2 days -> inflow only
 MAX_GAP_DAYS = 14  # spec §4.2: a checkpoint older than this -> full warm-up
 WARMUP_DAYS = 365
@@ -95,7 +95,7 @@ class Store(Protocol):
     def run_status(self, model: str, model_run_utc: datetime, pipeline_version: str) -> str | None: ...
     def pipeline_versions(self, model: str, model_run_utc: datetime) -> list[str]: ...
     def last_ok_state(self, model: str) -> dict | None: ...
-    def write_ok(self, run: dict, rain: list[tuple], inflow: list[tuple], level: list[tuple]) -> int | None: ...
+    def write_ok(self, run: dict, rain: list[tuple], inflow: list[tuple], level: list[tuple], evap: list[tuple]) -> int | None: ...
     def write_failed(self, run: dict) -> None: ...
 
 
@@ -107,6 +107,9 @@ SQL_PIPELINE_VERSIONS = "select pipeline_version from fc.run where model = %s an
 SQL_LAST_OK_STATE = (
     "select state from fc.run where model = %s and status = 'ok' and state is not null "
     "order by model_run_utc desc, id desc limit 1")
+SQL_OK_RUN = (
+    "select state, inputs from fc.run where model = %s and model_run_utc = %s and status = 'ok' and state is not null "
+    "order by id desc limit 1")
 SQL_UPSERT_OK = (
     "insert into fc.run (model, issued_at, pipeline_version, status, model_run_utc, state, inputs) "
     "values (%s, %s, %s, 'ok', %s, %s, %s) "
@@ -119,6 +122,12 @@ SQL_INSERT_INFLOW = "insert into fc.inflow (run_id, valid_time, quantile_pct, va
 SQL_INSERT_LEVEL = (
     "insert into fc.level (run_id, valid_time, quantile_pct, level_m, storage_mcm, release_plan, flags) "
     "values (%s, %s, %s, %s, %s, %s, %s)")
+SQL_INSERT_EVAP = "insert into fc.lake_evaporation (run_id, valid_time, ew_mm, volume_mcm) values (%s, %s, %s, %s)"
+SQL_LEVELS = "select day, level_m from api.reservoir_daily where level_m is not null and day between %s and %s"
+SQL_UPSERT_LAKE_EVAP = (
+    "insert into der.lake_evaporation (day, ew_mm, lake_area_km2, volume_mcm, method_version) "
+    "values (%s, %s, %s, %s, %s) on conflict (day, method_version) do update "
+    "set ew_mm = excluded.ew_mm, lake_area_km2 = excluded.lake_area_km2, volume_mcm = excluded.volume_mcm, computed_at = now()")
 SQL_UPSERT_FAILED = (
     "insert into fc.run (model, issued_at, pipeline_version, status, model_run_utc, state, inputs) "
     "values (%s, %s, %s, 'failed', %s, null, %s) "
@@ -161,11 +170,24 @@ class PgStore:
         r = self._one(SQL_LAST_OK_STATE, (model,))
         return None if r is None else r[0]
 
-    def write_ok(self, run, rain, inflow, level):
+    def ok_run(self, model: str, model_run_utc: datetime) -> dict | None:
+        r = self._one(SQL_OK_RUN, (model, model_run_utc))
+        return None if r is None else {"state": r[0], "inputs": r[1]}
+
+    def levels(self, start: date, end: date) -> dict[date, float]:
+        with self.conn.cursor() as cur:
+            cur.execute(SQL_LEVELS, (start, end))
+            return {r[0]: float(r[1]) for r in cur.fetchall()}
+
+    def write_lake_evaporation(self, rows):
+        with self.conn.transaction(), self.conn.cursor() as cur:
+            cur.executemany(SQL_UPSERT_LAKE_EVAP, rows)
+
+    def write_ok(self, run, rain, inflow, level, evap):
         with self.conn.transaction():  # any exception rolls the whole run back
             with self.conn.cursor() as cur:
                 cur.execute(SQL_UPSERT_OK, (run["model"], run["issued_at"], run["pipeline_version"],
-                                            run["model_run_utc"], self._Jsonb(run["state"]), self._Jsonb(run["inputs"])))
+                                            run["model_run_utc"], None if run["state"] is None else self._Jsonb(run["state"]), self._Jsonb(run["inputs"])))
                 row = cur.fetchone()
                 if row is None:
                     return None  # an ok run already exists: write nothing
@@ -176,6 +198,8 @@ class PgStore:
                     cur.executemany(SQL_INSERT_INFLOW, [(rid, *r) for r in inflow])
                 if level:
                     cur.executemany(SQL_INSERT_LEVEL, [(rid, *r) for r in level])
+                if evap:
+                    cur.executemany(SQL_INSERT_EVAP, [(rid, *r) for r in evap])
                 return rid
 
     def write_failed(self, run):
@@ -200,6 +224,17 @@ def _f(v) -> float | None:
         return None
     v = float(v)
     return v if math.isfinite(v) else None
+
+
+def _scaled(factor: float, v) -> float | None:
+    v = _f(v)
+    return None if v is None else factor * v
+
+
+def _volume(ew_mm, area_km2: float) -> float | None:
+    """mm over km2 -> MCM (1 mm on 1 km2 = 1000 m3)."""
+    v = _f(ew_mm)
+    return None if v is None else v * area_km2 / 1e3
 
 
 def _iso(d: date) -> str:
@@ -264,8 +299,8 @@ def _cold_days(present: set, start: date, t: date) -> list[date]:
 
 
 def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, hyd: dict,
-            model_run: datetime, cwc: dict | None, versions: dict) -> tuple[dict, list, list, list]:
-    """All network reads and model work for one run; returns (run state+inputs, rain, inflow, level rows)."""
+            model_run: datetime, cwc: dict | None, versions: dict) -> tuple[dict, list, list, list, list]:
+    """All network reads and model work for one run; returns (run state+inputs, rain, inflow, level, evaporation rows)."""
     t = model_run.astimezone(timezone.utc).date()  # issue day: lead k = t+1+k (spec §6.1)
     if last_complete_cwc_day(now_utc) < t:
         raise RunError("issue_day_incomplete")
@@ -290,7 +325,7 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
     # one forecast request: leads 0..3 plus, if needed, the provisional days' short-lead rain
     now_d = now_utc.astimezone(timezone.utc).date()
     past_days = max(1, (now_d - prov_days[0]).days + 1) if prov_days else 1  # hours of day d start at d-1 02:30 UTC
-    leads, past = forecast_window(get, refs.points, MODEL, model_run, past_days=past_days)
+    leads, past, unit_rain = forecast_window(get, refs.points, MODEL, model_run, past_days=past_days, units=refs.units)
 
     run_state = ck_state
     if prov_days:
@@ -305,17 +340,22 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
     et = [float(v) for v in leads["et0_mm"]]
     a_lake = float(np.interp(hhs, curve["elevation_m"], curve["area_km2"]))  # lake area at the start level
     inflow = forecast_inflow(refs, run_state, rain, et, a_lake, MODEL)
-    months = [d.month for d in lead_days]  # per lead: each lead's own CWC day decides its band
-    band = inflow_band(inflow, refs, months)
     scen = route_scenarios(hhs, inflow, fol, curve, hyd) if route else {}
 
     vt = [cwc_day_end_utc(d) for d in lead_days]
-    rain_rows = [(SUBBASIN, vt[k], -1, _f(refs.factors[MODEL][k] * rain[k]) if _f(rain[k]) is not None else None)
+    rain_rows = [(SUBBASIN, vt[k], -1, _scaled(refs.factors[MODEL][k], rain[k]))
                  for k in range(LEADS)]
+    # the catchment factor is applied to every sub-basin: no gauge network exists to fit one per sub-basin
+    rain_rows += [(code, vt[k], -1, _scaled(refs.factors[MODEL][k], unit_rain[code].iloc[k]))
+                  for code in unit_rain.columns for k in range(LEADS)]
     inflow_rows = [(vt[k], -1, _f(inflow[k])) for k in range(LEADS)]
-    band_leads = [k for k in range(LEADS) if months[k] in MONSOON] if band is not None else []
-    for q in (10, 90):  # quantile rows only for Jun–Oct leads (global constraints); other leads have none
-        inflow_rows += [(vt[k], q, _f(band[q][k])) for k in band_leads]
+    evap_rows, evap_tag = [], None
+    try:  # the lake evaporation is a side product: its weather request must not fail the inflow forecast
+        ew = lake_evaporation(get, refs.lake_points, MODEL, past_days=1)
+        evap_rows = [(vt[k], _f(ew.get(d)), _volume(ew.get(d), a_lake)) for k, d in enumerate(lead_days)]
+    except Exception as e:
+        evap_tag = _tag(e)
+        log.error("evaporation forecast not written: %s", evap_tag)
     level_rows, level_flags = [], {}
     for plan, steps in scen.items():
         level_flags[plan] = []
@@ -340,11 +380,11 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
         # stable public key: api.forecast_latest shows only whitelisted entries of this list
         "flags": sorted(k for k, v in run_flags.items() if v),
         "above_frl": any("above_frl" in f for fl in level_flags.values() for f in fl),
-        "level_flags": level_flags, "band": bool(band_leads), "band_leads": band_leads,
+        "level_flags": level_flags, "et0_mm": [_f(v) for v in et], "evaporation_tag": evap_tag,
     }
     state = {"checkpoint": {"day": _iso(ck_day), "state": state_to_json(ck_state)} if ck_day else None,
              "run": {"day": _iso(t), "state": state_to_json(run_state)}}
-    return {"state": state, "inputs": inputs}, rain_rows, inflow_rows, level_rows
+    return {"state": state, "inputs": inputs}, rain_rows, inflow_rows, level_rows, evap_rows
 
 
 def run(db: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, hyd: dict, force: bool = False,
@@ -374,8 +414,8 @@ def run(db: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, h
             log.info("skip: already ok")
             return RunResult("skipped", None, "already_ok", mru)
         cwc = db.latest_cwc(mru.astimezone(timezone.utc).date())
-        body, rain, inflow, level = compute(db, get, now_utc, refs, curve, hyd, mru, cwc, versions or {})
-        rid = db.write_ok({**base, **body}, rain, inflow, level)
+        body, rain, inflow, level, evap = compute(db, get, now_utc, refs, curve, hyd, mru, cwc, versions or {})
+        rid = db.write_ok({**base, **body}, rain, inflow, level, evap)
         if rid is None:
             log.info("skip: already ok")
             return RunResult("skipped", None, "already_ok", mru)
@@ -399,7 +439,7 @@ def ref_versions(root: Path = REPO) -> dict:
     """Content hashes of the committed inputs: the provenance of a run's parameters, factors, band and curve."""
     f = root / "data/reference/forecast"
     return {"params": _sha(f / "gr4j_lumped_ecmwf.json"), "factors": _sha(f / "forecast_rain_factors.json"),
-            "band": _sha(f / "inflow_band.json"), "points": _sha(f / "catchment_points.csv"),
+            "units": _sha(f / "unit_weights.csv"), "points": _sha(f / "catchment_points.csv"),
             "curve": _sha(root / "data/reference/koyna_reservoir_curve.csv"),
             "hydraulics": _sha(root / "data/reference/koyna_hydraulics.json")}
 

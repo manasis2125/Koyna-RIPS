@@ -49,7 +49,7 @@ Research questions: inflow reconstruction under strict mass balance; consistent 
 
 ## 5. Scope and non-goals
 
-**In scope:** Koyna catchment (official 891.78 km²; delineation 895.21 km²) and Shivsagar reservoir up to the dam. 19 model units. Daily observed accounting; hourly 90 h forecast. 2017 onward. Public + official + admin web experience.
+**In scope:** Koyna catchment (official 891.78 km²; delineation v3 902.05 km²; the GR4J calibration still uses 895 km²) and Shivsagar reservoir up to the dam. 19 model units. Daily observed accounting; hourly 90 h forecast. 2017 onward. Public + official + admin web experience.
 
 **Out of scope:** downstream of the dam (Krishna plains hydraulics), real-time operational control, official flood warnings, live HEC-RAS in the browser, multi-dam optimisation.
 
@@ -119,7 +119,7 @@ Rules:
 | Path | What | Status |
 |---|---|---|
 | `apps/api` | Hono Worker API | 🟨 health, EAC, lookup, backcalc; `/api/v1/reservoir/daily`, `/reservoir/latest`, `/status` + hourly FFS cron (tested with fake db; not deployed, Hyperdrive ids are placeholders) |
-| `apps/web` | Next.js frontend | 🟨 New dashboard on live API data: overview, 4-day forecast, dam and spillway, about, API; checked against the production API; not deployed; auth, admin, rainfall and watershed pages not built |
+| `apps/web` | Next.js frontend | 🟨 Public site on live API data: home with the 3D map and figures, and pages for rain, rivers, lake, forecast, years, the project and the API. Not deployed. Admin and login not built |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
 | `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 (`der.inflow`); `npm run backfill:ffs` local backfill | 🟨 run against Neon production by hand from a local computer; the hourly cloud fetch is blocked by CWC |
@@ -157,16 +157,16 @@ One Next.js app, route groups `(public)`, `(official)`, `(admin)`.
 | Route | Page | Contents | Data |
 |---|---|---|---|
 | `/` | Dashboard | KPI cards: level, live storage (MCM/TMC), % live, freeboard to FRL 659.43 / MWL 661.337, inflow, outflow, evaporation, 24 h rain, volume absorbed this season. Charts: stage hydrograph, inflow/outflow hydrograph, storage, rainfall hyetograph. Time range: 7 d / 30 d / season / custom | ✅ FFS + EAC + back-calc |
-| `/forecast` | Forecast rainfall | Rain per 19 sub-basins, 0–90 h; observed vs forecast separated; ensemble band later | ⬜ needs forecast ingestion + model |
+| `/forecast` | Forecast | Inflow, rain and level for the next days with the ensemble range; rain by sub-basin is on `/rain` | 🟨 built, not deployed |
 | `/rainfall` | Intensity hyetographs | Rainfall intensity vs time for catchment elements (scope TBD: all-at-once vs selector) | 🟨 observed; forecast pending |
 | `/watershed` | Sub-basin state | Saturation (GR4J `S/x1`) + runoff per sub-basin; map + table. **Show all 19** with a "high saturation" filter (pending user approval) | ⬜ needs 19-unit model state (lumped calibration done) |
-| `/3d` | 3D viewer | Three.js terrain; rain → runoff → streams → reservoir → evaporation; replay 2019/2021; live later | ⬜ last phase |
+| (home) | 3D map | Built on the public site: now, forecast days, monsoon 2026 replay, filling the lake, raising the streams | 🟨 replay of 2019/2021 and model stream heights later |
 | `/about` | Project information | Purpose, method, sources, limitations, team, citation | ✅ write now |
 | `/api` | API & documentation | Endpoints, schemas, downloads, citation, rate limits | 🟨 API partly exists |
 | `/login` | Discreet login | Admin/official sign-in; no public signup | ⬜ |
 | `/portal` | Official portal | Detailed history, exports, event reports (read-only) | ⬜ |
 
-**Dashboard map:** Leaflet (2D) — catchment, 19 sub-basins, streams/reaches, dam, rain gauge, reservoir extent. Click → popup with that feature's real values, source code, timestamp, QC flag. Three.js is only for `/3d`; do not mix engines on the dashboard.
+**Public map:** three.js scene on our 30 m terrain (`models/koyna_model/delineate.py`, then `export_web_scene.py` and `export_web_map.py`; decisions 2026-12-20) with satellite, topographic, OpenStreetMap or relief surface, 19 sub-basins, streams, the lake at any level, HAND stream flooding and the dam. Tap a sub-basin or the dam for its rain tube and level staff. A flat SVG map is the fallback.
 
 **Journalist features:** CSV/JSON downloads, permalinks, "last updated", correction log, citation line, embeddable chart later.
 

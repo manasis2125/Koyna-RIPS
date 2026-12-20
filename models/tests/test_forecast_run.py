@@ -23,7 +23,7 @@ REPO = Path(__file__).resolve().parents[2]
 REFS = load_forecast_refs(REPO)
 CURVE = pd.read_csv(REPO / "data/reference/koyna_reservoir_curve.csv")
 HYD = load_params(REPO / "data/reference/koyna_hydraulics.json")
-MODEL = "ecmwf_ifs025"
+MODEL = "ecmwf_ifs"
 RUN = datetime(2026, 7, 15, 0, 0, tzinfo=timezone.utc)
 NOW = datetime(2026, 7, 15, 8, 30, tzinfo=timezone.utc)
 T = date(2026, 7, 15)
@@ -35,7 +35,8 @@ class FakeOM:
     """Fake Open-Meteo. Archive hours end at archive_until (labels <= it); forecast past/leads are constant."""
 
     def __init__(self, run=RUN, now=NOW, archive_until=datetime(2026, 7, 13, 2, 0), rain=5.0, et=3.0,
-                 fc_rain=20.0, fc_et=2.5, fail_forecast=None, archive_gaps=()):
+                 fc_rain=20.0, fc_et=2.5, fail_forecast=None, archive_gaps=(), fail_evap=None):
+        self.fail_evap = fail_evap
         self.run, self.now, self.archive_until = run, now, archive_until
         self.archive_gaps = {g.strftime("%Y-%m-%dT%H:%M") for g in archive_gaps}  # archive hour labels left out
         self.rain, self.et, self.fc_rain, self.fc_et = rain, et, fc_rain, fc_et
@@ -67,6 +68,12 @@ class FakeOM:
             t += timedelta(hours=1)
         if url.startswith(ARCHIVE_API):
             times = [x for x in times if x not in self.archive_gaps]
+        if "temperature_2m" in q["hourly"][0]:
+            if self.fail_evap is not None:
+                raise self.fail_evap
+            met = {"temperature_2m": 25.0, "relative_humidity_2m": 60.0, "wind_speed_10m": 2.0, "shortwave_radiation": 220.0,
+                   "surface_pressure": 940.0}
+            return [{"hourly": {"time": times, **{k: [v] * len(times) for k, v in met.items()}}} for _ in range(n)]
         h = {"time": times, "precipitation": [r / 24] * len(times), "et0_fao_evapotranspiration": [e / 24] * len(times)}
         return [{"hourly": h} for _ in range(n)]
 
@@ -74,7 +81,7 @@ class FakeOM:
         return [parse_qs(urlparse(u).query) for u in self.urls if u.startswith(ARCHIVE_API)]
 
     def forecast_requests(self):
-        return [u for u in self.urls if "/v1/forecast" in u]
+        return [u for u in self.urls if "/v1/forecast" in u and "temperature_2m" not in u]
 
 
 class FakeStore:
@@ -86,6 +93,7 @@ class FakeStore:
         self.rain: list[tuple] = []
         self.inflow: list[tuple] = []
         self.level: list[tuple] = []
+        self.evap: list[tuple] = []
         self.fail_in_tx = fail_in_tx  # exception raised after the run upsert, before the child inserts commit
         self.tx_count = 0
 
@@ -109,9 +117,9 @@ class FakeStore:
             return None
         return copy.deepcopy(max(ok, key=lambda r: (r["model_run_utc"], r["id"]))["state"])
 
-    def write_ok(self, run, rain, inflow, level):
+    def write_ok(self, run, rain, inflow, level, evap):
         self.tx_count += 1
-        snapshot = copy.deepcopy((self.runs, self.rain, self.inflow, self.level))
+        snapshot = copy.deepcopy((self.runs, self.rain, self.inflow, self.level, self.evap))
         try:
             ex = self._find(run["model"], run["model_run_utc"], run["pipeline_version"])
             if ex is not None and ex["status"] == "ok":
@@ -127,9 +135,10 @@ class FakeStore:
             if self.fail_in_tx is not None:
                 raise self.fail_in_tx
             self.level += [(rid, *r) for r in level]
+            self.evap += [(rid, *r) for r in evap]
             return rid
         except BaseException:
-            self.runs, self.rain, self.inflow, self.level = snapshot  # rollback
+            self.runs, self.rain, self.inflow, self.level, self.evap = snapshot  # rollback
             raise
 
     def write_failed(self, run):
@@ -153,15 +162,19 @@ def test_happy_path_writes_ok_run():
     res = go(st)
     assert res.status == "ok" and res.tag is None and res.run_id == 1, res
     assert len(st.runs) == 1 and st.runs[0]["status"] == "ok"
-    assert st.runs[0]["pipeline_version"] == fr.PIPELINE_VERSION == "fc-1.0"
+    assert st.runs[0]["pipeline_version"] == fr.PIPELINE_VERSION == "fc-1.1"
     assert st.runs[0]["model_run_utc"] == RUN
     det = [r for r in st.inflow if r[2] == -1]
-    band = [r for r in st.inflow if r[2] in (10, 90)]
-    assert len(det) == 4 and len(band) == 8  # July: monsoon band
+    assert len(det) == 4 and len(st.inflow) == 4  # percentiles come from the ensemble run, never from this one
     assert all(v is not None and v > 0 for *_, v in det)
     assert len(st.level) == 8
     assert {r[5] for r in st.level} == {"current_release", "no_spill"}
-    assert len(st.rain) == 4 and all(r[1] == "catchment" and r[3] == -1 for r in st.rain)
+    units = {r[1] for r in st.rain} - {"catchment"}
+    assert units == {f"U-{i:02d}" for i in range(1, 20)} and len(st.rain) == 80 and all(r[3] == -1 for r in st.rain)
+    k0 = REFS.factors[MODEL][0]
+    vt0 = datetime(2026, 7, 16, 2, 30, tzinfo=timezone.utc)
+    assert all(abs(r[4] - k0 * 20.0) < 1e-3 for r in st.rain if r[2] == vt0)  # uniform rain: every unit equals the catchment
+    assert len(st.evap) == 4 and all(2 < r[2] < 10 and r[3] > 0 for r in st.evap)
     # valid_time = 02:30 UTC of the lead's CWC day; lead 0 = t + 1
     assert sorted({r[1] for r in st.inflow}) == [datetime(2026, 7, 16 + k, 2, 30, tzinfo=timezone.utc) for k in range(4)]
     # no_spill >= current_release by construction
@@ -184,7 +197,7 @@ def test_second_run_is_skipped():
     om = FakeOM()
     res = go(st, om)
     assert res.status == "skipped" and res.tag == "already_ok" and res.run_id is None
-    assert len(st.runs) == 1 and len(st.inflow) == 12
+    assert len(st.runs) == 1 and len(st.inflow) == 4
     assert om.forecast_requests() == [] and om.archive_requests() == []  # skip before any data fetch
 
 
@@ -219,7 +232,7 @@ def test_start_lag_one_day_writes_no_levels():
     st = FakeStore(cwc=[{"day": T - timedelta(days=1), "level_m": 640.0, "outflow_cumecs": 60.0}])
     assert go(st).status == "ok"
     inp = st.runs[0]["inputs"]
-    assert st.level == [] and len(st.inflow) == 12  # inflow + band only
+    assert st.level == [] and len(st.inflow) == 4  # inflow only
     assert inp["start_lag"] is True and inp["start_lag_days"] == 1 and inp["stale_start"] is False
     assert inp["flags"] == ["provisional_forcing", "start_lag"]
     assert inp["missing_release"] is False
@@ -285,7 +298,7 @@ def test_rerun_of_failed_run_becomes_ok_with_same_row():
     res = go(st)
     assert res.status == "ok" and res.run_id == 1
     assert len(st.runs) == 1 and st.runs[0]["status"] == "ok" and "error_tag" not in st.runs[0]["inputs"]
-    assert len(st.inflow) == 12 and len(st.level) == 8
+    assert len(st.inflow) == 4 and len(st.level) == 8
 
 
 def test_failure_inside_transaction_rolls_back_children():
@@ -303,7 +316,7 @@ def test_force_bumps_pipeline_version():
     r2 = go(st, force=True)
     r3 = go(st, force=True)
     assert r2.status == r3.status == "ok"
-    assert [r["pipeline_version"] for r in st.runs] == ["fc-1.0", "fc-1.0+force1", "fc-1.0+force2"]
+    assert [r["pipeline_version"] for r in st.runs] == ["fc-1.1", "fc-1.1+force1", "fc-1.1+force2"]
 
 
 def test_missing_release_routes_no_spill_only():
@@ -329,7 +342,7 @@ def test_warm_start_fetches_only_missing_days():
     st2 = FakeStore()
     st2.runs = copy.deepcopy(st.runs)
     st2.runs[0]["model_run_utc"] = RUN - timedelta(days=3)
-    st2.runs[0]["pipeline_version"] = "fc-1.0"
+    st2.runs[0]["pipeline_version"] = "fc-1.1"
     om = FakeOM()
     assert go(st2, om).status == "ok"
     (q,) = om.archive_requests()
@@ -339,7 +352,7 @@ def test_warm_start_fetches_only_missing_days():
 
 def test_old_checkpoint_falls_back_to_cold_start():
     st = FakeStore()
-    st.runs.append({"id": 1, "model": MODEL, "model_run_utc": RUN - timedelta(days=20), "pipeline_version": "fc-1.0",
+    st.runs.append({"id": 1, "model": MODEL, "model_run_utc": RUN - timedelta(days=20), "pipeline_version": "fc-1.1",
                     "status": "ok", "issued_at": NOW, "inputs": {},
                     "state": {"checkpoint": {"day": "2026-06-20", "state": {"S": 1.0, "R": 1.0, "buf1": [0, 0], "buf2": [0, 0, 0, 0]}}}})
     om = FakeOM()
@@ -431,45 +444,10 @@ def test_late_trigger_skips_when_todays_run_is_ok():
     assert go(st, newer, now=late, force=True).status == "failed"
 
 
-def test_no_band_outside_monsoon():
-    run, now = datetime(2026, 12, 11, tzinfo=timezone.utc), datetime(2026, 12, 11, 8, 30, tzinfo=timezone.utc)
-    st = FakeStore(cwc=[{"day": date(2026, 12, 11), "level_m": 655.0, "outflow_cumecs": 40.0}])
-    om = FakeOM(run=run, now=now, archive_until=datetime(2026, 12, 9, 2, 0), rain=0.0, fc_rain=0.0)
-    assert go(st, om, now=now).status == "ok"
-    assert {r[2] for r in st.inflow} == {-1} and len(st.inflow) == 4
-
-
-def _run_on(day: date, rain=10.0):
-    run, now = datetime.combine(day, datetime.min.time(), timezone.utc), datetime.combine(day, datetime.min.time(), timezone.utc) + timedelta(hours=8, minutes=30)
-    st = FakeStore(cwc=[{"day": day, "level_m": 640.0, "outflow_cumecs": 40.0}])
-    om = FakeOM(run=run, now=now, archive_until=datetime.combine(day - timedelta(days=2), datetime.min.time()) + timedelta(hours=2),
-                rain=rain, fc_rain=rain)
-    assert go(st, om, now=now).status == "ok"
-    return st
-
-
-def test_band_month_is_per_lead_31_oct():
-    # run on 31 Oct: lead 0 = CWC day 1 Nov, so no lead is in Jun–Oct: no band at all
-    st = _run_on(date(2026, 10, 31))
-    assert {r[2] for r in st.inflow} == {-1} and len(st.inflow) == 4
-    assert st.runs[0]["inputs"]["band"] is False and st.runs[0]["inputs"]["band_leads"] == []
-
-
-def test_band_month_is_per_lead_30_oct():
-    # run on 30 Oct: lead 0 = 31 Oct has a band, leads 1..3 (1–3 Nov) have none (lead 0's month used to decide all)
-    st = _run_on(date(2026, 10, 30))
-    band = sorted((r[1], r[2]) for r in st.inflow if r[2] != -1)
-    vt0 = datetime(2026, 10, 31, 2, 30, tzinfo=timezone.utc)
-    assert band == [(vt0, 10), (vt0, 90)], band
-    assert st.runs[0]["inputs"]["band_leads"] == [0]
-
-
-def test_band_month_is_per_lead_30_may():
-    # run on 30 May: lead 0 = 31 May has no band, leads 1..3 (1–3 Jun) do
-    st = _run_on(date(2026, 5, 30))
-    days = sorted({r[1].date() for r in st.inflow if r[2] in (10, 90)})
-    assert days == [date(2026, 6, 1), date(2026, 6, 2), date(2026, 6, 3)], days
-    assert st.runs[0]["inputs"]["band_leads"] == [1, 2, 3]
+def test_evaporation_failure_does_not_fail_the_forecast():
+    st = FakeStore()
+    assert go(st, FakeOM(fail_evap=FetchError("http_503"))).status == "ok"
+    assert st.evap == [] and len(st.inflow) == 4 and st.runs[0]["inputs"]["evaporation_tag"] == "http_503"
 
 
 def test_nan_forecast_rain_writes_null_not_zero():
@@ -489,7 +467,7 @@ def test_nan_forecast_rain_writes_null_not_zero():
     lv3 = [r for r in st.level if r[1] == datetime(2026, 7, 19, 2, 30, tzinfo=timezone.utc)]
     assert len(lv3) == 2 and all(r[3] is None and r[4] is None for r in lv3)
     rain3 = [r for r in st.rain if r[2] == datetime(2026, 7, 19, 2, 30, tzinfo=timezone.utc)]
-    assert rain3[0][4] is None
+    assert len(rain3) == 20 and all(r[4] is None for r in rain3)
 
 
 def test_sanitize_strips_urls_and_dsn_parts():
@@ -533,7 +511,7 @@ def test_live_store_read_only():
     store = fr.PgStore(url)
     try:
         store.latest_cwc(T)
-        store.run_status(MODEL, RUN, "fc-1.0")
+        store.run_status(MODEL, RUN, "fc-1.1")
     finally:
         store.close()
 
