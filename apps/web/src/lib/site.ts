@@ -5,6 +5,7 @@ export const SITE = {
   title: "Koyna reservoir: inflow, level and 4-day forecast | Koyna RIFS",
   description:
     "Daily level, storage, inflow and release of Koyna (Shivsagar) Dam, Maharashtra, with a 4-day inflow forecast. Independent academic project, not an official warning service.",
+  /** Address of the public site, also on the admin deployment, which links back to it. */
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   /** Public address of the API, shown in the docs page only. The server reads API_BASE_URL. */
   publicApiUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://koyna-rifs-edge.koyna-api.workers.dev",

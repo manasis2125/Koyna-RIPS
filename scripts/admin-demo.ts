@@ -205,7 +205,7 @@ const web = spawn(process.execPath, [path.join(ROOT, "node_modules/next/dist/bin
   cwd: path.join(ROOT, "apps/web"), stdio: "inherit",
   env: {
     ...process.env, API_BASE_URL: `http://${HOST}:${API}`, NEON_AUTH_BASE_URL: AUTH_URL,
-    NEON_AUTH_COOKIE_SECRET: randomBytes(32).toString("hex"), ADMIN_DEMO: "1",
+    NEON_AUTH_COOKIE_SECRET: randomBytes(32).toString("hex"), SITE_PART: "admin", ADMIN_DEMO: "1",
   },
 });
 console.log(`\nAdmin demo: http://localhost:${WEB}/admin  (made-up data; Ctrl+C stops it)\n`);

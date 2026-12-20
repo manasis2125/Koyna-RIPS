@@ -7,7 +7,7 @@ import { HEALTH_TIMEOUT_MS, LAST_DAY } from "@/lib/admin/copy";
 import { LIMITS } from "@/lib/admin/tone";
 import type { ApiStats, HealthCheck } from "@/lib/admin/types";
 import { formatIst, num } from "@/lib/format";
-import Link from "next/link";
+import { SITE } from "@/lib/site";
 import { Suspense } from "react";
 
 /** Runs the checks now; it can take some seconds, so the rest of the page does not wait for it. */
@@ -34,7 +34,7 @@ export default async function ApisPage() {
   if (r.state === "error") return <LoadError error={r.error} />;
   return (
     <>
-      <PageTitle title="APIs">Each check below was made when this page loaded. To try an endpoint by hand, use the <Link className="underline" href="/api">API page</Link>.</PageTitle>
+      <PageTitle title="APIs">Each check below was made when this page loaded. To try an endpoint by hand, use the <a className="underline" href={`${SITE.url}/api`}>API page</a>.</PageTitle>
       <Suspense fallback={<p role="status" className="rounded-2xl border bg-card p-5 text-sm text-muted-foreground">Checking every endpoint…</p>}><Health /></Suspense>
       <Panel title="Traffic" sub={`${LAST_DAY}, per hour. Red marks server errors.`}><HoursChart hours={r.data.hours} label="API requests per hour" /></Panel>
       <Panel title="Endpoints used" sub={`${LAST_DAY}. Refused means a wrong request or no access.`}>

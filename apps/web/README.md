@@ -4,6 +4,18 @@ Public site that shows only live data from the Koyna RIFS API (`/api/v1`). No fi
 every number comes from the API, and `npm run check:no-literals` fails the build check if a `.tsx` file
 contains a numeric literal (other than 0 and 1, or inside `className`).
 
+## Two deployments of one app
+
+`SITE_PART` (server only, `src/lib/site-part.ts`) says which site a server is:
+
+| `SITE_PART` | Serves | Answers 404 |
+|---|---|---|
+| not set, or anything but `admin` | the public pages | `/admin`, `/login`, `/no-access`, `/api/auth` |
+| `admin` | `/admin`, `/login`, `/no-access`, `/api/auth`; `/` goes to `/admin`; the open map files and tables | every public page |
+
+`src/proxy.ts` decides before any page runs; the `(admin)` layout and the sign-in settings check it again. Security
+headers, including the content security policy, are in `next.config.ts`: a new outside host must be added there.
+
 ## Pages
 
 | Path | What |

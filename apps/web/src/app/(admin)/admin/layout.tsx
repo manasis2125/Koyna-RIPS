@@ -16,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-30 border-b bg-background">
         <div className="mx-auto max-w-[85rem] px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <Link href="/" className="font-semibold">{SITE.name} <span className="ml-1 bg-[#f4c430] px-1.5 py-0.5 text-xs text-[#14282b]">Admin</span></Link>
+            <Link href="/admin" className="font-semibold">{SITE.name} <span className="ml-1 bg-[#f4c430] px-1.5 py-0.5 text-xs text-[#14282b]">Admin</span></Link>
             <div className="flex items-center gap-3">
               {me.state === "ok" ? <span className="hidden text-sm text-muted-foreground sm:inline">{me.data.name ?? me.data.email} · {ROLE_NAME[me.data.role]}</span> : null}
               <ThemeToggle />
