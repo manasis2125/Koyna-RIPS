@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { num, signed, vol } from "../src/lib/format.js";
+import { num, signed, storageText } from "../src/lib/format.js";
 import { levelFreshness } from "../src/lib/freshness.js";
-import { damGeometry, getCurve, getHydraulicsParams, getOfficialEac, getReference } from "../src/lib/koyna.js";
-import { buildOverview, seasonStart, storageAt, summarize, windowPoints } from "../src/lib/overview.js";
+import { getCurve, getOfficialEac, getReference } from "../src/lib/koyna.js";
+import { buildOverview, seasonStart, storageAt } from "../src/lib/overview.js";
 import { rows } from "./fixtures.js";
 
 const ref = getReference()!, curve = getCurve()!, eac = getOfficialEac()!;
@@ -40,26 +40,9 @@ describe("overview data", () => {
     assert.equal(storageAt(curve, curve[0]!.levelM), curve[0]!.storageMcm);
   });
 
-  it("summary uses storage at both ends and ignores flagged values for peaks", () => {
-    const o = buildOverview([rows[0]!, { ...rows[2]!, inflow_derived_cumecs: 12070 }], ref, curve, eac);
-    const s = summarize(o.points);
-    assert.equal(s.peakInflow!.value, 21.5);
-    assert.ok(Math.abs(s.storageChangeMcm! - (storageAt(curve, 657.29)! - storageAt(curve, 657.41)!)) < 1e-9);
-    assert.equal(summarize([]).storageChangeMcm, null);
-  });
-
   it("season starts on 1 June", () => {
     assert.equal(seasonStart("2026-12-13"), "2026-06-01");
     assert.equal(seasonStart("2026-05-31"), "2025-06-01");
-    const o = buildOverview(rows, ref, curve, eac);
-    assert.equal(windowPoints(o.points, "season", "2026-12-05").length, 3);
-    assert.equal(windowPoints(o.points, "2019-flood", "2026-12-05").length, 0);
-  });
-
-  it("dam geometry comes from the reference files", () => {
-    const g = damGeometry(ref, getHydraulicsParams()!);
-    assert.equal(g.frl, ref.levels.frl);
-    assert.equal(g.gates, getHydraulicsParams()!.spillway.gates);
   });
 
   it("freshness follows the level day", () => {
@@ -73,6 +56,6 @@ describe("overview data", () => {
     assert.equal(num(-0.01, 1), "0.0");
     assert.equal(num(null), "—");
     assert.equal(signed(1.2, 1), "+1.2");
-    assert.equal(vol(2831.6846592, "TMC"), "100.00 TMC");
+    assert.equal(storageText(2831.6846592), "2,832 million m³ (100.0 TMC)");
   });
 });

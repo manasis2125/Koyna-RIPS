@@ -1,11 +1,10 @@
-import { ForecastView } from "@/components/forecast/ForecastView";
-import { getForecast, getLatest } from "@/lib/api";
-import { FORECAST_TITLE } from "@/lib/forecast";
+import { AutoRefresh } from "@/components/dashboard/AutoRefresh";
+import { ForecastView } from "@/components/dashboard/Dashboard";
+import { loadSite } from "@/lib/load";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: FORECAST_TITLE };
+export const metadata: Metadata = { title: "Forecast", description: "Four-day forecast of inflow, rain and lake level at Koyna Dam, with its range." };
 
-export default async function ForecastPage() {
-  const [forecast, reservoir] = await Promise.all([getForecast(), getLatest()]);
-  return <ForecastView forecast={forecast} reservoir={reservoir} now={new Date()} />;
+export default async function Page() {
+  return <><AutoRefresh /><ForecastView {...await loadSite()} /></>;
 }

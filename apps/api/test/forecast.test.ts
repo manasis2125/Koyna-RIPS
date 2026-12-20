@@ -10,18 +10,18 @@ const csvPath = path.resolve(import.meta.dirname, "../../../data/reference/koyna
 const curves = buildReservoirCurves(EacCurve.fromCsv(readFileSync(csvPath, "utf8"), "Koyna EAC"));
 
 interface Call { sql: string; params?: unknown[] }
-function appWith(rows: unknown[]) {
+function appWith(rows: unknown[], rain: unknown[] = []) {
   const calls: Call[] = [];
   let ended = 0;
   const app = createApp(curves, "*", async () => ({
-    query: async (sql: string, params?: unknown[]) => { calls.push({ sql, params }); return { rows } as never; },
+    query: async (sql: string, params?: unknown[]) => { calls.push({ sql, params }); return { rows: /forecast_rain_latest/.test(sql) ? rain : rows } as never; },
     end: async () => { ended++; },
   }));
   return { app, calls, ended: () => ended };
 }
 
 const RUN = {
-  model: "ecmwf_ifs025", model_run_utc: "2026-07-10T00:00:00.000Z", issued_at: "2026-07-10T08:41:00.000Z",
+  model: "ecmwf_ifs", model_run_utc: "2026-07-10T00:00:00.000Z", issued_at: "2026-07-10T08:41:00.000Z",
   pipeline_version: "fc-1.0",
 };
 const RELEASE = 1234.5; // view column current_release_cumecs: measured FOL of the issue day, same on every row
@@ -32,6 +32,12 @@ const inflowRow = (day: string, lead: number, q: number, v: number, flags: strin
 const levelRow = (day: string, lead: number, plan: string, lvl: number, sto: number, flags: string[] = []) => ({
   ...RUN, cwc_day: day, lead_day: lead, quantile_pct: -1, inflow_cumecs: null, release_plan: plan, level_m: lvl,
   storage_mcm: sto, flags, current_release_cumecs: RELEASE,
+});
+
+const ens = (row: object, over: object = {}) => ({ ...row, model: "ecmwf_ifs025_ensemble", ...over });
+const rainRow = (code: string | null, day: string, lead: number, q: number, mm: number | null, over: object = {}) => ({
+  model: RUN.model, model_run_utc: RUN.model_run_utc, cwc_day: day, lead_day: lead, subbasin: code, quantile_pct: q,
+  rain_mm: mm, evaporation_mm: null, evaporation_mcm: null, ...over,
 });
 
 const NOTE =
@@ -45,8 +51,7 @@ interface Body { data: Record<string, unknown> | null; meta: Record<string, unkn
 describe("API v1 forecast", () => {
   it("latest returns run, inflow, both scenarios", async () => {
     const rows = [
-      inflowRow("2026-07-11", 0, -1, 120.5), inflowRow("2026-07-11", 0, 10, 80), inflowRow("2026-07-11", 0, 90, 190),
-      inflowRow("2026-07-12", 1, -1, 140),
+      inflowRow("2026-07-11", 0, -1, 120.5), inflowRow("2026-07-12", 1, -1, 140),
       levelRow("2026-07-11", 0, "current_release", 640.2, 1800.1),
       levelRow("2026-07-12", 1, "current_release", 640.5, 1820.4),
       levelRow("2026-07-11", 0, "no_spill", 640.3, 1805.2),
@@ -59,8 +64,8 @@ describe("API v1 forecast", () => {
     const d = body.data!;
     assert.deepEqual(d.run, { ...RUN, flags: [], current_release_cumecs: RELEASE });
     assert.deepEqual(d.inflow, [
-      { cwc_day: "2026-07-11", lead_day: 0, det: 120.5 },
-      { cwc_day: "2026-07-12", lead_day: 1, det: 140 },
+      { cwc_day: "2026-07-11", lead_day: 0, det: 120.5, range: null },
+      { cwc_day: "2026-07-12", lead_day: 1, det: 140, range: null },
     ]);
     assert.deepEqual(d.level, {
       current_release: [
@@ -84,23 +89,42 @@ describe("API v1 forecast", () => {
     // reads only the api view, parameterised by model
     assert.match(calls[0]!.sql, /from api\.forecast_latest/);
     assert.doesNotMatch(calls[0]!.sql, /\bfc\./);
-    assert.deepEqual(calls[0]!.params, ["ecmwf_ifs025"]);
-    // band rows never leave the database through the public route
-    assert.match(calls[0]!.sql, /quantile_pct = -1/);
-    assert.equal(ended(), 1);
+    assert.deepEqual(calls[0]!.params, ["ecmwf_ifs", "ecmwf_ifs025_ensemble"]);
+    assert.match(calls[1]!.sql, /from api\.forecast_rain_latest/);
+    assert.equal(ended(), 2);
   });
 
-  it("latest omits the band", async () => {
+  it("latest adds the ensemble range of the same run, whole or not at all", async () => {
+    const q = (day: string, lead: number, vals: [number, number][], over: object = {}) => vals.map(([p, v]) => ens(inflowRow(day, lead, p, v), over));
     const rows = [
-      inflowRow("2026-07-11", 0, -1, 120.5), inflowRow("2026-07-11", 0, 10, 80), inflowRow("2026-07-11", 0, 90, 190),
-      inflowRow("2026-07-12", 1, 10, 70), inflowRow("2026-07-12", 1, 90, 200),
+      inflowRow("2026-07-11", 0, -1, 120.5), inflowRow("2026-07-12", 1, -1, 140),
+      ...q("2026-07-11", 0, [[10, 80], [50, 110], [90, 190]]),
+      ...q("2026-07-12", 1, [[10, 70], [90, 200]]), // p50 missing
     ];
-    const body = (await (await appWith(rows).app.request("/api/v1/forecast/latest")).json()) as Body;
-    const inflow = body.data!.inflow as Record<string, unknown>[];
-    assert.ok(inflow.length > 0);
-    for (const s of inflow) assert.deepEqual(Object.keys(s).sort(), ["cwc_day", "det", "lead_day"]);
-    const labels = body.meta.labels as Record<string, string>;
-    assert.ok(!("p10" in labels) && !("p90" in labels));
+    const steps = async (r: unknown[]) => ((await (await appWith(r).app.request("/api/v1/forecast/latest")).json()) as Body).data!.inflow as { det: number; range: unknown }[];
+    assert.deepEqual((await steps(rows)).map((s) => s.range), [{ p10: 80, p50: 110, p90: 190 }, null]);
+    // yesterday's ensemble around today's run is not a range of this forecast
+    const old = { model_run_utc: "2026-07-09T00:00:00.000Z" };
+    const s = await steps([inflowRow("2026-07-11", 0, -1, 120.5), ...q("2026-07-11", 1, [[10, 80], [50, 110], [90, 190]], old)]);
+    assert.deepEqual(s, [{ cwc_day: "2026-07-11", lead_day: 0, det: 120.5, range: null }]);
+    // an ensemble without a main run is not a forecast
+    assert.equal(((await (await appWith(q("2026-07-11", 0, [[10, 1], [50, 2], [90, 3]])).app.request("/api/v1/forecast/latest")).json()) as Body).data, null);
+  });
+
+  it("latest carries rain for the catchment and every sub-basin, and lake evaporation", async () => {
+    const d = "2026-07-11";
+    const rain = [
+      rainRow("U-02", d, 0, -1, 31), rainRow("U-01", d, 0, -1, null), rainRow("catchment", d, 0, -1, 30),
+      ...[[10, 12], [50, 28], [90, 55]].map(([p, v]) => ens(rainRow("catchment", d, 0, p!, v!))),
+      rainRow(null, d, 0, -1, null, { evaporation_mm: 4.1, evaporation_mcm: 0.39 }),
+    ];
+    const data = ((await (await appWith([inflowRow(d, 0, -1, 120.5)], rain).app.request("/api/v1/forecast/latest")).json()) as Body).data!;
+    assert.deepEqual(data.rain, [{ cwc_day: d, lead_day: 0, det: 30, range: { p10: 12, p50: 28, p90: 55 } }]);
+    assert.deepEqual(data.rain_by_subbasin, [
+      { code: "U-01", name: "Navja", steps: [{ cwc_day: d, lead_day: 0, rain_mm: null }] },
+      { code: "U-02", name: "Vajegaon", steps: [{ cwc_day: d, lead_day: 0, rain_mm: 31 }] },
+    ]);
+    assert.deepEqual(data.evaporation, [{ cwc_day: d, lead_day: 0, evaporation_mm: 4.1, evaporation_mcm: 0.39 }]);
   });
 
   it("skill is not public", async () => {

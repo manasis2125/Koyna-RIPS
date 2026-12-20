@@ -1,29 +1,22 @@
 import { EacCurve, qcDaily, type QcIssue } from "@koyna/hydrology";
-import type { HydroPoint } from "../components/data/HydrographStack.js";
 import type { DailyRow } from "./api.js";
 import { addDays, daysBetween } from "./format.js";
 import type { CurvePoint, KoynaReference, OfficialEacPoint } from "./koyna.js";
 import type { Provenance } from "./provenance.js";
 
 /** One chart day. `level`/`inflow` are CWC values after our display QC; nothing is filled in. */
-export interface OverviewPoint extends HydroPoint {
+export interface OverviewPoint {
+  date: string;
+  level: number | null;
+  inflow: number | null;
+  /** Our water-balance inflow. */
+  backcalc: number | null;
+  outflow: number | null;
+  /** Flags on `backcalc`. */
   flags: string[];
   /** Live storage (MCM) from the mass-consistent curve at the CWC level; null without a level. Derived. */
   storageMcm: number | null;
 }
-
-export type WindowKey = "season" | "30d" | "7d" | "2019-flood" | "2021-flood" | "all";
-export const WINDOWS: readonly { key: WindowKey; label: string; event?: string }[] = [
-  { key: "season", label: "Season" },
-  { key: "30d", label: "30 days" },
-  { key: "7d", label: "7 days" },
-  { key: "2019-flood", label: "2019 flood", event: "2019" },
-  { key: "2021-flood", label: "2021 flood", event: "2021" },
-  { key: "all", label: "All" },
-];
-export const DEFAULT_WINDOW: WindowKey = "season";
-export const parseWindow = (v: string | string[] | undefined): WindowKey =>
-  WINDOWS.find((w) => w.key === v)?.key ?? DEFAULT_WINDOW;
 
 export interface Latest {
   day: string;
@@ -130,51 +123,4 @@ export function buildOverview(
 export function seasonStart(day: string): string {
   const [y, m] = day.split("-").map(Number);
   return `${m! >= 6 ? y : y! - 1}-06-01`;
-}
-
-export function windowPoints(points: readonly OverviewPoint[], key: WindowKey, lastDay: string): OverviewPoint[] {
-  const bounds: Record<WindowKey, [string, string]> = {
-    season: [seasonStart(lastDay), lastDay],
-    "30d": [addDays(lastDay, -29), lastDay],
-    "7d": [addDays(lastDay, -6), lastDay],
-    "2019-flood": ["2019-07-15", "2019-09-15"],
-    "2021-flood": ["2021-07-01", "2021-08-31"],
-    all: ["0000-01-01", "9999-12-31"],
-  };
-  const [from, to] = bounds[key];
-  return points.filter((p) => p.date >= from && p.date <= to);
-}
-
-export interface Peak {
-  day: string;
-  value: number;
-}
-export interface WindowSummary {
-  peakLevel: Peak | null;
-  /** From CWC FIN only, so one label is true for the number. */
-  peakInflow: Peak | null;
-  peakOutflow: Peak | null;
-  /** Storage at the last level day minus the first level day of the window (curve, derived). */
-  storageChangeMcm: number | null;
-  from: string | null;
-  to: string | null;
-}
-
-export function summarize(points: readonly OverviewPoint[]): WindowSummary {
-  const peak = (pick: (p: OverviewPoint) => number | null): Peak | null =>
-    points.reduce<Peak | null>((best, p) => {
-      const v = pick(p);
-      return v !== null && (best === null || v > best.value) ? { day: p.date, value: v } : best;
-    }, null);
-  const stored = points.filter((p) => p.storageMcm !== null);
-  const a = stored[0];
-  const b = stored.at(-1);
-  return {
-    peakLevel: peak((p) => p.level),
-    peakInflow: peak((p) => p.inflow),
-    peakOutflow: peak((p) => p.outflow),
-    storageChangeMcm: a && b && a !== b ? b.storageMcm! - a.storageMcm! : null,
-    from: a?.date ?? null,
-    to: b?.date ?? null,
-  };
 }

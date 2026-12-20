@@ -17,7 +17,7 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 7. **Public forecasts are not official warnings.** Always show the disclaimer and link to the authority.
 8. **Security is server-side.** Roles enforced with Postgres RLS on Neon + Neon Auth sessions + Next.js middleware + server checks. Never rely on hidden UI. No public signup; officials are admin-invited.
 9. **Never commit raw CWC data, secrets, or `clientIpAddress`.** `data/` is git-ignored except `data/reference/`.
-10. **The 3D digital twin is the last phase.** Do not build it early. HEC-RAS is **dropped** (2026-12-11): the project models hydrology (GR4J) and reservoir hydraulics (level-pool routing); downstream inundation is out of scope.
+10. **The public 3D map exists** (decision 2026-12-20): terrain, lake level, rain, what-if stream flooding (HAND). Do not tie HAND to a discharge or a forecast day until the 19-unit model gives stream heights. HEC-RAS is **dropped** (2026-12-11): the project models hydrology (GR4J) and reservoir hydraulics (level-pool routing); downstream inundation is out of scope.
 11. **Solo academic project.** Prefer the smallest thing that works and is defensible. Ask before adding a major feature.
 12. **Update memory.** When a decision is made or reversed, append to `docs/DECISIONS.md` and update the status in `docs/PROJECT_CONTEXT.md`.
 
@@ -27,19 +27,19 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 - Mass-consistent reservoir curve exists (`data/reference/koyna_reservoir_curve.csv`).
 - GR4J engine exists with strict mass-closure tests. **Lumped daily GR4J calibrated** on ECMWF IFS × rain multiplier m = 1.49 (`models/koyna_model/calibrate.py`): validation monsoons 2025–2026 KGE 0.76, NSE 0.79 (3-day 0.86) vs back-calculated inflow. Semi-distributed (19 units) and hourly not yet done.
 - ECMWF IFS rain alone is too low (runoff ratio 1.09–1.48); the calibrated multiplier is the documented bias correction. IMD gridded rain (imdlib) has good timing (r 0.85) but only 22–42% of gauge volume on this orographic catchment; not used for volume.
-- Forecast rain is bias-corrected per model and lead day (`models/koyna_model/forecast_bias.py`, factors in `data/model/forecast_rain_factors.json`): ECMWF IFS primary (k ≈ 1.5–1.8), GFS secondary (k 2.5–3.6, weak NSE). Forecast backend built (Slice 2A: `models/koyna_model/forecast_*.py`, revision 0006, `/api/v1/forecast/latest` and `/skill`, `.github/workflows/forecast.yml`), **not deployed and has not run**; no forecast exists in any database. Level scenarios are what-if levels with all gates closed, never operator predictions. Forecast factors and band are in-sample and fitted on a shorter lead than the live one (optimistic; refit before monsoon 2027). Cron 08:30/10:30/12:30 UTC; a run can only succeed ~07:50–13:50 UTC (manual dispatch included). Live-gate runbook: `packages/db/README.md` → "Forecast live gate".
+- Forecast rain is bias-corrected per model and lead day (`models/koyna_model/forecast_bias.py`, factors in `data/model/forecast_rain_factors.json`): ECMWF IFS primary (k ≈ 1.5–1.8; since fc-1.1 the HRES 9 km factors 1.49–1.60, fitted on monsoon 2026 only), GFS secondary (k 2.5–3.6, weak NSE). Forecast backend built (Slice 2A: `models/koyna_model/forecast_*.py`, revision 0006, `/api/v1/forecast/latest` and `/skill`, `.github/workflows/forecast.yml`), **not deployed and has not run**; no forecast exists in any database. Level scenarios are what-if levels with all gates closed, never operator predictions. Forecast factors and band are in-sample and fitted on a shorter lead than the live one (optimistic; refit before monsoon 2027). Cron 08:30/10:30/12:30 UTC; a run can only succeed ~07:50–13:50 UTC (manual dispatch included). Live-gate runbook: `packages/db/README.md` → "Forecast live gate".
 - Western powerhouse draw is not in `FOL`; CEA daily hydro-reservoir report (Sub-Report-6) gives Koyna cumulative generation and can be converted to a derived draw (~1.43 MU/MCM). Not yet ingested.
 - Reservoir hydraulics hyd-1.0 (spillway rating, outlet capacity, powerhouse draw, level-pool routing) exists in TypeScript (authoritative) with a Python port held equal by a golden fixture; the spillway rating is **derived, design-based, unvalidated** (no gate-opening records), the powerhouse draw needs the CEA ingest, and the routing back-test is deferred.
 - Slice 1 (live reservoir) is **built and tested offline, not live**. `packages/ingest` holds the FFS ingest (insert-if-changed into `obs.reading`, run counts in `ops.ingest_run`) and the derived inflow wb-1.0 (`der.inflow`); the Worker cron `20 * * * *` runs a 10-day window; `npm run backfill:ffs` is the local one-time backfill. `/api/v1/reservoir/daily`, `/api/v1/reservoir/latest` and `/api/v1/status` are tested with a fake db; the Hyperdrive ids in `wrangler.toml` are placeholders. The new `apps/web` ("Reservoir now") shows live API data only and has not run against real data.
 - Database: Alembic revisions 0001–0004 are applied to Neon production (2026-12-06). Revision 0005 (station seed, `ingest_run.counts`, `api.ingest_status`, ingest read grant) is written and tested offline but **not applied to any Neon branch**; production is at 0004. Login roles `rifs_ingest_worker` / `rifs_api_worker`, the backfill, Hyperdrive configs and the Worker and Vercel deploys are waiting on the user.
-- Auth, admin dashboard, forecast page, WebSockets, 3D viewer and HAND are **not built**. HEC-RAS is dropped. Next focus: GR4J inflow forecast, level-pool routing, forecast dashboard.
+- The public site (3D map, forecast, rain, rivers, lake, years) is built, not deployed. Catchment v3 is 902.05 km²; the GR4J calibration still uses 895 km². Auth, admin dashboard and WebSockets are **not built**. HEC-RAS is dropped. Next focus: GR4J inflow forecast, level-pool routing, forecast dashboard.
 
 ## Where things live
 
 | Path | What |
 |---|---|
 | `apps/api` | Hono API on Cloudflare Worker — health, EAC, lookup, backcalc, `/api/v1` reservoir + status, hourly FFS cron |
-| `apps/web` | Next.js frontend — "Reservoir now" on live API data (public); official + admin not built |
+| `apps/web` | Next.js frontend — public site on live API data; official + admin not built |
 | `packages/hydrology` | EAC curves, water balance, QC, metrics |
 | `packages/sources` | CWC FFS client + daily table |
 | `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 |
@@ -65,6 +65,9 @@ npm run validate:backcalc
 # forecast CLI (needs FORECAST_DATABASE_URL; not yet run anywhere)
 cd models && python -m koyna_model.forecast_run [--force]
 npm run qc:eac
+
+# GIS for the web (from models/, needs the local data folder)
+python -m koyna_model.delineate && python -m koyna_model.export_web_scene && python -m koyna_model.export_web_map
 
 # models (from repo root)
 python models/tests/test_gr4j.py

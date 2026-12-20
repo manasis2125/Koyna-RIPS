@@ -26,6 +26,9 @@ export interface DailyRow {
   updated_at: string | null;
 }
 
+export interface RainRow { day: string; rain_mm: number | null }
+export interface EvaporationRow { day: string; evaporation_mm: number | null; evaporation_mcm: number | null }
+
 export interface StatusRow {
   source: string;
   last_started_at: string | null;
@@ -78,13 +81,17 @@ async function apiGet<T>(path: string): Promise<ApiResult<T>> {
   return { ok: true, data: b.data, meta: b.meta };
 }
 
-export function getDaily(from?: string, to?: string): Promise<ApiResult<DailyRow[]>> {
+function getRange<T>(path: string, from?: string, to?: string): Promise<ApiResult<T[]>> {
   const q = new URLSearchParams();
   if (from) q.set("from", from);
   if (to) q.set("to", to);
   const qs = q.toString();
-  return apiGet<DailyRow[]>(`/api/v1/reservoir/daily${qs ? `?${qs}` : ""}`);
+  return apiGet<T[]>(`/api/v1${path}${qs ? `?${qs}` : ""}`);
 }
+
+export const getDaily = (from?: string, to?: string) => getRange<DailyRow>("/reservoir/daily", from, to);
+export const getRain = (from?: string, to?: string) => getRange<RainRow>("/rain/daily", from, to);
+export const getEvaporation = (from?: string, to?: string) => getRange<EvaporationRow>("/evaporation/daily", from, to);
 
 export function getLatest(): Promise<ApiResult<DailyRow | null>> {
   return apiGet<DailyRow | null>("/api/v1/reservoir/latest");

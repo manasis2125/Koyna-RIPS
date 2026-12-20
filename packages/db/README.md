@@ -32,6 +32,19 @@ and 0006 is not applied anywhere.
 `rifs_forecast` can read `fc.run`, insert into all `fc.*` tables, and update only `fc.run` rows whose status is
 not `ok` (RLS `using (status <> 'ok')`): an ok run is final. It cannot read the child tables back.
 
+### Rain, range and evaporation (revision 0009)
+
+Go live in this order. The new Worker reads the 0009 views, so it must not be deployed before the migration.
+
+1. Apply 0009 (test branch first, then production), then run `npm run db:check`.
+2. Deploy the Worker.
+3. Run the forecast workflow by hand inside its window. It writes the HRES forecast (fc-1.1), the lake evaporation of
+   the last days and, when the ensemble is out, the range (ens-1.0). The 14:30 UTC run is there for the ensemble;
+   the main forecast skips itself then.
+4. Backfill evaporation once: `cd models && python -m koyna_model.evaporation --since 2017-01-02`
+   (needs `FORECAST_DATABASE_URL`).
+5. Deploy the website. Until steps 1 to 4 are done it says which parts are not available yet.
+
 ### Forecast live gate (Task 8 runbook)
 
 1. **Deploy order.** Slice 1 must be live first: 0005 applied and the FFS ingest running, so that
