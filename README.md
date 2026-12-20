@@ -30,20 +30,21 @@ Public forecasts are not official warnings.
 
 | Folder | What it is | Status |
 |---|---|---|
-| `apps/api` | The backend API (Cloudflare Worker, Hono) | 🟨 `/api/v1` reservoir + status, hourly FFS cron; tested, not deployed |
-| `apps/web` | The website (Next.js) | 🟨 "Reservoir now" built, shows live API data only; not deployed |
+| `apps/api` | The backend API (Cloudflare Worker, Hono) | ✅ live at https://koyna-rifs-edge.koyna-api.workers.dev: `/api/v1` and the hourly CWC ingest. The admin API is closed until its settings exist |
+| `apps/relay` | Passes CWC readings to the Worker from Vercel's Mumbai region | ✅ live since 2026-12-19 |
+| `apps/web` | The website (Next.js): public pages and `/admin` | 🟨 built, not deployed |
 | `packages/hydrology` | Hydrology + hydraulics in TypeScript: EAC, water balance, QC, spillway, outlet, routing | ✅ tested |
 | `packages/sources` | CWC FFS client and daily table | ✅ tested |
-| `packages/ingest` | FFS ingest (insert-if-changed) and derived inflow wb-1.0 | 🟨 tested offline, not run against Neon |
-| `packages/db` | Database: Alembic migrations (raw SQL), schema tests, `db:check` | 🟨 0001–0004 applied to Neon; 0005 only on the Neon test branch; 0006 (forecast) not applied anywhere |
-| `models/` | Python: forcing, GR4J, calibration, forecast rain bias, hydraulics port | 🟨 calibrated; Slice 2A forecast backend built, not deployed, has not run |
+| `packages/ingest` | FFS ingest (insert-if-changed) and derived inflow wb-1.0 | ✅ runs hourly in the Worker |
+| `packages/db` | Database: Alembic migrations (raw SQL), schema tests, `db:check` | ✅ Neon production is at revision 0010 |
+| `models/` | Python: forcing, GR4J, calibration, forecast rain bias, hydraulics port | ✅ calibrated; the forecast runs daily in GitHub Actions |
 | `scripts/` | One-off tools: FFS ingest to files, back-calc validation, curve builder | ✅ |
 | `studies/` | Numbered studies (question → method → result), aggregate metrics only | 001–004 done |
 | `docs/` | Project memory and design docs | — |
 | `data/` | Local data, git-ignored except `data/reference/` | — |
 | `neon.ts`, `neon/` | Neon services config (auth, realtime, functions, buckets) | 🟨 scaffold |
 
-Not created yet (later phases): `gis/` terrain pipeline, 3D viewer. HEC-RAS is dropped (DECISIONS 2026-12-11).
+Not created yet (later phase): `gis/` terrain pipeline. HEC-RAS is dropped (DECISIONS 2026-12-11).
 
 ## Read next
 
@@ -56,7 +57,7 @@ Not created yet (later phases): `gis/` terrain pipeline, 3D viewer. HEC-RAS is d
 
 ## Commands
 
-Requires Node 22+ and Python 3.12.
+Requires Node 24 (`.nvmrc`) and Python 3.12. Setting names are in `.env.example`.
 
 ```bash
 npm install

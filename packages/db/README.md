@@ -26,15 +26,16 @@ members of `neon_superuser` (per Neon docs; verify before Phase C), which bypass
 `rifs_forecast` is a NOLOGIN group role created by revision 0006. It may write `fc.*` and read
 `api.reservoir_daily`, nothing more. The planned login role is `rifs_forecast_worker in role rifs_forecast`;
 the user creates it in SQL with their own password (`create role rifs_forecast_worker login password '<your password>' in role rifs_forecast;`).
-Its connection string goes only into the GitHub Actions secret `FORECAST_DATABASE_URL`. Neither exists yet,
-and 0006 is not applied anywhere.
+Its connection string goes only into the GitHub Actions secret `FORECAST_DATABASE_URL`. Both exist and the forecast
+runs daily.
 
 `rifs_forecast` can read `fc.run`, insert into all `fc.*` tables, and update only `fc.run` rows whose status is
 not `ok` (RLS `using (status <> 'ok')`): an ok run is final. It cannot read the child tables back.
 
 ### Rain, range and evaporation (revision 0009)
 
-Go live in this order. The new Worker reads the 0009 views, so it must not be deployed before the migration.
+Go-live order. The Worker reads the 0009 views, so it must not be deployed before the migration. Steps 1 to 3 were done
+on 2026-12-20; 4 and 5 are open.
 
 1. Apply 0009 (test branch first, then production), then run `npm run db:check`.
 2. Deploy the Worker.
