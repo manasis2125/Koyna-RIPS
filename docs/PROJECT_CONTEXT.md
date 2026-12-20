@@ -119,12 +119,13 @@ Rules:
 | Path | What | Status |
 |---|---|---|
 | `apps/api` | Hono Worker API | 🟨 health, EAC, lookup, backcalc; `/api/v1/reservoir/daily`, `/reservoir/latest`, `/status` + hourly FFS cron (tested with fake db; not deployed, Hyperdrive ids are placeholders) |
-| `apps/web` | Next.js frontend | 🟨 Public site on live API data: home with the 3D map and figures, and pages for rain, rivers, lake, forecast, years, the project and the API. Not deployed. Admin and login not built |
+| `apps/web` | Next.js frontend | 🟨 Public site on live API data: home with the 3D map and figures, and pages for rain, rivers, lake, forecast, years, the project and the API. Not deployed. Admin part 1 built (Google sign-in, `/admin`), not deployed |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
 | `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 (`der.inflow`); `npm run backfill:ffs` local backfill | 🟨 run against Neon production by hand from a local computer; the hourly cloud fetch is blocked by CWC |
 | `packages/db` | Neon Postgres pool + `db:check` | ✅ linked; production at revision 0008 (0008 comes to git with PR 11) |
 | `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76); forecast backend `forecast_*.py` runs daily in GitHub Actions and writes to Neon |
+| Admin API | `/api/v1/admin` in `apps/api` (system state, run steps, log, API health and traffic, parameters, start ingest/forecast, runs, accuracy, data quality, database health, admin list); local demo `npm run dev:admin` | 🟨 tested against an in-process Postgres with the real migrations; closed (404) until its settings exist; SQL is revision 0010, not applied yet. Setup: `docs/ADMIN_SETUP.md` |
 | `scripts/` | ingest, validation, curve builder, hydraulics golden | ✅ |
 | `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
 | `gis/` (not created yet) | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
@@ -185,6 +186,8 @@ One Next.js app, route groups `(public)`, `(official)`, `(admin)`.
 | `/admin/audit` | Audit | Who changed what, when |
 | `/admin/settings` | Settings | Thresholds, release scenarios, units, feature flags |
 
+**Built (part 1, 2026-12-20):** `/admin` (control room), `/admin/runs` (ledger and each forecast run), `/admin/accuracy`, `/admin/data`, `/admin/database`, `/admin/users` (with the change log), `/admin/project`. The rest of this table is planned; order in `docs/DECISIONS.md` (2026-12-20).
+
 Scheduling lives in **Cloudflare Worker cron or GitHub Actions**, not Vercel Cron. The admin UI edits config and triggers runs; it does not own the clock.
 
 ## 12. Roles and auth
@@ -195,7 +198,7 @@ Scheduling lives in **Cloudflare Worker cron or GitHub Actions**, not Vercel Cro
 | `official` | Public + `/portal`: detailed history, exports, event reports |
 | `admin` | Everything + QC, runs, publish, users, settings, audit |
 
-- **Neon Auth** (Managed Better Auth), invite-only, no public signup. Email + password is the default proposal (pending confirmation).
+- **Neon Auth** (Managed Better Auth) with **Google sign-in only**, no public signup. Roles in `ops.admin_user`: `system_admin` (Satwik Udupi), `admin` (Manasi Sutar), `official` (read only; CWC and Maharashtra WRD `gov.in` addresses enter without an invitation). Anyone else sees a "no access" page.
 - Middleware guards `/admin/:path*` and `/portal/:path*`; every page/API re-checks role **server-side**.
 - RLS on all tables; public reads via `select`-only views; service-role key server-only.
 - Audit every admin mutation.
@@ -263,7 +266,7 @@ The order is deliberate: the ledger and its public presentation are defensible b
 | # | Question | Default / note |
 |---|---|---|
 | 1 | Degree, institution, submission deadline | **Unknown — blocks planning** |
-| 2 | Auth method | Email + password, invite-only |
+| 2 | Auth method | **Decided 2026-12-20:** Google through Neon Auth, invite-only list |
 | 3 | Who are "officials"; what do they see beyond public? | Invite-only; read-only + exports |
 | 4 | Show only high-saturation sub-basins? | Recommend show all 19 + filter; **do not implement hiding until confirmed** |
 | 5 | Hyetograph scope | All 19 small multiples vs selector; time step 15 min / hourly / daily |

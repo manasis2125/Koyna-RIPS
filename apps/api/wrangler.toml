@@ -26,3 +26,10 @@ id = "28d4ae746c784527b9b0f66e9698722e"
 [[hyperdrive]]
 binding = "HD_API"
 id = "a115206d2f034ff6bd39f913a7cd8da6"
+
+# Admin API (/api/v1/admin): closed (404) until both of these are set. The Hyperdrive config uses the
+# rifs_admin_api_worker login and must have caching off; NEON_AUTH_BASE_URL is the branch's Auth URL (not a secret)
+# and belongs under [vars] above. Steps: docs/ADMIN_SETUP.md.
+# [[hyperdrive]]
+# binding = "HD_ADMIN"
+# id = "<koyna-admin config id>"

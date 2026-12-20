@@ -1,6 +1,6 @@
 /** Hourly CWC FFS ingest, run from the Worker `scheduled` handler. */
 import type { ReservoirCurves } from "@koyna/hydrology";
-import { ingestFfs, windowStart, type Db, type Fetcher, type IngestCounts } from "@koyna/ingest";
+import { ingestFfs, stepLog, windowStart, type Db, type Fetcher, type IngestCounts } from "@koyna/ingest";
 
 /**
  * Re-fetch the last 10 IST days (CWC revises recent values) and recompute derived inflow over the same window.
@@ -12,6 +12,6 @@ export async function runScheduledIngest(
   now: Date,
   fetcher: Fetcher,
 ): Promise<{ status: string; counts: IngestCounts }> {
-  const r = await ingestFfs(db, { since: windowStart(now, 10), curves, now, fetcher });
+  const r = await ingestFfs(db, { since: windowStart(now, 10), curves, now, fetcher, steps: stepLog(db, "ingest") });
   return { status: r.status, counts: r.counts };
 }

@@ -109,7 +109,7 @@ def _run(conn, model_run_utc, status="ok", model="zz-test-model", version="v1", 
     ).fetchone()[0]
 
 
-HEAD = "0009"  # latest revision; bump with each new revision
+HEAD = "0010"  # latest revision; bump with each new revision
 
 # Test days sit in 1960 (IST is +05:30 then) so they never collide with real data on the branch.
 DAY = "1960-01-01"

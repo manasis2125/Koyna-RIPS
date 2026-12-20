@@ -26,6 +26,7 @@ import math
 import os
 import re
 import sys
+import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -202,11 +203,50 @@ class PgStore:
                     cur.executemany(SQL_INSERT_EVAP, [(rid, *r) for r in evap])
                 return rid
 
+    def step_begin(self, key, step):
+        return self._one("select ops.step_begin('forecast', %s, null, %s)", (key, step))[0]
+
+    def step_end(self, step_id, status, detail, error):
+        self._one("select ops.step_end(%s, %s, %s, %s)", (step_id, status, self._Jsonb(detail) if detail else None, error))
+
+    def step_link(self, key, run_id):
+        self._one("select ops.step_link(%s, %s)", (key, run_id))
+
     def write_failed(self, run):
         with self.conn.transaction():
             with self.conn.cursor() as cur:
                 cur.execute(SQL_UPSERT_FAILED, (run["model"], run["issued_at"], run["pipeline_version"],
                                                 run["model_run_utc"], self._Jsonb(run["inputs"])))
+
+
+class Steps:
+    """Writes what the run is doing to ops.run_step. Watching a run must never break it: every error is swallowed."""
+
+    def __init__(self, store: Any):
+        self._store = store if hasattr(store, "step_begin") else None
+        self._key, self._open = str(uuid.uuid4()), None
+
+    def _try(self, f: Callable[[Any], Any]) -> Any:
+        if self._store is None:
+            return None
+        try:
+            return f(self._store)
+        except Exception as e:  # e.g. the database does not have the table yet: stop trying
+            log.info("run steps not recorded: %s", _tag(e))
+            self._store = None
+            return None
+
+    def begin(self, step: str) -> None:
+        self.end()
+        self._open = self._try(lambda s: s.step_begin(self._key, step))
+
+    def end(self, detail: dict | None = None, error: str | None = None) -> None:
+        sid, self._open = self._open, None
+        if sid is not None:
+            self._try(lambda s: s.step_end(sid, "failed" if error else "ok", detail, error))
+
+    def link(self, run_id: int) -> None:
+        self._try(lambda s: s.step_link(self._key, run_id))
 
 
 # ---------------------------------------------------------------- run
@@ -224,6 +264,11 @@ def _f(v) -> float | None:
         return None
     v = float(v)
     return v if math.isfinite(v) else None
+
+
+def _round(v) -> float | None:
+    v = _f(v)
+    return None if v is None else round(v, 2)
 
 
 def _scaled(factor: float, v) -> float | None:
@@ -299,8 +344,9 @@ def _cold_days(present: set, start: date, t: date) -> list[date]:
 
 
 def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, hyd: dict,
-            model_run: datetime, cwc: dict | None, versions: dict) -> tuple[dict, list, list, list, list]:
+            model_run: datetime, cwc: dict | None, versions: dict, steps: Steps | None = None) -> tuple[dict, list, list, list, list]:
     """All network reads and model work for one run; returns (run state+inputs, rain, inflow, level, evaporation rows)."""
+    steps = steps or Steps(None)
     t = model_run.astimezone(timezone.utc).date()  # issue day: lead k = t+1+k (spec §6.1)
     if last_complete_cwc_day(now_utc) < t:
         raise RunError("issue_day_incomplete")
@@ -316,17 +362,24 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
     start_lag = 1 <= lag <= STALE_START_DAYS
     route = lag == 0
 
+    steps.begin("Warm up GR4J")
     ck_state, ck_day, cold, warm_from = _warm_state(refs, store, t, get)
     prov_start = (ck_day + timedelta(days=1)) if ck_day is not None else t
     prov_days = [prov_start + timedelta(days=i) for i in range((t - prov_start).days + 1)] if ck_day is not None else []
     if len(prov_days) > MAX_PROVISIONAL_DAYS:
         raise RunError("archive_lag")
 
+    steps.end({"cold_start": cold, "archive_until": _iso(ck_day) if ck_day else None, "provisional_days": len(prov_days)})
+
+    steps.begin("Fetch forecast rain")
     # one forecast request: leads 0..3 plus, if needed, the provisional days' short-lead rain
     now_d = now_utc.astimezone(timezone.utc).date()
     past_days = max(1, (now_d - prov_days[0]).days + 1) if prov_days else 1  # hours of day d start at d-1 02:30 UTC
     leads, past, unit_rain = forecast_window(get, refs.points, MODEL, model_run, past_days=past_days, units=refs.units)
 
+    steps.end({"rain_mm": [_round(v) for v in leads["rain_mm"]]})
+
+    steps.begin("Run GR4J")
     run_state = ck_state
     if prov_days:
         pp = past.reindex(prov_days)
@@ -340,7 +393,11 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
     et = [float(v) for v in leads["et0_mm"]]
     a_lake = float(np.interp(hhs, curve["elevation_m"], curve["area_km2"]))  # lake area at the start level
     inflow = forecast_inflow(refs, run_state, rain, et, a_lake, MODEL)
+    steps.end({"corrected_rain_mm": [_round(_scaled(refs.factors[MODEL][k], rain[k])) for k in range(LEADS)],
+               "inflow_cumecs": [_round(v) for v in inflow]})
+    steps.begin("Route the lake")
     scen = route_scenarios(hhs, inflow, fol, curve, hyd) if route else {}
+    steps.end({"start_level_m": hhs, "scenarios": sorted(scen)} if route else {"not_routed": "lake level is not from the issue day"})
 
     vt = [cwc_day_end_utc(d) for d in lead_days]
     rain_rows = [(SUBBASIN, vt[k], -1, _scaled(refs.factors[MODEL][k], rain[k]))
@@ -350,12 +407,14 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
                   for code in unit_rain.columns for k in range(LEADS)]
     inflow_rows = [(vt[k], -1, _f(inflow[k])) for k in range(LEADS)]
     evap_rows, evap_tag = [], None
+    steps.begin("Lake evaporation")
     try:  # the lake evaporation is a side product: its weather request must not fail the inflow forecast
         ew = lake_evaporation(get, refs.lake_points, MODEL, past_days=1)
         evap_rows = [(vt[k], _f(ew.get(d)), _volume(ew.get(d), a_lake)) for k, d in enumerate(lead_days)]
     except Exception as e:
         evap_tag = _tag(e)
         log.error("evaporation forecast not written: %s", evap_tag)
+    steps.end(error=evap_tag)
     level_rows, level_flags = [], {}
     for plan, steps in scen.items():
         level_flags[plan] = []
@@ -392,10 +451,14 @@ def run(db: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, h
     """One daily forecast run. Never raises for pipeline failures: returns status failed with a short tag."""
     if now_utc.tzinfo is None:
         raise ValueError("naive datetime not allowed; pass tz-aware")
+    steps = Steps(db)
+    steps.begin("Find weather run")
     try:
         mru = model_run_utc(get, MODEL, now_utc=now_utc)
+        steps.end({"weather_run": mru.isoformat()})
     except Exception as e:  # no model run time: fc.run.model_run_utc is NOT NULL, so no row can be written
         tag = _tag(e)
+        steps.end(error=tag)
         # A late trigger finds the 06 UTC run instead. That loses nothing if today's 00 UTC run is already stored.
         if tag == "stale_model_run" and not force:
             today = now_utc.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -413,15 +476,22 @@ def run(db: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, h
         if db.run_status(MODEL, mru, pv) == "ok":
             log.info("skip: already ok")
             return RunResult("skipped", None, "already_ok", mru)
+        steps.begin("Read lake level")
         cwc = db.latest_cwc(mru.astimezone(timezone.utc).date())
-        body, rain, inflow, level, evap = compute(db, get, now_utc, refs, curve, hyd, mru, cwc, versions or {})
+        steps.end({"cwc_day": _iso(cwc["day"]), "level_m": _f(cwc.get("level_m"))} if cwc else None)
+        body, rain, inflow, level, evap = compute(db, get, now_utc, refs, curve, hyd, mru, cwc, versions or {}, steps)
+        steps.begin("Save results")
         rid = db.write_ok({**base, **body}, rain, inflow, level, evap)
         if rid is None:
             log.info("skip: already ok")
+            steps.end()
             return RunResult("skipped", None, "already_ok", mru)
+        steps.end({"rain_rows": len(rain), "inflow_rows": len(inflow), "level_rows": len(level)})
+        steps.link(rid)
         return RunResult("ok", rid, None, mru)
     except Exception as e:
         tag = _tag(e)
+        steps.end(error=tag)
         if "pipeline_version" in base:
             try:
                 db.write_failed({**base, "inputs": {"error_tag": tag}})
