@@ -1,7 +1,7 @@
 # Koyna RIFS — Project Context (canonical)
 
 > **Read before changing anything.** `AGENTS.md` is the short binding brief; this file is the full context.
-> Last updated: **2026-12-19**. Update status and open questions when reality changes; append decisions to `docs/DECISIONS.md`.
+> Last updated: **2026-12-20**. Update status and open questions when reality changes; append decisions to `docs/DECISIONS.md`.
 > Older docs (`ARCHITECTURE.md`, `PROJECT_STRUCTURE.md`, `DATA_INVENTORY.md`) contain useful detail but some status lines are stale. When they disagree with this file, **this file wins**.
 
 ## 1. One sentence
@@ -108,7 +108,7 @@ GitHub Actions: forecast (Linux), GIS (Linux)
 ```
 
 Rules:
-- **Vercel:** UI + light server actions only; no long-running compute. One exception: `apps/relay` (Mumbai) passes CWC FFS readings to the Worker, because CWC does not reliably answer Cloudflare. Built and tested locally, not deployed (2026-12-19).
+- **Vercel:** UI + light server actions only; no long-running compute. One exception: `apps/relay` (Mumbai) passes CWC FFS readings to the Worker, because CWC does not reliably answer Cloudflare. Live since 2026-12-19.
 - **Worker:** versioned public API + scheduled ingestion + secure triggers.
 - **Actions:** Python model, GIS builds. Heavy jobs are `workflow_dispatch`, not per-request.
 - **Neon Postgres:** system of record for time series, runs, forecasts, users, audit.
@@ -118,19 +118,20 @@ Rules:
 
 | Path | What | Status |
 |---|---|---|
-| `apps/api` | Hono Worker API | 🟨 health, EAC, lookup, backcalc; `/api/v1/reservoir/daily`, `/reservoir/latest`, `/status` + hourly FFS cron (tested with fake db; not deployed, Hyperdrive ids are placeholders) |
+| `apps/api` | Hono Worker API | ✅ live: health, EAC, lookup, backcalc; `/api/v1` reservoir, rain, evaporation, forecast, status + hourly FFS cron through `apps/relay` |
+| `apps/relay` | CWC relay on Vercel, Mumbai | ✅ live since 2026-12-19 |
 | `apps/web` | Next.js frontend | 🟨 Public site on live API data: home with the 3D map and figures, and pages for rain, rivers, lake, forecast, years, the project and the API. Not deployed. Admin part 1 built (Google sign-in, `/admin`), not deployed |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
-| `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 (`der.inflow`); `npm run backfill:ffs` local backfill | 🟨 run against Neon production by hand from a local computer; the hourly cloud fetch is blocked by CWC |
-| `packages/db` | Neon Postgres pool + `db:check` | ✅ linked; production at revision 0008 (0008 comes to git with PR 11) |
+| `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 (`der.inflow`); `npm run backfill:ffs` local backfill | ✅ runs hourly in the Worker, through the Mumbai relay |
+| `packages/db` | Neon Postgres pool + `db:check` | ✅ linked; production at revision 0010 |
 | `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76); forecast backend `forecast_*.py` runs daily in GitHub Actions and writes to Neon |
-| Admin API | `/api/v1/admin` in `apps/api` (system state, run steps, log, API health and traffic, parameters, start ingest/forecast, runs, accuracy, data quality, database health, admin list); local demo `npm run dev:admin` | 🟨 tested against an in-process Postgres with the real migrations; closed (404) until its settings exist; SQL is revision 0010, not applied yet. Setup: `docs/ADMIN_SETUP.md` |
+| Admin API | `/api/v1/admin` in `apps/api` (system state, run steps, log, API health and traffic, parameters, start ingest/forecast, runs, accuracy, data quality, database health, admin list); local demo `npm run dev:admin` | 🟨 tested against an in-process Postgres with the real migrations; closed (404) until its settings exist; SQL (revision 0010) applied 2026-12-20. Setup: `docs/ADMIN_SETUP.md` |
 | `scripts/` | ingest, validation, curve builder, hydraulics golden | ✅ |
 | `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
 | `gis/` (not created yet) | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
 | `hecras/` | HEC-RAS runner | ❌ dropped 2026-12-11 |
-| `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (0001–0004 applied to production 2026-12-06, 0005–0007 on 2026-12-13, 0008 (telemetry codes, PR 11) on 2026-12-19) | 🟨 |
+| `packages/db/migrations/` | Alembic raw-SQL migrations, Neon Postgres + RLS (0001–0004 applied to production 2026-12-06, 0005–0007 on 2026-12-13, 0008 (telemetry codes) on 2026-12-19, 0009 and 0010 on 2026-12-20) | ✅ |
 | `docs/orw/` | thesis outline builder | 🟨 |
 | `.github/workflows/ci.yml` | typecheck + test + API build check + web build + no-literals guard | ✅ |
 
@@ -138,7 +139,7 @@ Rules:
 
 **Current model:** lumped daily GR4J calibrated on ECMWF IFS × rain multiplier **m = 1.49** (x1 582 mm, x3 20 mm, x4 1.86 d); validation 2025–26 KGE **0.76**, NSE **0.79** (3-day 0.86). Forecast-rain bias per lead day: ECMWF IFS primary (k ≈ 1.65–1.79), GFS secondary (k 2.5–3.6, weak NSE); inflow hindcast lead day 1/2/3 KGE **0.76/0.71/0.71** vs persistence 0.70/0.55/0.38. IMD is timing-only.
 
-**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) **no automatic CWC fetch works**: connections to CWC time out from Cloudflare and GitHub Actions, so new readings arrive only when someone loads them from a local computer; where the fetch should run is undecided, and when the stored level is too old the forecast is flagged `stale_start` and has inflow but no levels; (g) Slice 2A forecast runs daily (`.github/workflows/forecast.yml`); bias factors and band are optimistic (in-sample, day-0 lead mismatch) with a refit due before monsoon 2027; the public web app is not deployed; (h) auth, admin, forecast page, WebSockets, 3D, HAND, HEC-RAS not built.
+**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) the CWC fetch depends on one Vercel region (Mumbai); when the stored level is too old the forecast is flagged `stale_start` and has inflow but no levels; (g) Slice 2A forecast runs daily (`.github/workflows/forecast.yml`); bias factors and band are optimistic (in-sample, day-0 lead mismatch) with a refit due before monsoon 2027; the public web app is not deployed; (h) admin is built but not set up; WebSockets not built.
 
 ## 9. Hydrology invariants
 
