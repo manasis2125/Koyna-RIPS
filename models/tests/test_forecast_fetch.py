@@ -241,11 +241,20 @@ def test_http_4xx_no_retry_and_bad_json():
         urllib.request.urlopen = orig
 
 
+def test_unit_rain_uses_each_units_own_points():
+    w = pd.DataFrame({"unit": ["U-01", "U-02", "U-02"], "lat": [17.398945] * 3, "lon": [73.6837, 73.6837, 73.77049],
+                      "weight": [1.0, 0.5, 0.5]})
+    units = ff.forecast_window(lambda u: forecast_payload(1.0, 2.0), PTS, "ecmwf_ifs", RUN, units=w)[2]
+    assert list(units.index) == [date(2026, 12, 12 + k) for k in range(4)]
+    assert abs(units["U-01"].iloc[0] - 24.0) < 1e-9 and abs(units["U-02"].iloc[0] - 36.0) < 1e-9
+
+
 def test_forecast_window_past_days():
     # fixture starts at label 12-11T00:00: CWC day 12-11 lacks its first hours (NaN), lead rows unchanged
     urls = []
-    leads, past = ff.forecast_window(lambda u: (urls.append(u), forecast_payload())[1], PTS, "ecmwf_ifs025", RUN, past_days=3)
+    leads, past, units = ff.forecast_window(lambda u: (urls.append(u), forecast_payload())[1], PTS, "ecmwf_ifs025", RUN, past_days=3)
     assert "past_days=3" in urls[0]
+    assert units is None
     assert list(leads["lead_day"]) == [0, 1, 2, 3] and leads.equals(ff.forecast_daily(lambda u: forecast_payload(), PTS, "ecmwf_ifs025", RUN))
     assert list(past.columns) == ["rain_mm", "et0_mm"] and max(past.index) == date(2026, 12, 11)
     assert past["rain_mm"].isna().all()

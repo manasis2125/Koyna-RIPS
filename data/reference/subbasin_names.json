@@ -1,0 +1,24 @@
+{
+  "_source": "Names from OpenStreetMap (ODbL, © OpenStreetMap contributors), read 2026-12-19. Our 19 sub-basins have no official names. Each takes the best-known named feature inside it: a hill fort, hill or river first, then a town, then a village. 'near' means OpenStreetMap has no named place inside and the name is of the nearest one.",
+  "names": {
+    "U-01": { "name": "Navja", "kind": "village" },
+    "U-02": { "name": "Vajegaon", "kind": "village" },
+    "U-03": { "name": "Dicholi", "kind": "village" },
+    "U-04": { "name": "Gojegaon", "kind": "village" },
+    "U-05": { "name": "Aral", "kind": "village" },
+    "U-06": { "name": "Savarat", "kind": "village" },
+    "U-07": { "name": "Vankusawade", "kind": "village" },
+    "U-08": { "name": "Vasota", "kind": "fort hill" },
+    "U-09": { "name": "Kas", "kind": "near" },
+    "U-10": { "name": "Khirkinde", "kind": "near" },
+    "U-11": { "name": "Kusapur", "kind": "village" },
+    "U-12": { "name": "Bamnoli", "kind": "village" },
+    "U-13": { "name": "Parvat", "kind": "hill" },
+    "U-14": { "name": "Chakdev", "kind": "hill" },
+    "U-15": { "name": "Solshi", "kind": "river" },
+    "U-16": { "name": "Tapola", "kind": "village" },
+    "U-17": { "name": "Makrandgad", "kind": "fort hill" },
+    "U-18": { "name": "Mahabaleshwar", "kind": "town" },
+    "U-19": { "name": "Pratapgad", "kind": "fort hill" }
+  }
+}

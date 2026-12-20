@@ -1,5 +1,6 @@
 import { METHOD_VERSION } from "@koyna/ingest";
 import { Hono } from "hono";
+import subbasins from "../../../../data/reference/subbasin_names.json";
 import { queryRunner, type GetDb } from "./v1.js";
 
 /**
@@ -9,11 +10,13 @@ import { queryRunner, type GetDb } from "./v1.js";
  * no public route serves them.
  */
 
-const MODEL = "ecmwf_ifs025"; // the one model the daily pipeline runs (global constraints)
+const MODEL = "ecmwf_ifs"; // IFS HRES 9 km, the main daily run
+const ENSEMBLE = "ecmwf_ifs025_ensemble"; // 51 members, percentiles only
 const LEADS = [0, 1, 2, 3] as const;
+const NAMES: Record<string, { name: string } | undefined> = subbasins.names;
 const MIN_NSE_N = 5; // NSE over fewer days is noise, not skill
 const CWC_SOURCE = "CWC FFS 032-UKDPUNE";
-const FORECAST_SOURCE = "Koyna RIFS forecast: ECMWF IFS 0.25° (Open-Meteo), bias-corrected rain, lumped GR4J";
+const FORECAST_SOURCE = "Koyna RIFS forecast: ECMWF IFS HRES 9 km (Open-Meteo), bias-corrected rain, lumped GR4J; range from the ECMWF IFS ensemble";
 const NOTE =
   "Forecast, not an official warning. The level scenarios are what-if levels with ALL SPILLWAY GATES CLOSED and no " +
   "lake evaporation, not predictions of what the dam operator will do: current_release holds the last measured CWC " +
@@ -29,6 +32,13 @@ const SCENARIOS = {
   },
   no_spill: { release: "zero release (upper bound)", gates: "all spillway gates closed", evaporation_mm: 0, kind: "what_if" },
 };
+const RANGE_NOTE =
+  "p10 to p90 of the ECMWF ensemble (51 members), each run through the same GR4J model. Spread of the weather forecast " +
+  "only: errors of the runoff model and of the start state are not in it, and it has not been checked against past " +
+  "monsoons. det (HRES) can lie outside it.";
+const EVAPORATION_NOTE =
+  "Penman open-water evaporation from ECMWF weather over the lake. No lake heat storage, so October to February is " +
+  "probably too low. Not used in the level scenarios.";
 const DISCLAIMER = "Public forecast, not an official warning";
 const AUTHORITY = { name: "CWC Flood Forecasting System", url: "https://ffs.india-water.gov.in/" };
 /**
@@ -51,7 +61,8 @@ const NO_LEVEL_REASONS = ["stale_start", "start_lag"];
 const DERIVED_EXCLUDED = ["time_gap"];
 
 const LATEST_LABELS = {
-  det: "forecast", level_m: "forecast", storage_mcm: "forecast", frl_m: "reference",
+  det: "forecast", p10: "forecast", p50: "forecast", p90: "forecast", rain_mm: "forecast",
+  evaporation_mm: "forecast", evaporation_mcm: "forecast", level_m: "forecast", storage_mcm: "forecast", frl_m: "reference",
   mwl_m: "reference", current_release_cumecs: "measured", age_days: "run_metadata",
 };
 /** Where the start state and the current_release scenario come from (the release value is data.run.current_release_cumecs). */
@@ -59,6 +70,7 @@ const LATEST_OBSERVATIONS = {
   start_level: { label: "measured", source: CWC_SOURCE, code: "HHS" },
   release: { label: "measured", source: CWC_SOURCE, code: "FOL", fallback_code: "FOU" },
 };
+const CATCHMENT = "catchment";
 const FC_VS_MEASURED = "forecast_vs_measured";
 const FC_VS_DERIVED = "forecast_vs_derived";
 export const SKILL_LABELS = {
@@ -75,9 +87,16 @@ export const OBSERVATIONS = {
 const LATEST_SQL = `select model, model_run_utc, issued_at, pipeline_version, cwc_day::text as cwc_day, lead_day,
        quantile_pct, inflow_cumecs, release_plan, level_m, storage_mcm, flags, current_release_cumecs
   from api.forecast_latest
- where model = $1
-   and quantile_pct = -1
+ where (model = $1 and quantile_pct = -1)
+    or (model = $2 and quantile_pct in (10, 50, 90))
  order by cwc_day, release_plan nulls first, quantile_pct`;
+
+const RAIN_SQL = `select model, model_run_utc, cwc_day::text as cwc_day, lead_day, subbasin, quantile_pct, rain_mm,
+       evaporation_mm, evaporation_mcm
+  from api.forecast_rain_latest
+ where (model = $1 and quantile_pct = -1)
+    or (model = $2 and quantile_pct in (10, 50, 90))
+ order by subbasin nulls last, cwc_day, quantile_pct`;
 
 // One row per (model run, CWC day): a forced re-run (new pipeline_version) of the same model run must not count
 // a day twice, so the newest run wins.
@@ -117,7 +136,19 @@ interface SkillRow {
   derived_flags: string[] | null;
 }
 
-interface InflowStep { cwc_day: string; lead_day: number; det: number | null }
+interface Range { p10: number; p50: number; p90: number }
+interface Step { cwc_day: string; lead_day: number; det: number | null; range: Range | null }
+export interface RainRow {
+  model: string;
+  model_run_utc: string | Date;
+  cwc_day: string;
+  lead_day: number;
+  subbasin: string | null;
+  quantile_pct: number;
+  rain_mm: number | null;
+  evaporation_mm: number | null;
+  evaporation_mcm: number | null;
+}
 interface LevelStep { cwc_day: string; lead_day: number; level_m: number | null; storage_mcm: number | null; flags: string[] }
 
 const DAY_MS = 86_400_000;
@@ -140,16 +171,40 @@ export function staleness(issue: string | null, nowMs: number = Date.now()): { a
   return { age_days: age, stale: age > STALE_AFTER_DAYS };
 }
 
-/** Shape the latest-run rows: inflow by CWC day (det) and the two level scenarios. */
-export function shapeLatest(rows: LatestRow[]) {
+const sameRun = (a: string | Date, b: string | Date) => new Date(a).getTime() === new Date(b).getTime();
+
+/** Percentiles per CWC day; a day needs all three, so half a range is never shown. */
+function ranges<R extends { cwc_day: string; quantile_pct: number }>(rows: R[], value: (r: R) => number | null): Map<string, Range> {
+  const by = new Map<string, Map<number, number>>();
+  for (const r of rows) {
+    const v = value(r);
+    if (isNum(v)) (by.get(r.cwc_day) ?? by.set(r.cwc_day, new Map()).get(r.cwc_day)!).set(r.quantile_pct, v);
+  }
+  return new Map([...by].filter(([, q]) => q.size === 3).map(([d, q]) => [d, { p10: q.get(10)!, p50: q.get(50)!, p90: q.get(90)! }]));
+}
+
+/**
+ * Shape the latest run: inflow by CWC day, the two level scenarios, rain per catchment and sub-basin, lake evaporation.
+ * The ensemble range is attached only when it comes from the same model run: yesterday's spread around today's line
+ * would look like one forecast.
+ */
+export function shapeLatest(all: LatestRow[], allRain: RainRow[] = []) {
+  const rows = all.filter((r) => r.model === MODEL);
   const first = rows[0];
   if (!first) return null;
+  const ens = all.filter((r) => r.model === ENSEMBLE && r.release_plan === null && sameRun(r.model_run_utc, first.model_run_utc));
+  const inflowRange = ranges(ens, (r) => r.inflow_cumecs);
+  const rainRows = allRain.filter((r) => sameRun(r.model_run_utc, first.model_run_utc));
+  const rainRange = ranges(rainRows.filter((r) => r.model === ENSEMBLE && r.subbasin === CATCHMENT), (r) => r.rain_mm);
+  const rainSteps = (code: string) => rainRows.filter((r) => r.model === MODEL && r.subbasin === code);
+  const codes = [...new Set(rainRows.filter((r) => r.model === MODEL).map((r) => r.subbasin))]
+    .filter((c): c is string => c !== null && c !== CATCHMENT).sort();
   const runFlags = [...new Set(rows.flatMap((r) => (r.flags ?? []).filter((f) => RUN_FLAGS.has(f))))].sort();
-  const inflow = new Map<string, InflowStep>();
+  const inflow = new Map<string, Step>();
   const level: { current_release: LevelStep[]; no_spill: LevelStep[] } = { current_release: [], no_spill: [] };
   for (const r of rows) {
     if (r.release_plan === null) {
-      const s = inflow.get(r.cwc_day) ?? { cwc_day: r.cwc_day, lead_day: r.lead_day, det: null };
+      const s = inflow.get(r.cwc_day) ?? { cwc_day: r.cwc_day, lead_day: r.lead_day, det: null, range: inflowRange.get(r.cwc_day) ?? null };
       if (r.quantile_pct === -1) s.det = r.inflow_cumecs;
       inflow.set(r.cwc_day, s);
     } else if (r.quantile_pct === -1) {
@@ -167,6 +222,12 @@ export function shapeLatest(rows: LatestRow[]) {
       current_release_cumecs: isNum(first.current_release_cumecs) ? first.current_release_cumecs : null,
     },
     inflow: [...inflow.values()],
+    rain: rainSteps(CATCHMENT).map((r): Step => ({ cwc_day: r.cwc_day, lead_day: r.lead_day, det: r.rain_mm, range: rainRange.get(r.cwc_day) ?? null })),
+    rain_by_subbasin: codes.map((code) => ({
+      code, name: NAMES[code]?.name ?? null, steps: rainSteps(code).map((r) => ({ cwc_day: r.cwc_day, lead_day: r.lead_day, rain_mm: r.rain_mm })),
+    })),
+    evaporation: rainRows.filter((r) => r.model === MODEL && r.subbasin === null)
+      .map((r) => ({ cwc_day: r.cwc_day, lead_day: r.lead_day, evaporation_mm: r.evaporation_mm, evaporation_mcm: r.evaporation_mcm })),
     level: hasLevel ? level : null,
     level_unavailable_reason: hasLevel ? null : (NO_LEVEL_REASONS.find((f) => runFlags.includes(f)) ?? "no_level_rows"),
   };
@@ -234,16 +295,17 @@ export function forecastRoutes(getDb: GetDb) {
   });
 
   app.get("/latest", async (c) => {
-    const rows = await run<LatestRow>(LATEST_SQL, [MODEL]);
-    const data = shapeLatest(rows);
-    const issue = issueDay(rows);
+    const models = [MODEL, ENSEMBLE];
+    const [rows, rain] = await Promise.all([run<LatestRow>(LATEST_SQL, models), run<RainRow>(RAIN_SQL, models)]);
+    const data = shapeLatest(rows, rain);
+    const issue = issueDay(rows.filter((r) => r.model === MODEL));
     c.header("Cache-Control", "public, max-age=300");
     return c.json({
       data,
       meta: meta(LATEST_LABELS, data?.run.pipeline_version ?? null, {
         issue_day: issue, ...staleness(issue), stale_rule: `age_days = today (IST) - issue_day; stale when > ${STALE_AFTER_DAYS}`,
         frl_m: FRL_M, frl_source: FRL_SOURCE, mwl_m: MWL_M, mwl_source: MWL_SOURCE, scenarios: SCENARIOS,
-        observations: LATEST_OBSERVATIONS,
+        observations: LATEST_OBSERVATIONS, range_note: RANGE_NOTE, evaporation_note: EVAPORATION_NOTE,
       }),
     });
   });

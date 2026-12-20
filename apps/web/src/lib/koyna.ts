@@ -6,9 +6,9 @@
  * absent (for example a frontend-only deploy) every accessor returns null and the UI shows an honest
  * "reference data unavailable" state instead of inventing values.
  */
-import { loadHydraulicsParams, type HydraulicsParams } from "@koyna/hydrology";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { buildLake, type LakeModel } from "./lake.js";
 
 export interface KoynaReference {
   dam: { name: string; reservoir: string; location: string };
@@ -126,32 +126,24 @@ export function getOfficialEac(): OfficialEacPoint[] | null {
   return (eacCache = points);
 }
 
-let hydraulicsCache: HydraulicsParams | null | undefined;
+let lakeCache: LakeModel | null | undefined;
 
-export function getHydraulicsParams(): HydraulicsParams | null {
-  if (hydraulicsCache !== undefined) return hydraulicsCache;
-  const dir = referenceDir();
-  if (!dir) return (hydraulicsCache = null);
-  const file = path.join(dir, "koyna_hydraulics.json");
-  if (!existsSync(file)) return (hydraulicsCache = null);
-  hydraulicsCache = loadHydraulicsParams(JSON.parse(readFileSync(file, "utf8")));
-  return hydraulicsCache;
+/** Curves, spread by level and dam sizes for the lake panel and the 3D map. */
+export function getLake(): LakeModel | null {
+  if (lakeCache !== undefined) return lakeCache;
+  const dir = referenceDir(), curve = getCurve(), table = getOfficialEac(), spreadFile = dir && path.join(dir, "koyna_lake_spread.csv");
+  if (!dir || !curve || !table || !spreadFile || !existsSync(spreadFile)) return (lakeCache = null);
+  const json = (name: string) => JSON.parse(readFileSync(path.join(dir, name), "utf8"));
+  const raw = json("koyna_salient_features.json");
+  const spread = readFileSync(spreadFile, "utf8").trim().split(/\r?\n/).slice(1).map((l) => { const [level, area] = l.split(",").map(Number); return { level: level!, area: area! }; });
+  return (lakeCache = buildLake(curve, table, spread, json("koyna_hydraulics.json"), {
+    length_m: raw.dam.length_m, height_m: raw.dam.max_height_above_foundation_m, gross_mcm: raw.storage.gross_mcm, live_mcm: raw.storage.live_mcm, design_cumecs: raw.design_inflow_cumecs,
+    foot_m: raw.levels_m.deepest_foundation, mddl: raw.levels_m.mddl, full: raw.levels_m.frl_cwc_ffs_operational, mwl: raw.levels_m.mwl,
+  }));
 }
 
-/** Fixed dam levels and gate sizes for drawings. Plain data: safe to pass to client components. */
-export interface DamGeometry {
-  frl: number;
-  mwl: number;
-  mddl: number;
-  spillwayCrest: number;
-  topOfBund: number;
-  gates: number;
-  gateWidthM: number;
-  gateHeightM: number;
-  percent: number;
-}
-
-export function damGeometry(r: KoynaReference, h: HydraulicsParams): DamGeometry {
-  const { gates, gateWidthM, gateHeightM } = h.spillway;
-  return { ...r.levels, gates, gateWidthM, gateHeightM, percent: 100 };
+/** A reference file as text. Callers must check the name against a fixed list first. */
+export function referenceFile(name: string): string | null {
+  const dir = referenceDir(), file = dir && path.join(dir, name);
+  return file && existsSync(file) ? readFileSync(file, "utf8") : null;
 }

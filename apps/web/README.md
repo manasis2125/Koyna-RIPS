@@ -1,6 +1,6 @@
-# apps/web — Koyna Dam "reservoir now" (Next.js, Vercel)
+# apps/web — Koyna public dashboard (Next.js, Vercel)
 
-Public page that shows only live data from the Koyna RIFS API (`/api/v1`). No figure is hardcoded:
+Public site that shows only live data from the Koyna RIFS API (`/api/v1`). No figure is hardcoded:
 every number comes from the API, and `npm run check:no-literals` fails the build check if a `.tsx` file
 contains a numeric literal (other than 0 and 1, or inside `className`).
 
@@ -8,22 +8,38 @@ contains a numeric literal (other than 0 and 1, or inside `className`).
 
 | Path | What |
 |---|---|
-| `/` | Level, live storage, inflow, release; history for the season, 30 or 7 days, the 2019 and 2021 floods, or everything |
-| `/forecast` | 4-day inflow and what-if levels. Basic numbers only: no band, no skill |
-| `/hydraulics` | What-if spillway release and storage, computed by `@koyna/hydrology` (hyd-1.0, unvalidated) |
-| `/about`, `/api` | Labels, sources, limits; public endpoints |
+| `/` | The 3D map with today's figures around it, the next days, and the way into the chapters |
+| `/rain`, `/rivers`, `/lake` | Rain by day and sub-basin; streams, sub-basins and what-if flooding; the lake at any level, its curves, the dam, evaporation |
+| `/forecast`, `/years` | Forecast with its range; every monsoon since 2017. `/years?year=2021` opens a year |
+| `/about` | Labels, sources, limits |
+| `/api` | API reference drawn from `apps/api/openapi.json`, with a Run button per endpoint |
+| `/live/*` | Passes Run to the documented endpoints only; `/openapi.json` is the spec file |
 | `/data.csv?range=30\|120\|365\|all` | Exactly the API rows |
+
+`/hydraulics` redirects to `/lake`. Design: `docs/superpowers/specs/2026-12-19-public-dashboard-design.md`.
+The pages are pure functions of four API results (`src/lib/load.ts`) in `src/components/dashboard/Dashboard.tsx`. What the
+map plays, and the figures beside it, is in `src/lib/runs.ts`; the three.js scene is `src/lib/scene3d.ts`, its basemaps
+`src/lib/basemap.ts` (Esri and OpenStreetMap tiles, fetched by the visitor's browser, credit always on screen).
 
 Rules the code keeps:
 
-- Every number carries a `measured`, `derived`, `forecast` or `missing` chip. If an API call fails, the page says so and shows no numbers.
+- Every number is marked measured (dot), derived (ring), forecast (dotted ring) or missing. The history and forecast calls fail separately; a failed one shows a sentence and no numbers.
 - Missing days are gaps. Negative derived inflow is drawn below zero and marked, never clipped. FIN = 0 means "not computed".
-- Level typos caught by `qcDaily` are left off the chart and listed under it with their value and date.
+- Level typos caught by `qcDaily` are left off the charts and listed on the page with their value and date.
 - "Storage" is live storage, the datum of CWC's STR and the capacity table. "Percent full" is live storage divided by live storage at the operational FRL (659.43 m).
-- The freshness badge follows the newest *level*, not the newest reading of any code.
+- An old *level* turns the headline to the past tense with its date, whatever other codes have arrived. A forecast past the API's stale rule is named, not shown.
+- The p10–p90 range is shown only with the sentence that says what it leaves out. Forecast skill and past runs belong to the admin dashboard.
+- The monsoon replay on the map is model rain, marked derived, and says "Replay, not today". Moving rain and streams are drawing only; they stop with the checkbox and start off when the reader prefers reduced motion.
+- Raising the streams (HAND) is a what-if: the same rise everywhere, derived, never shown as a forecast.
+- Only a gauge that publishes readings is drawn on the map.
 - `check:no-literals` exempts `components/ui` (styles) and files starting with `// no-literals: <reason>` (drawings).
 
 Dam constants and the storage curve are read from `data/reference/` on the server.
+
+The map data (`src/data/map.json`, `src/data/monsoon-rain.json`, `public/map/relief.webp`) comes from
+`cd models && python -m koyna_model.export_web_map`, and the 3D scene (`public/scene/`, `src/data/hand.json`) from
+`koyna_model.delineate` and `koyna_model.export_web_scene`. All need the local `data/` folder. Run it again after each
+monsoon or when the GIS changes.
 
 ## Run
 

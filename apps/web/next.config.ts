@@ -6,6 +6,12 @@ const config: NextConfig = {
   // Dam constants and the storage curve are read from data/reference at run time, so ship them with the server.
   outputFileTracingRoot: path.resolve(process.cwd(), "../.."),
   outputFileTracingIncludes: { "/**": ["../../data/reference/**"] },
+  // Old addresses.
+  async redirects() {
+    return [
+      { source: "/hydraulics", destination: "/lake", permanent: false },
+    ];
+  },
   transpilePackages: ["@koyna/hydrology"],
   // Turbopack (the Next 16 default) cannot map `./x.js` to `./x.ts`, so dev and build run on webpack (--webpack).
   webpack(cfg: { resolve: { extensionAlias?: Record<string, string[]> } }) {

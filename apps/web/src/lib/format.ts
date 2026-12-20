@@ -4,7 +4,7 @@ const IST_OFFSET_MS = 5.5 * 3_600_000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Display precision per quantity. CWC reports level to cm; flows and storage to 0.1. */
-export const DECIMALS = { level: 2, storage: 1, tmc: 2, flow: 1 } as const;
+export const DECIMALS = { level: 2, storage: 1, tmc: 2, flow: 1, rain: 1 } as const;
 
 /** Placeholder for a missing value. Missing stays missing: never shown as zero. */
 export const MISSING = "—";
@@ -75,19 +75,18 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
 
-export type VolumeUnit = "MCM" | "TMC";
-
-export function parseVolumeUnit(raw: string | null | undefined): VolumeUnit {
-  return raw?.toUpperCase() === "TMC" ? "TMC" : "MCM";
+/** `YYYY-MM-DD` → `D Mon` for axis ticks and dates whose year is already on screen. */
+export function formatDayTick(day: string): string {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(day);
+  return m ? `${Number(m[2])} ${MONTHS[Number(m[1]) - 1]}` : day;
 }
 
-export const volumeDigits = (unit: VolumeUnit): number => (unit === "TMC" ? DECIMALS.tmc : 0);
-
-export function convertMcm(valueMcm: number | null | undefined, unit: VolumeUnit): number | null {
-  if (valueMcm === null || valueMcm === undefined) return null;
-  return unit === "TMC" ? mcmToTmc(valueMcm) : valueMcm;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export function formatWeekday(day: string): string {
+  return `${WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()]} ${formatDayTick(day)}`;
 }
 
-export function vol(valueMcm: number | null | undefined, unit: VolumeUnit): string {
-  return `${num(convertMcm(valueMcm, unit), volumeDigits(unit))} ${unit}`;
+/** Storage in words the public uses, with TMC because that is how Maharashtra reports dams. */
+export function storageText(mcm: number | null): string {
+  return mcm === null ? MISSING : `${num(mcm)} million m³ (${num(mcmToTmc(mcm), 1)} TMC)`;
 }

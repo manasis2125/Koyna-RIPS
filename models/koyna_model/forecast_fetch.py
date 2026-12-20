@@ -91,42 +91,52 @@ def model_run_utc(get: GetJson, model: str = "ecmwf_ifs025", *, now_utc: datetim
     return run
 
 
-def _hourly(get: GetJson, base: str, pts: pd.DataFrame, extra: dict) -> pd.DataFrame:
-    """Weighted catchment hourly series (index = hour END, UTC). NaN where any point lacks the hour."""
-    parts: list[pd.DataFrame] = []
+def fetch_points(get: GetJson, base: str, pts: pd.DataFrame, extra: dict, hourly: tuple[str, ...] = VARS) -> list[dict]:
+    """The raw `hourly` object of every point, in the order of pts."""
+    out: list[dict] = []
     for i in range(0, len(pts), CHUNK):
         ch = pts.iloc[i:i + CHUNK]
         q = urllib.parse.urlencode({
             "latitude": ",".join(f"{v:.6f}" for v in ch.lat),
             "longitude": ",".join(f"{v:.6f}" for v in ch.lon),
-            "hourly": ",".join(VARS), "timezone": "GMT", **extra})
+            "hourly": ",".join(hourly), "timezone": "GMT", **extra})
         data = _call(get, f"{base}?{q}")
         objs = data if isinstance(data, list) else [data]
         if len(objs) != len(ch):
             raise FetchError("bad_shape")
-        for cw, o in zip(ch.cw, objs):
-            try:
-                h = o["hourly"]  # type: ignore[index]
-                t = pd.to_datetime(h["time"], utc=True)  # label = hour end
-                frame = pd.DataFrame({v: pd.to_numeric(pd.Series(h[v], dtype="float64")).to_numpy()
-                                      for v in VARS}, index=t)
-            except (KeyError, TypeError, ValueError):
-                raise FetchError("bad_shape") from None
-            parts.append(frame.assign(_cw=float(cw)))
-    allp = pd.concat(parts)
-    out = {}
-    for v in VARS:
-        w = allp[v] * allp["_cw"]
-        n = allp[v].notna().groupby(level=0).sum()
-        s = w.groupby(level=0).sum(min_count=1)
-        out[v] = s.where(n == len(pts))  # every point must have the hour
-    return pd.DataFrame(out).sort_index()
+        for o in objs:
+            if not isinstance(o, dict) or not isinstance(o.get("hourly"), dict):
+                raise FetchError("bad_shape")
+            out.append(o["hourly"])
+    return out
 
 
-def _daily(hr: pd.DataFrame) -> pd.DataFrame:
+def point_frame(h: dict, cols: tuple[str, ...] | list[str]) -> pd.DataFrame:
+    """Hourly columns of one point as floats, index = hour END (UTC)."""
+    try:
+        return pd.DataFrame({v: pd.to_numeric(pd.Series(h[v], dtype="float64")).to_numpy() for v in cols},
+                            index=pd.to_datetime(h["time"], utc=True))
+    except (KeyError, TypeError, ValueError):
+        raise FetchError("bad_shape") from None
+
+
+def weighted(frames: list[pd.DataFrame], weights) -> pd.DataFrame:
+    """Weighted sum over points per hour and column. NaN where any point lacks the hour."""
+    allp = pd.concat([f.assign(_w=float(w)) for f, w in zip(frames, weights)])
+    cols = [c for c in allp.columns if c != "_w"]
+    g = allp[cols].mul(allp["_w"], axis=0).groupby(level=0).sum(min_count=1)
+    return g.where(allp[cols].notna().groupby(level=0).sum() == len(frames)).sort_index()
+
+
+def _hourly(get: GetJson, base: str, pts: pd.DataFrame, extra: dict) -> pd.DataFrame:
+    """Weighted catchment hourly series (index = hour END, UTC). NaN where any point lacks the hour."""
+    return weighted([point_frame(h, VARS) for h in fetch_points(get, base, pts, extra)], pts.cw)
+
+
+def daily_sums(hr: pd.DataFrame) -> pd.DataFrame:
     """Hour-end series -> CWC-day sums; NaN unless all 24 hours present (per variable)."""
     if hr.empty:
-        return pd.DataFrame(columns=list(VARS), index=pd.Index([], name="date"))
+        return pd.DataFrame(columns=list(hr.columns), index=pd.Index([], name="date"))
     day = cwc_day_of(pd.Series(hr.index, index=hr.index))
     g = hr.groupby(day.to_numpy())
     s = g.sum(min_count=1)
@@ -137,27 +147,42 @@ def _daily(hr: pd.DataFrame) -> pd.DataFrame:
 
 
 def forecast_window(get: GetJson, points: pd.DataFrame, model: str, run_init: datetime,
-                    past_days: int = 1) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """One forecast request -> (leads, past).
+                    past_days: int = 1, units: pd.DataFrame | None = None,
+                    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame | None]:
+    """One forecast request -> (leads, past, unit_rain).
 
     leads: CWC-day rain/ET0 for leads 0..3 (columns rain_mm, et0_mm, lead_day; NaN where incomplete).
     past: CWC days up to and including the run's UTC date (columns rain_mm, et0_mm; NaN where incomplete).
     The past days are what Open-Meteo stitches from the earliest hours of recent runs, i.e. short-lead
     forecast rain: the pipeline uses them, flagged provisional_forcing, only for days the archive lacks yet.
     past_days >= 1 so a late run still sees lead 0's first hours.
+    unit_rain: raw lead rain (mm) per sub-basin, index = CWC day, one column per unit code; None without `units`
+    (columns unit, lat, lon, weight; the weights of one unit sum to 1 and use the same grid points).
     """
     if past_days < 1:
         raise ValueError("past_days must be >= 1")
-    hr = _hourly(get, FORECAST_API, points,
-                 {"models": model, "past_days": int(past_days), "forecast_days": 6})
-    day = _daily(hr).rename(columns=OUT_COLS)
+    frames = [point_frame(h, VARS) for h in fetch_points(
+        get, FORECAST_API, points, {"models": model, "past_days": int(past_days), "forecast_days": 6})]
+    hr = weighted(frames, points.cw)
+    day = daily_sums(hr).rename(columns=OUT_COLS)
     base = run_init.astimezone(timezone.utc).date()
     idx = [base + timedelta(days=1 + k) for k in range(4)]
     out = day.reindex(idx)
     out.index.name = "date"
     out["lead_day"] = [lead_of(run_init, d) for d in idx]
     past = day[day.index <= base][["rain_mm", "et0_mm"]]
-    return out[["rain_mm", "et0_mm", "lead_day"]], past
+    return out[["rain_mm", "et0_mm", "lead_day"]], past, _unit_rain(frames, points, units, idx)
+
+
+def _unit_rain(frames: list[pd.DataFrame], points: pd.DataFrame, units: pd.DataFrame | None, days: list[date]) -> pd.DataFrame | None:
+    if units is None:
+        return None
+    at = {(round(la, 6), round(lo, 6)): i for i, (la, lo) in enumerate(zip(points.lat, points.lon))}
+    out = {}
+    for code, g in units.groupby("unit"):
+        idx = [at[(round(la, 6), round(lo, 6))] for la, lo in zip(g.lat, g.lon)]
+        out[code] = daily_sums(weighted([frames[i][["precipitation"]] for i in idx], g.weight))["precipitation"].reindex(days)
+    return pd.DataFrame(out)
 
 
 def forecast_daily(get: GetJson, points: pd.DataFrame, model: str, run_init: datetime) -> pd.DataFrame:
@@ -171,6 +196,6 @@ def archive_daily(get: GetJson, points: pd.DataFrame, start: date, end: date) ->
     hr = _hourly(get, ARCHIVE_API, points, {
         "models": "ecmwf_ifs",
         "start_date": (start - timedelta(days=1)).isoformat(), "end_date": end.isoformat()})
-    day = _daily(hr).rename(columns=OUT_COLS).dropna()
+    day = daily_sums(hr).rename(columns=OUT_COLS).dropna()
     day = day[(day.index >= start) & (day.index <= end)]
     return day[["rain_mm", "et0_mm"]]

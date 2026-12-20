@@ -27,7 +27,7 @@ def test_band_ordered():
 
 def test_no_cwc_columns():
     files = list(REF.iterdir())
-    assert len(files) == 4
+    assert len(files) == 6
     for f in files:
         t = f.read_text(encoding="utf-8")
         for bad in ("cwc_", "FIN", "HHS", "clientIpAddress"):
