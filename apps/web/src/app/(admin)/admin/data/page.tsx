@@ -17,7 +17,7 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
       <PageTitle title="Data quality" asOf={r.meta.generated_at}>
         {STATION_LINE}. Every calendar day up to yesterday is counted. {CWC_DAY_NOTE} A dash means missing; nothing is filled in.
       </PageTitle>
-      <Card title="Missing days by year" subtitle="Choose a year to list its days." padded={false}>
+      <Card className="rounded-2xl" title="Missing days by year" subtitle="Choose a year to list its days." padded={false}>
         <DataTable
           empty="No readings are stored yet."
           columns={[{ head: "Year" }, { head: "Days", right: true }, { head: "No level", label: "measured", right: true },
@@ -34,7 +34,7 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
         />
       </Card>
       {year !== null ? (
-        <Card title={`Missing or flagged days in ${year}`} subtitle={`${num(days.length)} days`} padded={false}>
+        <Card className="rounded-2xl" title={`Missing or flagged days in ${year}`} subtitle={`${num(days.length)} days`} padded={false}>
           <DataTable
             empty="Every day is complete and unflagged."
             columns={[{ head: "CWC day" }, { head: "Level, m", label: "measured", right: true }, { head: "Storage, MCM", label: "measured", right: true },

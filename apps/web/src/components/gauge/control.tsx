@@ -1,3 +1,4 @@
+// no-literals: gauge-ui drawing code (gauge-ui.dev), copied in; figures come in as props
 "use client"
 
 import {

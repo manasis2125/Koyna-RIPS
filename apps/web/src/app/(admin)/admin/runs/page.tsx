@@ -44,7 +44,7 @@ export default async function RunsPage({ searchParams }: { searchParams: Promise
         </label>
         <Button type="submit" variant="outline">Filter</Button>
       </form>
-      <Card padded={false}>
+      <Card className="rounded-2xl" padded={false}>
         <DataTable
           empty="No runs match."
           columns={[{ head: "Time" }, { head: "Process" }, { head: "State" }, { head: "Took", right: true }, { head: "Details" }]}

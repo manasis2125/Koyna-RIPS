@@ -1,5 +1,23 @@
 # Admin area: setup
 
+## Who can do what
+
+| Person | Role | Can do |
+|---|---|---|
+| Satwik Udupi (developer) | `system_admin` | Everything, including adding and removing admins |
+| Manasi Sutar | `admin` | Starts the CWC ingest and the forecast; adds and removes officials |
+| CWC and Maharashtra WRD officials | `official` | Read only: system, runs, accuracy, parameters, APIs, catchment, data, project. No controls, log, database page or list of people |
+| Everyone else | none | "No access" |
+
+Officials sign in without an invitation when their verified address is `@cwc.gov.in`, `@wrd.maharashtra.gov.in`, or ends
+in `wrd@maharashtra.gov.in`. Plain `maharashtra.gov.in` (all state departments) and `nic.in` (all ministries) are too wide,
+so those officers are added by hand. The rule is `ops.is_official_email` in the admin SQL; check it against real officers'
+addresses before relying on it. The first visit is written to the list and the change log. Removing such an official
+blocks them; adding them again lets them back in. The database enforces every role itself, not only the pages.
+
+Sign-in is through Google only, so an official needs a Google account made with their government address. Google checks
+that address once, when the account is made, so block an officer who leaves the department.
+
 Steps only the project owner can do. Nothing here goes into the repository: no password, secret, connection string or
 admin email. Do the steps in order; the admin area stays closed until the last one.
 
@@ -32,8 +50,12 @@ Until then: `/admin` redirects to `/login`, `/login` says that sign-in is not se
 
    ```sql
    create role rifs_admin_api_worker login password '<your password>' in role rifs_admin_api;
-   insert into ops.admin_user (email, invited_by) values (lower('<your Google email>'), 'operator');
+   insert into ops.admin_user (email, role, name, invited_by) values
+     (lower('<Google email>'), 'system_admin', 'Satwik Udupi', 'operator'),
+     (lower('<Google email>'), 'admin', 'Manasi Sutar', 'operator');
    ```
+
+   Add one `system_admin` row per address if somebody uses two. The real addresses are not in this repository.
 
 ## 4. Cloudflare Worker
 
@@ -58,3 +80,30 @@ Until then: `/admin` redirects to `/login`, `/login` says that sign-in is not se
 2. Sign in with a Google account that is **not** on the list: "No access".
 3. Sign in with your own: the control room opens.
 4. Invite a second address, sign in with it, remove it, and reload: "No access".
+
+## See it on this computer first
+
+`npm run dev:admin`, then open http://localhost:3000/admin and pick a person. It needs no Google, Neon
+or Cloudflare setting. Every number in it is made up, and a yellow bar says so. The script is `scripts/admin-demo.ts`;
+the live site never loads it.
+
+To sign in with your real Google account instead, run `npm run dev:admin -- --google`. People and the Neon Auth address
+come from `data/private/admin-people.json`, which git ignores:
+`{"neonAuthUrl": "<Auth URL>", "people": [{"email": "...", "role": "system_admin", "name": "..."}]}`.
+
+## Let the admin area start runs
+
+- **Run CWC ingest** works as soon as the admin API works. It uses the same login as the hourly run. Cloudflare stops
+  background work about 30 seconds after the answer, so a very slow CWC day can cut a run short; the hourly run repeats it.
+- **Run forecast** needs a GitHub token. Create a fine-grained token for this one repository with only
+  "Actions: read and write", then run `npx wrangler secret put GITHUB_DISPATCH_TOKEN` in `apps/api` and set
+  `GITHUB_REPO = "owner/name"` under `[vars]` in `wrangler.toml`. Without both, the button is shown as not connected.
+- Whoever presses a button is written to `ops.audit` and shows in the system log.
+
+## What the admin SQL adds for watching the system
+
+- `ops.run_step`: each step of an ingest or forecast run, with its time and intermediate results. Runs made before this
+  revision have no steps. The ingest and the forecast keep working when the table does not exist yet.
+- `ops.api_minute`: API requests counted per minute, route and status, kept about 30 days. No address, header or query is stored.
+  Counting opens one extra database connection per API request, which keeps Neon awake while the site has visitors.
+- The System page reloads itself every 15 seconds for 10 minutes while the tab is visible, then pauses.

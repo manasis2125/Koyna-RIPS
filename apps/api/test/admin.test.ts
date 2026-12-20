@@ -20,7 +20,9 @@ const OUTSIDER = "outsider@example.org";
 
 const ROUTES: [method: string, path: string][] = [
   ["GET", "/me"], ["GET", "/cycles"], ["GET", "/runs"], ["GET", "/runs/forecast/1"], ["GET", "/accuracy"],
-  ["GET", "/data"], ["GET", "/database"], ["GET", "/users"], ["POST", "/users"], ["DELETE", `/users/${OUTSIDER}`],
+  ["GET", "/data"], ["GET", "/database"],
+  ["GET", "/system"], ["GET", "/log"], ["GET", "/apis"], ["GET", "/health"], ["GET", "/parameters"],
+  ["POST", "/actions/ingest"], ["POST", "/actions/forecast"], ["GET", "/users"], ["POST", "/users"], ["DELETE", `/users/${OUTSIDER}`],
 ];
 
 let pg: PGlite;
@@ -48,7 +50,7 @@ before(async () => {
   const jwk = { ...(await exportJWK(keys.publicKey)), kid: "k1", alg: "EdDSA" };
   pg = await adminDatabase();
   await pg.exec(`
-    insert into ops.admin_user (email, invited_by) values ('${ADMIN}', 'operator');
+    insert into ops.admin_user (email, role, name, invited_by) values ('${ADMIN}', 'system_admin', 'Test Admin', 'operator');
     insert into ops.ingest_run (source, started_at, finished_at, status, error, counts) values
       ('cwc_ffs', now() - interval '3 hours', now() - interval '3 hours', 'ok', null, '{"inserted": 4, "days": ["2026-07-01"]}'),
       ('cwc_ffs', now() - interval '2 hours', null, 'running', null, null),
@@ -99,6 +101,87 @@ describe("admin API access", () => {
   it("is not mounted when the Worker has no admin settings", async () => {
     const res = await createApp(curves, "*").request("/api/v1/admin/me");
     assert.equal(res.status, 404);
+  });
+});
+
+describe("system control", () => {
+  const started: string[] = [];
+  const controlled = async (actions: object, method: string, route: string, body?: unknown) => {
+    const a = createApp(curves, "*", undefined, {
+      getDb: asAdminApi(pg), verify: async () => ({ email: ADMIN, emailVerified: true }) as never, actions,
+      checks: [{ name: "down", what: "x", run: async () => { throw new Error("postgres://u:p@h/db refused"); } }],
+    });
+    const pending: Promise<unknown>[] = [];
+    const res = await a.request(`/api/v1/admin${route}`, {
+      method, headers: { Authorization: "Bearer t", "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}),
+    }, {}, { waitUntil: (p: Promise<unknown>) => { pending.push(p); }, passThroughOnException() {} } as never);
+    await Promise.all(pending);
+    return { status: res.status, body: await res.json() as any };
+  };
+
+  it("shows actions without their settings as not connected", async () => {
+    assert.equal((await controlled({}, "POST", "/actions/forecast")).status, 503);
+    assert.deepEqual((await controlled({}, "GET", "/system")).body.data.actions, { ingest: false, forecast: false });
+  });
+
+  it("starts runs, and writes down who started them", async () => {
+    const actions = { ingest: async () => { started.push("ingest"); }, forecast: async (f: boolean) => { started.push(`forecast ${f}`); } };
+    assert.equal((await controlled(actions, "POST", "/actions/ingest")).status, 202);
+    assert.equal((await controlled(actions, "POST", "/actions/forecast", { force: true })).status, 202);
+    assert.equal((await controlled(actions, "POST", "/actions/forecast", { force: "yes" })).status, 400);
+    assert.deepEqual(started, ["ingest", "forecast true"]);
+    const log = await controlled({}, "GET", "/log?source=admin");
+    assert.deepEqual(log.body.data.map((l: any) => [l.message, l.detail]), [["run.forecast force", ADMIN], ["run.ingest", ADMIN]]);
+    await pg.exec("delete from ops.audit");
+  });
+
+  it("does not log a forecast that GitHub refused", async () => {
+    const r = await controlled({ forecast: async () => { throw new Error("GitHub HTTP 401"); } }, "POST", "/actions/forecast");
+    assert.equal(r.status, 502);
+    assert.equal((await controlled({}, "GET", "/log?source=admin")).body.data.length, 0);
+  });
+
+  it("refuses a second ingest while one is running", async () => {
+    await pg.exec("insert into ops.ingest_run (source, status) values ('busy', 'running')");
+    assert.equal((await controlled({ ingest: async () => { throw new Error("must not run"); } }, "POST", "/actions/ingest")).status, 409);
+    await pg.exec("delete from ops.ingest_run where source = 'busy'");
+  });
+
+  it("health reports what is down without its connection string", async () => {
+    const { body } = await controlled({}, "GET", "/health");
+    assert.equal(body.data.find((c: any) => c.name === "/api/health").ok, true);
+    const down = body.data.find((c: any) => c.name === "down");
+    assert.equal(down.ok, false);
+    assert.equal(JSON.stringify(body).includes("u:p@"), false);
+  });
+
+  it("counts requests by route pattern, and leaves its own checks out", async () => {
+    const seen: string[] = [];
+    const a = createApp(curves, "*", undefined, { getDb: asAdminApi(pg), verify: async () => ({ email: ADMIN, emailVerified: true }) as never },
+      (r) => { seen.push(`${r.method} ${r.route} ${r.status}`); });
+    const h = { headers: { Authorization: "Bearer t" } };
+    await a.request("/api/v1/admin/runs/forecast/1", h);
+    await a.request("/api/not/here");
+    await a.request("/api/v1/admin/health", h);
+    assert.deepEqual(seen, ["GET /api/v1/admin/runs/forecast/:id 200", "GET unknown path 404", "GET /api/v1/admin/health 200"]);
+  });
+
+  it("the database keeps steps and counts, and hides both from anyone else", async () => {
+    await pg.exec("set role rifs_ingest");
+    const key = "00000000-0000-4000-8000-000000000001";
+    const id = (await pg.query<{ id: number }>("select ops.step_begin('ingest', $1, 1, 'CWC HHS') as id", [key])).rows[0]!.id;
+    await pg.query("select ops.step_end($1, 'ok', '{\"new\": 2}', null)", [id]);
+    await pg.query("select ops.step_end($1, 'failed', null, 'late')", [id]);
+    await assert.rejects(pg.query("select * from ops.run_step"));
+    await pg.exec("reset role; set role rifs_admin_api; select ops.record_api_request('GET', '/x', 500, 10); select ops.record_api_request('GET', '/x', 500, 30)");
+    assert.equal((await pg.query("select * from ops.api_minute")).rows.length, 0);
+    await pg.exec("reset role");
+    const system = (await controlled({}, "GET", "/system")).body.data;
+    assert.deepEqual(system.steps.map((s: any) => [s.step, s.status, s.detail]), [["CWC HHS", "ok", { new: 2 }]]);
+    assert.equal(system.hours.length, 24);
+    assert.equal(system.hours.at(-1).errors, 2);
+    const route = (await controlled({}, "GET", "/apis")).body.data.routes[0];
+    assert.deepEqual([route.route, route.requests, route.avg_ms, route.max_ms], ["/x", 2, 20, 30]);
   });
 });
 
@@ -176,9 +259,9 @@ describe("admin API for an admin", () => {
   it("invite, then remove: access follows the list at once and both are audited", async () => {
     const t = await token(ADMIN);
     const guest = await token("guest@example.org");
-    assert.equal((await call("POST", "/users", t, { email: "nonsense" })).status, 400);
-    assert.equal((await call("POST", "/users", t, { email: " Guest@Example.org " })).status, 201);
-    assert.equal((await call("POST", "/users", t, { email: "guest@example.org" })).status, 409);
+    assert.equal((await call("POST", "/users", t, { email: "nonsense", role: "admin" })).status, 400);
+    assert.equal((await call("POST", "/users", t, { email: " Guest@Example.org ", role: "admin" })).status, 201);
+    assert.equal((await call("POST", "/users", t, { email: "guest@example.org", role: "official" })).status, 409);
     assert.equal((await call("GET", "/me", guest)).status, 200);
     assert.equal((await call("DELETE", "/users/guest%40example.org", t)).status, 200);
     assert.equal((await call("GET", "/me", guest)).status, 403);
@@ -186,11 +269,68 @@ describe("admin API for an admin", () => {
     const { body } = await call("GET", "/users", t);
     assert.deepEqual(body.data.users.map((u: any) => u.email), [ADMIN]);
     assert.deepEqual(body.data.audit.map((a: any) => [a.actor, a.action, a.target]),
-      [[ADMIN, "admin.remove", "guest@example.org"], [ADMIN, "admin.invite", "guest@example.org"]]);
+      [[ADMIN, "admin.remove", "guest@example.org"], [ADMIN, "admin.invite.admin", "guest@example.org"]]);
   });
 
   it("an admin cannot remove themself, so one admin always remains", async () => {
     assert.equal((await call("DELETE", `/users/${ADMIN}`, await token(ADMIN))).status, 409);
+  });
+});
+
+describe("roles", () => {
+  const OFFICIAL = "ee.ukd@cwc.gov.in";
+  const READ_ONLY = ["/me", "/cycles", "/runs", "/runs/forecast/1", "/accuracy", "/data", "/system", "/apis", "/parameters"];
+  after(() => pg.exec(`delete from ops.admin_user where email <> '${ADMIN}'; delete from ops.audit`));
+
+  it("CWC and Maharashtra WRD addresses get in without an invitation, look-alikes do not", async () => {
+    for (const e of [OFFICIAL, "se@wrd.maharashtra.gov.in", "cewrd.punewrd@maharashtra.gov.in"]) {
+      const r = await call("GET", "/me", await token(e));
+      assert.deepEqual([r.status, r.body.data?.role], [200, "official"], e);
+      assert.equal((await call("GET", "/me", await token(e, { verified: false }))).status, 403, e);
+    }
+    for (const e of ["x@gmail.com", "x@nic.in", "x@maharashtra.gov.in", "x@notcwc.gov.in", "x@cwc.gov.in.example.org",
+      "x@evil.cwc.gov.in", "x@cwcxgov.in", "wrd@example.org", "x@pwd.maharashtra.gov.in"]) {
+      assert.equal((await call("GET", "/me", await token(e))).status, 403, e);
+    }
+  });
+
+  it("an official reads, but starts nothing and sees no people, log or queries", async () => {
+    const t = await token(OFFICIAL);
+    for (const r of READ_ONLY) assert.equal((await call("GET", r, t)).status, 200, r);
+    assert.deepEqual((await call("GET", "/system", t)).body.data.activity, []);
+    for (const [m, r] of [["POST", "/actions/ingest"], ["POST", "/actions/forecast"], ["GET", "/log"], ["GET", "/database"],
+      ["GET", "/users"], ["POST", "/users"], ["DELETE", "/users/se%40wrd.maharashtra.gov.in"]] as const) {
+      assert.equal((await call(m, r, t, m === "POST" ? { email: "y@example.org", role: "official" } : undefined)).status, 403, r);
+    }
+  });
+
+  it("the database refuses an official on its own", async () => {
+    const db = await asAdminApi(pg)();
+    try {
+      for (const q of ["ops.admin_log_action('run.forecast', null)", "ops.admin_invite('y@example.org', 'official', null)", `ops.admin_remove('${ADMIN}')`]) {
+        await db.query("begin");
+        await db.query("select set_config('app.admin_email', $1, true)", [OFFICIAL]);
+        assert.equal((await db.query("select 1 from ops.admin_user")).rows.length, 0);
+        assert.equal((await db.query("select 1 from ops.audit")).rows.length, 0);
+        await assert.rejects(db.query(`select ${q}`), /not an admin/, q);
+        await db.query("rollback");
+      }
+    } finally { await db.end(); }
+  });
+
+  it("an admin manages officials only; a blocked official stays out until invited again", async () => {
+    const boss = await token(ADMIN), admin = await token("manager@example.org"), official = await token(OFFICIAL);
+    assert.equal((await call("POST", "/users", boss, { email: "manager@example.org", role: "admin", name: "Manager" })).status, 201);
+    assert.equal((await call("GET", "/me", admin)).body.data.name, "Manager");
+    assert.equal((await call("POST", "/users", admin, { email: "z@example.org", role: "admin" })).status, 403);
+    assert.equal((await call("DELETE", `/users/${ADMIN}`, admin)).status, 403);
+    assert.equal((await call("POST", "/users", admin, { email: "z@nic.in", role: "official" })).status, 201);
+    assert.equal((await call("DELETE", `/users/${OFFICIAL}`, admin)).status, 200);
+    assert.equal((await call("GET", "/me", official)).status, 403);
+    assert.equal((await call("GET", "/me", official)).status, 403);
+    assert.equal((await call("POST", "/users", admin, { email: OFFICIAL, role: "official" })).status, 201);
+    assert.equal((await call("GET", "/me", official)).status, 200);
+    assert.equal((await call("POST", "/users", boss, { email: "q@example.org", role: "blocked" })).status, 400);
   });
 });
 
@@ -213,13 +353,13 @@ describe("the database refuses on its own", () => {
     for (const who of [OUTSIDER, ""]) {
       for (const r of READS) assert.equal((await as(who, `select 1 from ${r}`)).length, 0, `${r} as "${who}"`);
       assert.equal((await as(who, "select id from fc.run")).length, 0);
-      await assert.rejects(as(who, "select ops.admin_invite('x@example.org')"), /not an admin/);
+      await assert.rejects(as(who, "select ops.admin_invite('x@example.org', 'official', null)"), /not an admin/);
     }
     assert.ok((await as(ADMIN, "select 1 from ops.ingest_run")).length > 0);
   });
 
   it("blocks direct writes, the model state and raw readings even for an admin", async () => {
-    for (const sql of ["insert into ops.admin_user values ('x@example.org', 'x')", "delete from ops.admin_user",
+    for (const sql of ["insert into ops.admin_user values ('x@example.org', 'admin', null, 'x')", "delete from ops.admin_user",
       "insert into ops.audit (actor, action) values ('x', 'y')", "select state from fc.run", "select 1 from obs.reading"]) {
       await assert.rejects(as(ADMIN, sql), /permission denied/, sql);
     }

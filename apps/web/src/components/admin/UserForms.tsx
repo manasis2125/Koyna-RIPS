@@ -2,6 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { inviteAdmin, removeAdmin, type ChangeState } from "@/lib/admin/actions";
+import { INPUT_CLASS, ROLE_NAME, SELECT_CLASS } from "@/lib/admin/copy";
+import type { Role } from "@/lib/admin/types";
 import { useActionState, useState } from "react";
 
 function Result({ state }: { state: ChangeState | null }) {
@@ -9,17 +11,17 @@ function Result({ state }: { state: ChangeState | null }) {
   return <p role="status" className={state.ok ? "text-sm text-ok" : "text-sm text-destructive"}>{state.message}</p>;
 }
 
-export function InviteForm() {
+export function InviteForm({ roles }: { roles: Role[] }) {
   const [state, action, pending] = useActionState(inviteAdmin, null);
   return (
     <form action={action} className="space-y-2">
-      <label htmlFor="invite-email" className="block text-sm font-medium">Google account email</label>
-      <div className="flex flex-wrap gap-2">
-        <input
-          id="invite-email" name="email" type="email" required autoComplete="off"
-          className="h-9 w-full max-w-sm rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-        <Button type="submit" disabled={pending}>{pending ? "Inviting…" : "Invite admin"}</Button>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="w-full max-w-sm text-sm font-medium">Google account email<input name="email" type="email" required autoComplete="off" className={INPUT_CLASS} /></label>
+        <label className="w-full max-w-56 text-sm font-medium">Name (optional)<input name="name" autoComplete="off" className={INPUT_CLASS} /></label>
+        <label className="text-sm font-medium">Role
+          <select name="role" defaultValue={roles.at(-1)} className={SELECT_CLASS}>{roles.map((r) => <option key={r} value={r}>{ROLE_NAME[r]}</option>)}</select>
+        </label>
+        <Button type="submit" disabled={pending}>{pending ? "Adding…" : "Add person"}</Button>
       </div>
       <Result state={state} />
     </form>

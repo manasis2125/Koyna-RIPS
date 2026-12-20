@@ -27,5 +27,5 @@ async function gated<T>(path: string, options?: Parameters<typeof adminRequest>[
   return r;
 }
 
-export const adminGet = <T>(path: string) => gated<T>(path);
+export const adminGet = <T>(path: string, timeoutMs?: number) => gated<T>(path, { timeoutMs });
 export const adminSend = <T>(method: "POST" | "DELETE", path: string, body?: unknown) => gated<T>(path, { method, body });

@@ -2,19 +2,48 @@
 import { MISSING, num } from "../format.js";
 
 export const ADMIN_NAV = [
-  { href: "/admin", label: "Control room" },
+  { href: "/admin", label: "System" },
   { href: "/admin/runs", label: "Runs" },
   { href: "/admin/accuracy", label: "Accuracy" },
-  { href: "/admin/data", label: "Data quality" },
-  { href: "/admin/database", label: "Database" },
-  { href: "/admin/users", label: "Admins" },
+  { href: "/admin/parameters", label: "Parameters" },
+  { href: "/admin/apis", label: "APIs" },
+  { href: "/admin/database", label: "Database", staff: true },
+  { href: "/admin/catchment", label: "Catchment" },
+  { href: "/admin/data", label: "Data" },
+  { href: "/admin/users", label: "People", staff: true },
   { href: "/admin/project", label: "Project" },
-] as const;
+] as { href: string; label: string; staff?: true }[];
 
+export const ROLE_NAME = { system_admin: "System admin", admin: "Admin", official: "Official (read only)", blocked: "Blocked" } as const;
+export const ROLE_NOTES = [
+  { role: ROLE_NAME.system_admin, can: "Everything, including adding and removing admins" },
+  { role: ROLE_NAME.admin, can: "Starts the CWC ingest and the forecast, adds and removes officials" },
+  { role: ROLE_NAME.official, can: "Reads the system, runs, accuracy, parameters and data. No controls, no database queries, no log and no list of people" },
+] as const;
+/** The project's people. Their email addresses are never kept in this public repository. */
+export const PROJECT_PEOPLE = [
+  { name: "Satwik Udupi", role: "Developer and system admin" },
+  { name: "Manasi Sutar", role: "Admin" },
+] as const;
+export const OFFICIAL_RULE =
+  "Central Water Commission (cwc.gov.in) and Maharashtra Water Resources Department (wrd.maharashtra.gov.in, or an address ending in wrd@maharashtra.gov.in) can sign in without an invitation, read only. Officers with another address, such as nic.in, need an invitation.";
+
+/** Live figures: every 15 s, for 10 minutes. */
+export const LIVE_MS = 15_000;
+export const LIVE_TIMES = 40;
+export const HEALTH_TIMEOUT_MS = 25_000;
+export const LOG_SOURCES = ["all", "ingest", "forecast", "api", "admin"] as const;
+const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+export const formatClock = (t: string) => CLOCK.format(new Date(t)).replace(",", "");
+export const LAST_DAY = "Last 24 hours";
+export const MATRIX_SCALE = { flow: 150, level: 1 } as const;
+export const BACKUP_TEXT =
+  "Neon keeps a history of the database and can restore it to an earlier moment; how far back depends on the plan. This system does not read that setting and makes no backup copies of its own. Check it in the Neon console.";
+
+export const INPUT_CLASS =
+  "mt-1 block h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const SELECT_CLASS = "mt-1 block h-9 rounded-md border border-input bg-card px-2 text-sm";
 export const WEEK_HEADING = "Runs, last 7 days";
-export const FAILED_HEADING = "Failed, last 7 days";
-export const RECENT_FAILURES = 10;
 export const NSE_3DAY_HEADING = "NSE, 3-day mean";
 export const SCORE_DIGITS = { flow: 1, level: 3, efficiency: 2, pct: 1 } as const;
 export const ACCURACY_WINDOWS = [

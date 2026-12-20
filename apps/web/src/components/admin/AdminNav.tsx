@@ -5,11 +5,11 @@ import { cn } from "@/lib/cn";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function AdminNav() {
+export function AdminNav({ staff }: { staff: boolean }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Admin sections" className="-mb-px flex gap-1 overflow-x-auto">
-      {ADMIN_NAV.map((item) => {
+      {ADMIN_NAV.filter((i) => staff || !i.staff).map((item) => {
         const active = item.href === "/admin" ? pathname === item.href : pathname.startsWith(item.href);
         return (
           <Link

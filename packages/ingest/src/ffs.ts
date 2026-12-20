@@ -5,6 +5,7 @@
 import { FFS_INGEST_CODES, KOYNA_STATION, fetchSeries, type FfsRecord } from "@koyna/sources";
 import type { ReservoirCurves } from "@koyna/hydrology";
 import type { Db } from "./db.js";
+import type { StepLog } from "./steps.js";
 import { recomputeInflow } from "./inflow.js";
 
 export type Fetcher = (
@@ -92,7 +93,7 @@ export function safeMessage(e: unknown): string {
  */
 export async function ingestFfs(
   db: Db,
-  opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number; curves?: ReservoirCurves; now?: Date; source?: string } = {},
+  opts: { since?: string; codes?: string[]; fetcher?: Fetcher; timeoutMs?: number; curves?: ReservoirCurves; now?: Date; source?: string; steps?: StepLog } = {},
 ): Promise<IngestResult> {
   const codes = opts.codes ?? FFS_INGEST_CODES;
   const fetcher: Fetcher = opts.fetcher ?? ((code, o) => fetchSeries(code, o));
@@ -106,6 +107,7 @@ export async function ingestFfs(
   const days = new Set<string>();
 
   for (const code of codes) {
+    await opts.steps?.begin(`CWC ${code}`, runId);
     try {
       const fetched = await fetcher(code, { since: opts.since, timeoutMs: opts.timeoutMs });
       // Never store a reading under a code it does not carry.
@@ -133,8 +135,10 @@ export async function ingestFfs(
       counts.inserted += inserted.length;
       counts.unchanged += batch.length - inserted.length;
       for (const t of inserted) days.add(istDate(t));
+      await opts.steps?.end("ok", { fetched: fetched.records.length, new: inserted.length });
     } catch (e) {
       errors.push(`${code}: ${safeMessage(e)}`);
+      await opts.steps?.end("failed", undefined, safeMessage(e));
     }
   }
 
@@ -143,10 +147,13 @@ export async function ingestFfs(
   const from = opts.since ? opts.since.slice(0, 10) : counts.days[0];
   if (opts.curves && from) {
     const to = new Date((opts.now ?? new Date()).getTime() + IST_MS).toISOString().slice(0, 10);
+    await opts.steps?.begin("Derive inflow", runId);
     try {
       if (from <= to) counts.derived = await recomputeInflow(db, from, to, opts.curves);
+      await opts.steps?.end("ok", { from, to });
     } catch (e) {
       errors.push(`inflow: ${safeMessage(e)}`);
+      await opts.steps?.end("failed", undefined, safeMessage(e));
     }
   }
   const status = errors.length > 0 ? "failed" : "ok";
