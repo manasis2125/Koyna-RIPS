@@ -43,8 +43,8 @@ Until then: `/admin` redirects to `/login`, `/login` says that sign-in is not se
 
 ## 3. Database
 
-1. Number the pending SQL as revision 0011 (`packages/db/migrations/pending/README.md`). It needs 0009 and 0010 first.
-2. Apply it to a Neon test branch and run `packages/db/tests/test_schema.py`, then take a backup branch and migrate
+1. The SQL is revision 0010 (`packages/db/migrations/sql/0010_admin_access.sql`). It needs 0009 first.
+2. Apply both to a Neon test branch and run `packages/db/tests/test_schema.py`, then take a backup branch and migrate
    production.
 3. In the Neon SQL editor, with your own password and email:
 

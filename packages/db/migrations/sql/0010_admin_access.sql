@@ -1,5 +1,5 @@
--- PENDING revision: admin access (Slice 3, part 1). Not numbered yet, see README.md in this folder.
--- The invite-only admin list, a least-privilege role for the admin API, and row-level security that reads the list.
+-- 0010: admin access, run steps and API request counts (Slice 3, part 1).
+-- The list of people and their roles, a least-privilege role for the admin API, and row-level security that reads the list.
 -- No login role is created here (passwords are set by the operator, never in a migration).
 --
 -- How a request is authorised: the Worker verifies the user's Neon Auth token, opens a transaction, and sets

@@ -8,7 +8,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const MIGRATIONS = path.resolve(import.meta.dirname, "../../../packages/db/migrations");
-const PENDING = path.join(MIGRATIONS, "pending/admin_access.sql");
 
 export async function adminDatabase(): Promise<PGlite> {
   const pg = new PGlite();
@@ -21,7 +20,6 @@ export async function adminDatabase(): Promise<PGlite> {
       await pg.exec("create table ops.alembic_version (version_num varchar(32)); insert into ops.alembic_version values ('test')");
     }
   }
-  await pg.exec(readFileSync(PENDING, "utf8"));
   return pg;
 }
 

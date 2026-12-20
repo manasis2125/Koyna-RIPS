@@ -125,7 +125,7 @@ Rules:
 | `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 (`der.inflow`); `npm run backfill:ffs` local backfill | 🟨 run against Neon production by hand from a local computer; the hourly cloud fetch is blocked by CWC |
 | `packages/db` | Neon Postgres pool + `db:check` | ✅ linked; production at revision 0008 (0008 comes to git with PR 11) |
 | `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76); forecast backend `forecast_*.py` runs daily in GitHub Actions and writes to Neon |
-| Admin API | `/api/v1/admin` in `apps/api` (system state, run steps, log, API health and traffic, parameters, start ingest/forecast, runs, accuracy, data quality, database health, admin list); local demo `npm run dev:admin` | 🟨 tested against an in-process Postgres with the real migrations; closed (404) until its settings exist; SQL pending as revision 0011. Setup: `docs/ADMIN_SETUP.md` |
+| Admin API | `/api/v1/admin` in `apps/api` (system state, run steps, log, API health and traffic, parameters, start ingest/forecast, runs, accuracy, data quality, database health, admin list); local demo `npm run dev:admin` | 🟨 tested against an in-process Postgres with the real migrations; closed (404) until its settings exist; SQL is revision 0010, not applied yet. Setup: `docs/ADMIN_SETUP.md` |
 | `scripts/` | ingest, validation, curve builder, hydraulics golden | ✅ |
 | `studies/` | numbered studies 001–005 + template | 🟨 001–004 done, 005 planned |
 | `gis/` (not created yet) | terrain pipeline | ⬜ code; outputs exist in `data/gis/` |
