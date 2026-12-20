@@ -1,4 +1,6 @@
-/** Auth settings, read on the server only. Null when sign-in is not set up: every caller then fails closed. */
+import { sitePart } from "../site-part.js";
+
+/** Auth settings, read on the server only. Null on the public site and when sign-in is not set up: every caller then fails closed. */
 export interface AuthConfig {
   baseUrl: string;
   cookieSecret: string;
@@ -7,6 +9,7 @@ export interface AuthConfig {
 const MIN_SECRET_LENGTH = 32;
 
 export function authConfig(env: Record<string, string | undefined> = process.env): AuthConfig | null {
+  if (sitePart(env) !== "admin") return null;
   const baseUrl = env.NEON_AUTH_BASE_URL;
   const cookieSecret = env.NEON_AUTH_COOKIE_SECRET;
   if (!baseUrl || !cookieSecret || cookieSecret.length < MIN_SECRET_LENGTH) return null;

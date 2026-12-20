@@ -21,7 +21,7 @@ that address once, when the account is made, so block an officer who leaves the 
 Steps only the project owner can do. Nothing here goes into the repository: no password, secret, connection string or
 admin email. Do the steps in order; the admin area stays closed until the last one.
 
-Until then: `/admin` redirects to `/login`, `/login` says that sign-in is not set up, and `/api/v1/admin` answers 404.
+Until then the public website answers 404 on `/admin` and `/login`, and the Worker answers 404 on `/api/v1/admin`.
 
 ## 1. Neon Auth
 
@@ -65,14 +65,21 @@ Until then: `/admin` redirects to `/login`, `/login` says that sign-in is not se
    `NEON_AUTH_BASE_URL = "<Auth URL>"` under `[vars]`. Neither is a secret.
 3. Deploy the Worker. `GET /api/v1/admin/me` must now answer 401 instead of 404.
 
-## 5. Vercel (web project)
+## 5. Vercel (admin project)
+
+The admin area is its own Vercel project, made from the same `apps/web`. The public website project never gets the
+two Neon Auth values and answers 404 on every admin address.
 
 | Variable | Value |
 |---|---|
+| `SITE_PART` | `admin` (exactly; anything else is the public site) |
+| `API_BASE_URL` | the Worker's address |
+| `NEXT_PUBLIC_SITE_URL` | the public website's address, for the links back to it |
 | `NEON_AUTH_BASE_URL` | the Auth URL |
 | `NEON_AUTH_COOKIE_SECRET` | 32 or more random characters, for example from `openssl rand -base64 32` |
 
-`API_BASE_URL` is already set. Keep all three server-only (no `NEXT_PUBLIC_`). Redeploy.
+Set them for Production only, so preview deployments stay without sign-in. The trusted domain in step 1 is the admin
+project's address. Redeploy after a change.
 
 ## 6. Check
 

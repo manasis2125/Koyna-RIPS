@@ -1,5 +1,6 @@
 import { SignOut } from "@/components/admin/AuthButtons";
 import { Card } from "@/components/ui/Card";
+import { SITE } from "@/lib/site";
 import Link from "next/link";
 
 export default function NoAccessPage() {
@@ -11,7 +12,7 @@ export default function NoAccessPage() {
         </p>
         <div className="mt-4 flex items-center gap-4"><SignOut /><Link href="/admin" className="text-sm text-primary hover:underline">Open the admin area</Link></div>
       </Card>
-      <Link href="/" className="text-center text-sm text-muted-foreground hover:text-foreground">Back to the public site</Link>
+      <a href={SITE.url} className="text-center text-sm text-muted-foreground hover:text-foreground">Back to the public site</a>
     </main>
   );
 }

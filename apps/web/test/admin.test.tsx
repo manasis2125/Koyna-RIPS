@@ -48,11 +48,12 @@ describe("admin request", () => {
 
 describe("auth settings", () => {
   it("are missing unless both values are present and the secret is long enough", () => {
-    const base = { NEON_AUTH_BASE_URL: "https://auth.test/db/auth" };
+    const base = { SITE_PART: "admin", NEON_AUTH_BASE_URL: "https://auth.test/db/auth" };
     assert.equal(authConfig({}), null);
     assert.equal(authConfig(base), null);
     assert.equal(authConfig({ ...base, NEON_AUTH_COOKIE_SECRET: "short" }), null);
     assert.ok(authConfig({ ...base, NEON_AUTH_COOKIE_SECRET: "x".repeat(32) }));
+    assert.equal(authConfig({ ...base, SITE_PART: undefined, NEON_AUTH_COOKIE_SECRET: "x".repeat(32) }), null, "never on the public site");
   });
 
   it("pass on Google sign-in, sign-out and the session only", () => {
