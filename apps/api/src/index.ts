@@ -6,6 +6,7 @@ import { buildReservoirCurves, EacCurve } from "@koyna/hydrology";
 import eacCsv from "../../../data/reference/koyna_eac.csv";
 import curveCsv from "../../../data/reference/koyna_reservoir_curve.csv";
 import pg from "pg";
+import { neonAuthVerifier } from "./admin/verify.js";
 import { createApp } from "./app.js";
 import { safeErrorTag } from "@koyna/ingest";
 import { relayFetcher } from "@koyna/sources";
@@ -26,6 +27,9 @@ interface Env {
   CORS_ORIGIN?: string;
   HD_INGEST: Hyperdrive;
   HD_API: Hyperdrive;
+  /** rifs_admin_api login, caching off. The admin API stays closed (404) until this and NEON_AUTH_BASE_URL are set. */
+  HD_ADMIN?: Hyperdrive;
+  NEON_AUTH_BASE_URL?: string;
   /** CWC refuses Cloudflare servers, so readings come through apps/relay (Vercel, Mumbai). */
   CWC_RELAY_URL?: string;
   /** Worker secret; the same value is set on the relay. */
@@ -36,22 +40,32 @@ const curves = buildReservoirCurves(
   EacCurve.fromCsv(eacCsv, "Koyna EAC"),
   EacCurve.fromCsv(curveCsv, "Koyna reservoir curve (mass-consistent)"),
 );
+/** Opens one connection per request. */
+const connector = (hd: Hyperdrive) => async () => {
+  const client = new pg.Client({ connectionString: hd.connectionString });
+  try {
+    await client.connect();
+  } catch (e) {
+    // Release the socket before rethrowing; onError logs the tag only.
+    await client.end().catch(() => undefined);
+    throw e;
+  }
+  return client;
+};
+
 let app: ReturnType<typeof createApp> | undefined;
 
 export default {
   fetch(request: Request, env: Env, ctx: unknown) {
     // env captured at first fetch: the Hyperdrive string is fixed per deployment.
-    app ??= createApp(curves, env.CORS_ORIGIN ?? "http://localhost:3000", async () => {
-      const client = new pg.Client({ connectionString: env.HD_API.connectionString });
-      try {
-        await client.connect();
-      } catch (e) {
-        // Release the socket before rethrowing; onError logs the tag only.
-        await client.end().catch(() => undefined);
-        throw e;
-      }
-      return client;
-    });
+    app ??= createApp(
+      curves,
+      env.CORS_ORIGIN ?? "http://localhost:3000",
+      connector(env.HD_API),
+      env.HD_ADMIN && env.NEON_AUTH_BASE_URL
+        ? { getDb: connector(env.HD_ADMIN), verify: neonAuthVerifier(env.NEON_AUTH_BASE_URL) }
+        : undefined,
+    );
     return app.fetch(request, env, ctx as never);
   },
 

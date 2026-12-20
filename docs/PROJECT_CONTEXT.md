@@ -119,10 +119,11 @@ Rules:
 | Path | What | Status |
 |---|---|---|
 | `apps/api` | Hono Worker API | 🟨 health, EAC, lookup, backcalc; `/api/v1/reservoir/daily`, `/reservoir/latest`, `/status` + hourly FFS cron (tested with fake db; not deployed, Hyperdrive ids are placeholders) |
-| `apps/web` | Next.js frontend | 🟨 New dashboard on live API data: overview, 4-day forecast, dam and spillway, about, API; checked against the production API; not deployed; auth, admin, rainfall and watershed pages not built |
+| `apps/web` | Next.js frontend | 🟨 New dashboard on live API data: overview, 4-day forecast, dam and spillway, about, API; checked against the production API; not deployed; admin part 1 built (Google sign-in, `/admin`), not deployed; rainfall and watershed pages not built |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
 | `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 (`der.inflow`); `npm run backfill:ffs` local backfill | 🟨 tested offline; not run against Neon |
+| Admin API | `/api/v1/admin` in `apps/api` (cycles, runs, accuracy, data quality, database health, admin list) | 🟨 tested against an in-process Postgres with the real migrations; closed (404) until its settings exist; SQL pending as revision 0011. Setup: `docs/ADMIN_SETUP.md` |
 | `packages/db` | Neon Postgres pool + `db:check` | 🟨 linked; 0001–0004 applied; 0005 written, not applied |
 | `models/koyna_model` | forcing, ET, GR4J, calibration, forecast bias, IMD, hydraulics | ✅ committed; lumped GR4J calibrated (ECMWF × m 1.49, val KGE 0.76); forecast backend `forecast_*.py` built, not deployed, has not run |
 | `scripts/` | ingest, validation, curve builder, hydraulics golden | ✅ |
@@ -185,6 +186,8 @@ One Next.js app, route groups `(public)`, `(official)`, `(admin)`.
 | `/admin/audit` | Audit | Who changed what, when |
 | `/admin/settings` | Settings | Thresholds, release scenarios, units, feature flags |
 
+**Built (part 1, 2026-12-20):** `/admin` (control room), `/admin/runs` (ledger and each forecast run), `/admin/accuracy`, `/admin/data`, `/admin/database`, `/admin/users` (with the change log), `/admin/project`. The rest of this table is planned; order in `docs/DECISIONS.md` (2026-12-20).
+
 Scheduling lives in **Cloudflare Worker cron or GitHub Actions**, not Vercel Cron. The admin UI edits config and triggers runs; it does not own the clock.
 
 ## 12. Roles and auth
@@ -195,7 +198,7 @@ Scheduling lives in **Cloudflare Worker cron or GitHub Actions**, not Vercel Cro
 | `official` | Public + `/portal`: detailed history, exports, event reports |
 | `admin` | Everything + QC, runs, publish, users, settings, audit |
 
-- **Neon Auth** (Managed Better Auth), invite-only, no public signup. Email + password is the default proposal (pending confirmation).
+- **Neon Auth** (Managed Better Auth) with **Google sign-in only**, invite-only, no public signup. Admins are the emails in `ops.admin_user`; a signed-in account that is not listed sees a "no access" page. `official` is not built.
 - Middleware guards `/admin/:path*` and `/portal/:path*`; every page/API re-checks role **server-side**.
 - RLS on all tables; public reads via `select`-only views; service-role key server-only.
 - Audit every admin mutation.
@@ -263,7 +266,7 @@ The order is deliberate: the ledger and its public presentation are defensible b
 | # | Question | Default / note |
 |---|---|---|
 | 1 | Degree, institution, submission deadline | **Unknown — blocks planning** |
-| 2 | Auth method | Email + password, invite-only |
+| 2 | Auth method | **Decided 2026-12-20:** Google through Neon Auth, invite-only list |
 | 3 | Who are "officials"; what do they see beyond public? | Invite-only; read-only + exports |
 | 4 | Show only high-saturation sub-basins? | Recommend show all 19 + filter; **do not implement hiding until confirmed** |
 | 5 | Hyetograph scope | All 19 small multiples vs selector; time step 15 min / hourly / daily |

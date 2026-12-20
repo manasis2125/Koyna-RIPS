@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@koyna/hydrology": "*",
+    "@neon/auth": "^0.9.0",
     "@radix-ui/react-dialog": "^1.3.2",
     "@radix-ui/react-separator": "^1.2.1",
     "@radix-ui/react-slider": "^1.6.2",

@@ -1,0 +1,78 @@
+{
+  "model": "GR4J, lumped, daily",
+  "forcing": "ECMWF IFS rain x calibrated multiplier",
+  "variable": "reservoir inflow, m3/s",
+  "season": "June-October",
+  "method": "models/koyna_model/calibrate.py",
+  "generated": "2026-12-20",
+  "scores": [
+    {
+      "period": "calibration",
+      "years": [
+        2019,
+        2024
+      ],
+      "observation": "Back-calculated inflow (water balance)",
+      "observation_label": "derived",
+      "n": 754,
+      "rmse_cumecs": 332.7,
+      "mae_cumecs": 187.6,
+      "kge": 0.679,
+      "nse": 0.664,
+      "nse_3day": 0.759,
+      "r": 0.82,
+      "pbias_pct": 14.2
+    },
+    {
+      "period": "calibration",
+      "years": [
+        2019,
+        2024
+      ],
+      "observation": "CWC FFS 032-UKDPUNE FIN",
+      "observation_label": "measured",
+      "n": 594,
+      "rmse_cumecs": 379.1,
+      "mae_cumecs": 187.8,
+      "kge": 0.679,
+      "nse": 0.615,
+      "nse_3day": 0.72,
+      "r": 0.785,
+      "pbias_pct": 4.0
+    },
+    {
+      "period": "validation",
+      "years": [
+        2025,
+        2026
+      ],
+      "observation": "Back-calculated inflow (water balance)",
+      "observation_label": "derived",
+      "n": 262,
+      "rmse_cumecs": 242.1,
+      "mae_cumecs": 156.8,
+      "kge": 0.76,
+      "nse": 0.787,
+      "nse_3day": 0.859,
+      "r": 0.893,
+      "pbias_pct": 0.6
+    },
+    {
+      "period": "validation",
+      "years": [
+        2025,
+        2026
+      ],
+      "observation": "CWC FFS 032-UKDPUNE FIN",
+      "observation_label": "measured",
+      "n": 185,
+      "rmse_cumecs": 226.9,
+      "mae_cumecs": 152.7,
+      "kge": 0.795,
+      "nse": 0.812,
+      "nse_3day": 0.859,
+      "r": 0.907,
+      "pbias_pct": -8.2
+    }
+  ]
+}
