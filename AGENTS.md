@@ -13,7 +13,7 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 3. **Mass balance must close.** A step that does not close fails the run; never clip or correct silently. Negative inflow is flagged, not hidden.
 4. **Provenance on every public figure:** source code (`HHS`/`FIN`/`FOL`/`STR`/`MPS`), timestamp, QC flag, method/curve version.
 5. **No cherry-picking.** Show all 19 sub-basins, all years, all flags. (The user asked to show only high-saturation basins; that is **pending approval** — do not implement hiding until confirmed.)
-6. **Vercel hosts the frontend only.** Heavy compute (ingestion, forecast, GIS) runs on Cloudflare Worker cron or GitHub Actions and writes to Neon Postgres (+ R2 for rasters/tiles).
+6. **Vercel hosts the frontend, plus one small CWC relay** (`apps/relay`, Mumbai; stores nothing, no database access). Heavy compute (ingestion, forecast, GIS) runs on Cloudflare Worker cron or GitHub Actions and writes to Neon Postgres (+ R2 for rasters/tiles).
 7. **Public forecasts are not official warnings.** Always show the disclaimer and link to the authority.
 8. **Security is server-side.** Roles enforced with Postgres RLS on Neon + Neon Auth sessions + Next.js middleware + server checks. Never rely on hidden UI. No public signup; officials are admin-invited.
 9. **Never commit raw CWC data, secrets, or `clientIpAddress`.** `data/` is git-ignored except `data/reference/`.

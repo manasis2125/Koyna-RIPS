@@ -10,7 +10,7 @@ export async function runScheduledIngest(
   db: Db,
   curves: ReservoirCurves,
   now: Date,
-  fetcher?: Fetcher,
+  fetcher: Fetcher,
 ): Promise<{ status: string; counts: IngestCounts }> {
   const r = await ingestFfs(db, { since: windowStart(now, 10), curves, now, fetcher });
   return { status: r.status, counts: r.counts };

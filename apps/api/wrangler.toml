@@ -5,6 +5,8 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 CORS_ORIGIN = "http://localhost:3000"
+# apps/relay on Vercel (Mumbai). Its shared secret is the Worker secret CWC_RELAY_SECRET, never in this file.
+CWC_RELAY_URL = "https://koyna-cwc-relay.vercel.app"
 
 # The EAC table is bundled into the Worker as text.
 [[rules]]
