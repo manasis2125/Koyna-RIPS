@@ -18,6 +18,13 @@ describe("site part", () => {
     for (const p of PUBLIC) assert.equal(routeDecision("public", p), "serve", p);
   });
 
+  it("serves the app files only on the public site", () => {
+    for (const p of ["/sw.js", "/manifest.webmanifest", "/offline", "/robots.txt", "/sitemap.xml"]) {
+      assert.equal(routeDecision("public", p), "serve", p);
+      assert.equal(routeDecision("admin", p), "not-found", p);
+    }
+  });
+
   it("the admin site asks for a session under /admin and refuses the public pages", () => {
     assert.equal(routeDecision("admin", "/admin"), "session");
     assert.equal(routeDecision("admin", "/admin/users"), "session");

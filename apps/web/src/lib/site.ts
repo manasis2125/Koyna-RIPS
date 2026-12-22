@@ -33,3 +33,17 @@ export const PUBLIC_NAV = [
   { href: "/", label: "Dashboard" }, { href: "/rain", label: "Rain" }, { href: "/rivers", label: "Rivers" }, { href: "/lake", label: "Lake" },
   { href: "/forecast", label: "Forecast" }, { href: "/years", label: "Years" }, { href: "/about", label: "The project" }, { href: "/api", label: "Data and API" },
 ] as const;
+
+/** Installable app (PWA) of the public site. */
+export const PWA = { shortName: "Koyna RIFS" } as const;
+/** Public chapter pages, in reading order; the sitemap lists exactly these. */
+export const PUBLIC_CHAPTERS = ["/", "/rain", "/rivers", "/lake", "/forecast", "/years", "/about", "/api"] as const;
+/** Maintainer documentation (GitHub Pages). */
+export const DOCS_URL = "https://manasis2125.github.io/Koyna-RIPS/";
+export const AUTHORS = ["Satwik Kamlakar Udupi", "Manasi Sutar"] as const;
+export const OFFLINE_COPY = {
+  title: "You are offline",
+  body: "This device has no connection, so no figures are shown: an old reading must never look like the current one.",
+  next: "Reconnect and the site loads the latest CWC reading and forecast again.",
+  link: "Try again",
+} as const;
