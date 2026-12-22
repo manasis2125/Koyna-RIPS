@@ -7,6 +7,11 @@ compatibility_flags = ["nodejs_compat"]
 CORS_ORIGIN = "http://localhost:3000"
 # apps/relay on Vercel (Mumbai). Its shared secret is the Worker secret CWC_RELAY_SECRET, never in this file.
 CWC_RELAY_URL = "https://koyna-cwc-relay.vercel.app"
+# Neon Auth of the production branch (not a secret): the admin API checks sign-in tokens against it.
+NEON_AUTH_BASE_URL = "https://ep-spring-base-bivwoyk3.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth"
+# The admin's "Run forecast" button starts .github/workflows/forecast.yml here; it also needs the Worker secret
+# GITHUB_DISPATCH_TOKEN (fine-grained, this repository only, "Actions: read and write").
+GITHUB_REPO = "manasis2125/Koyna-RIPS"
 
 # The EAC table is bundled into the Worker as text.
 [[rules]]
@@ -27,9 +32,9 @@ id = "28d4ae746c784527b9b0f66e9698722e"
 binding = "HD_API"
 id = "a115206d2f034ff6bd39f913a7cd8da6"
 
-# Admin API (/api/v1/admin): closed (404) until both of these are set. The Hyperdrive config uses the
+# Admin API (/api/v1/admin): open since 2026-12-22. HD_ADMIN = koyna-admin. The Hyperdrive config uses the
 # rifs_admin_api_worker login and must have caching off; NEON_AUTH_BASE_URL is the branch's Auth URL (not a secret)
 # and belongs under [vars] above. Steps: docs/ADMIN_SETUP.md.
-# [[hyperdrive]]
-# binding = "HD_ADMIN"
-# id = "<koyna-admin config id>"
+[[hyperdrive]]
+binding = "HD_ADMIN"
+id = "7ad24e90b5054b36ae3bf749007e34f1"
