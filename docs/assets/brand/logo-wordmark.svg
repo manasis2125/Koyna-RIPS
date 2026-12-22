@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" role="img" aria-labelledby="t">
+  <title id="t">Koyna RIFS</title>
+  <style>
+    .name{fill:#123c4d;font:700 30px "Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.2px}
+    .sub{fill:#4a6670;font:500 12.5px "Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.4px}
+  </style>
+  <defs><clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath></defs>
+  <rect width="64" height="64" rx="14" fill="#123c4d"/>
+  <g clip-path="url(#tile)">
+    <path d="M0 38 Q6 35.5 12 38 T24 38 T36 38 H39 V64 H0Z" fill="#3fa9d6"/>
+    <path d="M38 13 H45 L57 64 H38Z" fill="#e9f1f4"/>
+  </g>
+  <path d="M9 31 L17 28.5 L25 25" fill="none" stroke="#f2a541" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M30 22 L37.5 17" fill="none" stroke="#f2a541" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0 5.5"/>
+  <text class="name" x="78" y="36">Koyna RIFS</text>
+  <text class="sub" x="79" y="54">RESERVOIR INFLOW · FORECAST</text>
+</svg>
