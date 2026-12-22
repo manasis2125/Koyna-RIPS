@@ -32,7 +32,9 @@ jobs:
       - run: zensical build --clean
       - name: no private notes in the site
         run: |
-          if find site -ipath '*orw*' | grep -q .; then echo "private notes found in site/"; exit 1; fi
+          # Exact paths, so a harmless name such as "forward" does not trip it.
+          bad="$(find site -path 'site/orw' -o -path 'site/orw/*' -o -path 'site/superpowers/plans' -o -path 'site/superpowers/plans/*' -o -name '.env*')"
+          if [ -n "$bad" ]; then echo "private notes found in site/:"; echo "$bad"; exit 1; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

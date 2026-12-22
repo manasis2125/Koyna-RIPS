@@ -60,8 +60,13 @@ Every public figure carries its label, source code, timestamp, quality flag and 
 stays missing: nothing is interpolated and shown as observed, and a day whose water balance does not close fails
 the run instead of being corrected.
 
-**Model skill (validation monsoons 2025–2026):** derived inflow vs CWC `FIN` NSE 0.87 daily, 0.95 on 3-day means;
-calibrated GR4J KGE 0.76, NSE 0.79. Details are in the [docs](https://manasis2125.github.io/Koyna-RIPS/models/).
+**Model skill:**
+
+- Derived inflow (water balance wb-1.0) vs CWC `FIN`, every monsoon (Jun–Oct) with `FIN` data, after QC: NSE 0.87 daily
+  (772 days), 0.95 on 3-day means (644).
+- Calibrated GR4J vs back-calculated inflow, validation monsoons 2025–2026: KGE 0.76, NSE 0.79.
+
+Details are in the [docs](https://manasis2125.github.io/Koyna-RIPS/models/).
 
 ## Screenshots
 

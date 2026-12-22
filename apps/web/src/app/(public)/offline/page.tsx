@@ -2,7 +2,7 @@ import { DISCLAIMER_TEXT, OFFLINE_COPY } from "@/lib/site";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: OFFLINE_COPY.title, robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: OFFLINE_COPY.title, robots: { index: false, follow: false }, alternates: { canonical: "/offline" } };
 
 /** Served by the service worker when a page cannot load. It shows no figure on purpose. */
 export default function OfflinePage() {

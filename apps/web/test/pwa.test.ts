@@ -20,6 +20,11 @@ describe("service worker cache policy", () => {
     for (const p of NETWORK_ONLY) assert.equal(isCacheable(p), false, p);
   });
 
+  it("never caches an address with a query, so /offline?_rsc=… cannot pile up one copy per query", () => {
+    for (const p of CACHED) assert.equal(isCacheable(p, "?_rsc=1a2b"), false, p);
+    assert.equal(isCacheable(OFFLINE_PATH, ""), true);
+  });
+
   it("names the cache after the build", () => {
     assert.equal(CACHE_PREFIX, "koyna-rifs-");
     assert.equal(cacheName("abc"), "koyna-rifs-abc");
@@ -74,5 +79,22 @@ describe("service worker source after minification", () => {
     };
     assert.doesNotThrow(() => handlers.fetch(event));
     assert.equal(responded, true);
+  });
+});
+
+describe("service worker fetch with a query", () => {
+  it("leaves /offline?_rsc=… to the network and stores nothing", () => {
+    const handlers: Record<string, (event: unknown) => void> = {};
+    const self = { location: { origin: "https://example.org" }, addEventListener: (t: string, f: (e: unknown) => void) => { handlers[t] = f; } };
+    let opened = false;
+    const caches = { match: () => Promise.resolve(undefined), open: () => { opened = true; return Promise.resolve({ put: () => undefined }); } };
+    new Function("self", "caches", "fetch", serviceWorkerSource("test"))(self, caches, () => Promise.resolve({ ok: true, clone: () => ({}) }));
+    let responded = false;
+    handlers.fetch({
+      request: { method: "GET", mode: "cors", url: "https://example.org/offline?_rsc=1a2b" },
+      respondWith: () => { responded = true; },
+    });
+    assert.equal(responded, false);
+    assert.equal(opened, false);
   });
 });

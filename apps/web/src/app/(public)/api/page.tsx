@@ -5,7 +5,7 @@ import { apiUrl, ENDPOINTS, EXAMPLE_DAYS, OPEN_FIELDS, OTHER_ENDPOINTS, spec, ty
 import { CWC_DAY_NOTE, SITE } from "@/lib/site";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Data and API", description: API_DESCRIPTION };
+export const metadata: Metadata = { title: "Data and API", description: API_DESCRIPTION, alternates: { canonical: "/api" } };
 
 function Fields({ fields }: { fields: Field[] }) {
   return (

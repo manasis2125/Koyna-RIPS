@@ -17,10 +17,13 @@ export const buildId = (env: Record<string, string | undefined> = process.env): 
   env.VERCEL_DEPLOYMENT_ID ?? env.VERCEL_GIT_COMMIT_SHA ?? "dev";
 
 /**
- * May the worker keep this path? Self-contained on purpose: its source is copied into the worker as it is.
- * Build assets have a content hash in their name, so a cached copy is never out of date.
+ * May the worker keep this address? Self-contained on purpose: its source is copied into the worker as it is.
+ * Build assets have a content hash in their name, so a cached copy is never out of date. An address with a query is
+ * never kept: the cache is keyed by the full address, so /offline?_rsc=… (a page-data request) would add one copy per
+ * query, and it is not the offline page anyway.
  */
-export function isCacheable(pathname: string): boolean {
+export function isCacheable(pathname: string, search = ""): boolean {
+  if (search) return false;
   if (pathname.startsWith("/_next/static/") || pathname.startsWith("/icons/")) return true;
   return pathname === "/icon.svg" || pathname === "/offline";
 }
@@ -55,7 +58,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(fetch(req).catch(() => caches.match(OFFLINE).then((r) => r || Response.error())));
     return;
   }
-  if (!isCacheable(url.pathname)) return;
+  if (!isCacheable(url.pathname, url.search)) return;
   event.respondWith(
     caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }

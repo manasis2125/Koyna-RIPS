@@ -5,7 +5,7 @@ import { loadSite } from "@/lib/load";
 import { SITE } from "@/lib/site";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: { absolute: SITE.title } };
+export const metadata: Metadata = { title: { absolute: SITE.title }, alternates: { canonical: "/" } };
 
 export default async function Page() {
   return <><StructuredData /><AutoRefresh /><HomeView {...await loadSite()} /></>;
