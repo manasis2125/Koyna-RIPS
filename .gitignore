@@ -15,3 +15,9 @@ data/*
 __pycache__/
 *.pyc
 .neon
+
+# private and generated
+docs/orw/
+site/
+.venv-docs/
+docs/reference/api.md
