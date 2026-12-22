@@ -58,3 +58,21 @@ describe("web manifest", () => {
     assert.ok(m.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"));
   });
 });
+
+describe("service worker source after minification", () => {
+  // Production builds rename functions; the worker must not depend on the name isCacheable keeps.
+  it("still answers static assets when the copied function is renamed", async () => {
+    const source = serviceWorkerSource("test").replace("function isCacheable(", "function h(");
+    const handlers: Record<string, (event: unknown) => void> = {};
+    const self = { location: { origin: "https://example.org" }, addEventListener: (t: string, f: (e: unknown) => void) => { handlers[t] = f; } };
+    const caches = { match: () => Promise.resolve(undefined), open: () => Promise.resolve({ put: () => undefined }) };
+    new Function("self", "caches", "fetch", source)(self, caches, () => Promise.resolve({ ok: false }));
+    let responded = false;
+    const event = {
+      request: { method: "GET", mode: "no-cors", url: "https://example.org/_next/static/chunks/app.js" },
+      respondWith: () => { responded = true; },
+    };
+    assert.doesNotThrow(() => handlers.fetch(event));
+    assert.equal(responded, true);
+  });
+});

@@ -2,7 +2,7 @@
  * Schema.org description of the site and its data for search engines (JSON-LD on the home page). It names the three
  * kinds of number and carries the disclaimer, like every other place the data is described.
  */
-import { AUTHORS, DISCLAIMER_TEXT, DISCLAIMER_URL, SITE, STATION_LINE } from "./site.js";
+import { AUTHORS, CWC_CREDIT, DATASET_USAGE, DISCLAIMER_TEXT, DISCLAIMER_URL, SITE, STATION_LINE } from "./site.js";
 
 export function structuredData(): Record<string, unknown>[] {
   const creator = AUTHORS.map((name) => ({ "@type": "Person", name }));
@@ -18,7 +18,8 @@ export function structuredData(): Record<string, unknown>[] {
         `or forecast. ${DISCLAIMER_TEXT}`,
       url: SITE.url,
       sameAs: SITE.repoUrl,
-      license: "https://creativecommons.org/licenses/by/4.0/",
+      creditText: CWC_CREDIT,
+      usageInfo: DATASET_USAGE,
       isAccessibleForFree: true,
       creator,
       keywords: ["Koyna Dam", "reservoir inflow", "flood", "forecast", "water balance", "Maharashtra"],
