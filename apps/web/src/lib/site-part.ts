@@ -8,8 +8,11 @@ export type SitePart = "public" | "admin";
 export const sitePart = (env: Record<string, string | undefined> = process.env): SitePart => (env.SITE_PART === "admin" ? "admin" : "public");
 
 const ADMIN_ROOTS = ["/admin", "/login", "/no-access", "/api/auth"] as const;
-/** Open map files and tables. The admin catchment page draws them too, so both sites serve them. */
-const SHARED_ROOTS = ["/scene", "/map", "/data", "/files"] as const;
+/**
+ * Open map files and tables, which the admin catchment page draws too, and robots.txt, which on the admin site says
+ * "stay out" (a 404 there would read as "allow all"). Both sites serve them.
+ */
+const SHARED_ROOTS = ["/scene", "/map", "/data", "/files", "/robots.txt"] as const;
 const under = (roots: readonly string[], path: string): boolean => roots.some((r) => path === r || path.startsWith(`${r}/`));
 export const isAdminPath = (path: string): boolean => under(ADMIN_ROOTS, path);
 

@@ -7,7 +7,7 @@ import { CITATION, DISCLAIMER_TEXT, DISCLAIMER_URL, SITE, STATION_LINE } from "@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "The project", description: "What Koyna RIFS is, how each number is worked out, what has been done, and the data to download." };
+export const metadata: Metadata = { title: "The project", description: "What Koyna RIFS is, how each number is worked out, what has been done, and the data to download.", alternates: { canonical: "/about" } };
 
 const PARTS = [
   { id: "method", label: "Method" }, { id: "results", label: "Results" }, { id: "work", label: "Work done" },

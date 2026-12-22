@@ -19,10 +19,14 @@ describe("site part", () => {
   });
 
   it("serves the app files only on the public site", () => {
-    for (const p of ["/sw.js", "/manifest.webmanifest", "/offline", "/robots.txt", "/sitemap.xml"]) {
+    for (const p of ["/sw.js", "/manifest.webmanifest", "/offline", "/sitemap.xml"]) {
       assert.equal(routeDecision("public", p), "serve", p);
       assert.equal(routeDecision("admin", p), "not-found", p);
     }
+  });
+
+  it("serves robots.txt on both, so the admin site can tell crawlers to stay out (a 404 means allow all)", () => {
+    for (const part of ["public", "admin"] as const) assert.equal(routeDecision(part, "/robots.txt"), "serve", part);
   });
 
   it("the admin site asks for a session under /admin and refuses the public pages", () => {
