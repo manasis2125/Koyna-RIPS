@@ -20,6 +20,9 @@ export const LEVEL_TIME = "08:00 IST";
 export const FORECAST_DAY_HEAD = "Day ending 08:00";
 /** API name of the ECMWF model with the 9 km grid. */
 export const HRES = { model: "ecmwf_ifs", text: " HRES (9 km grid)" } as const;
+export const CWC_CREDIT = "Measured readings: Central Water Commission (CWC) Flood Forecasting System. Derived values and forecasts: Koyna RIFS.";
+export const DATASET_USAGE =
+  "CWC readings belong to the Central Water Commission and are not covered by this project's licenses. Our derived values, forecasts and docs are CC BY 4.0; code is MIT.";
 export const CWC_DAY_NOTE = "CWC day = 24 h ending 08:00 IST.";
 /** Stream rise used in the table of sub-basins, m. */
 export const TABLE_STAGE_M = 3;

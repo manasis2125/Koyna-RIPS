@@ -34,7 +34,8 @@ export function serviceWorkerSource(build: string): string {
   return `"use strict";
 const CACHE = ${cache};
 const OFFLINE = ${offline};
-${isCacheable.toString()}
+// Bound to a fixed name: a production build renames the function itself.
+const isCacheable = ${isCacheable.toString()};
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(${precache})).then(() => self.skipWaiting()));
 });

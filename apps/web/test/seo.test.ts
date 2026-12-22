@@ -29,8 +29,14 @@ describe("structured data", () => {
 
   it("describes the site and the dataset", () => {
     assert.deepEqual(data.map((d) => d["@type"]), ["WebSite", "Dataset"]);
-    assert.equal(dataset.license, "https://creativecommons.org/licenses/by/4.0/");
     assert.equal(dataset.isAccessibleForFree, true);
+  });
+
+  it("does not put CWC readings under our license", () => {
+    // The Dataset includes CWC readings, which are covered by neither MIT nor CC BY 4.0.
+    assert.equal(dataset.license, undefined);
+    assert.match(String(dataset.creditText), /Central Water Commission/);
+    assert.match(String(dataset.usageInfo), /not covered/);
   });
 
   it("carries the disclaimer", () => {
