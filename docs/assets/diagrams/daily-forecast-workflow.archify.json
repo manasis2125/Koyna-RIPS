@@ -1,0 +1,25 @@
+{"schema_version":2,"diagram_type":"workflow","meta":{"title":"Daily forecast run","locale":"en","output":"wf/daily-forecast-workflow.html","quality_profile":"showcase"},"layout":{"mode":"auto"},
+"lanes":[{"id":"gh","label":"GitHub Actions"},{"id":"model","label":"Forecast model"},{"id":"stop","label":"Stops","variant":"exception"},{"id":"data","label":"Neon Postgres"}],
+"mainPath":["trigger","window","state","rain","gr4j","route","write"],
+"nodes":[
+{"id":"trigger","lane":"gh","type":"backend","icon":"clock","label":"forecast.yml","sublabel":"08:30, 10:30, 12:30 UTC"},
+{"id":"window","lane":"gh","type":"security","icon":"decision","label":"00 UTC run ready?","sublabel":"about 07:50–13:50 UTC"},
+{"id":"state","lane":"model","type":"backend","label":"Start state","sublabel":"last complete CWC day"},
+{"id":"rain","lane":"model","type":"backend","label":"ECMWF HRES rain","sublabel":"× lead-day factors"},
+{"id":"gr4j","lane":"model","type":"backend","label":"GR4J inflow","sublabel":"lumped, daily"},
+{"id":"route","lane":"model","type":"backend","label":"Level scenarios","sublabel":"what-if, gates closed"},
+{"id":"stale","lane":"stop","type":"security","icon":"failure","label":"stale_model_run","sublabel":"no row; API says stale"},
+{"id":"skip","lane":"stop","type":"messagebus","icon":"stop","label":"Already stored","sublabel":"second call skipped"},
+{"id":"write","lane":"data","type":"database","label":"fc.* in one transaction","sublabel":"ok run or nothing"}
+],
+"edges":[
+{"from":"trigger","to":"window","label":"run"},
+{"from":"window","to":"state","label":"yes","variant":"emphasis"},
+{"from":"window","to":"stale","label":"no","variant":"dashed"},
+{"from":"state","to":"rain","label":"advance"},
+{"from":"rain","to":"gr4j","label":"bias-corrected rain","variant":"emphasis"},
+{"from":"gr4j","to":"route","label":"inflow"},
+{"from":"route","to":"write","label":"forecast rows","variant":"emphasis"},
+{"from":"write","to":"skip","label":"same ECMWF run","variant":"dashed"}
+],
+"cards":[{"dot":"amber","title":"Forecast, not a warning","items":["Every row written is a forecast; start level and release are measured CWC values.","The ensemble range (ens-1.0) is a separate run from the same 00 UTC cycle."]}]}

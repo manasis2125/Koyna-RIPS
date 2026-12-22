@@ -1,0 +1,186 @@
+{
+ "schema_version": 1,
+ "diagram_type": "dataflow",
+ "meta": {
+  "title": "From CWC reading to the public",
+  "locale": "en",
+  "output": "df/data-flow.html",
+  "quality_profile": "showcase"
+ },
+ "stages": [
+  {
+   "label": "Source"
+  },
+  {
+   "label": "Relay and ingest"
+  },
+  {
+   "label": "Store"
+  },
+  {
+   "label": "Serve"
+  },
+  {
+   "label": "Read"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "cwc",
+   "type": "external",
+   "label": "CWC FFS",
+   "sublabel": "032-UKDPUNE",
+   "stage": 0,
+   "row": 1,
+   "tag": "measured"
+  },
+  {
+   "id": "meteo",
+   "type": "external",
+   "label": "Open-Meteo",
+   "sublabel": "ECMWF rain",
+   "stage": 0,
+   "row": 3,
+   "tag": "weather"
+  },
+  {
+   "id": "relay",
+   "type": "cloud",
+   "label": "CWC relay",
+   "sublabel": "Vercel Mumbai",
+   "stage": 1,
+   "row": 0,
+   "tag": "stores nothing"
+  },
+  {
+   "id": "cron",
+   "type": "backend",
+   "label": "Worker cron",
+   "sublabel": "hourly, 10-day window",
+   "stage": 1,
+   "row": 1,
+   "tag": "wb-1.0"
+  },
+  {
+   "id": "fc",
+   "type": "backend",
+   "label": "Forecast job",
+   "sublabel": "GitHub Actions, daily",
+   "stage": 1,
+   "row": 3,
+   "tag": "fc-1.1 · ens-1.0"
+  },
+  {
+   "id": "db",
+   "type": "database",
+   "label": "Neon Postgres",
+   "sublabel": "obs · der · fc · ops",
+   "stage": 2,
+   "row": 2,
+   "tag": "system of record"
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "Public API",
+   "sublabel": "/api/v1 on api.* views",
+   "stage": 3,
+   "row": 2,
+   "tag": "meta.labels"
+  },
+  {
+   "id": "site",
+   "type": "frontend",
+   "label": "Public site",
+   "sublabel": "server reads via /live",
+   "stage": 4,
+   "row": 1,
+   "tag": "PWA"
+  },
+  {
+   "id": "devs",
+   "type": "external",
+   "label": "Researchers",
+   "sublabel": "API, CSV",
+   "stage": 4,
+   "row": 3,
+   "tag": "no key"
+  }
+ ],
+ "flows": [
+  {
+   "id": "ask",
+   "from": "relay",
+   "to": "cwc",
+   "label": "Koyna codes, ≤31 days",
+   "classification": "HTTPS",
+   "variant": "default"
+  },
+  {
+   "id": "pass",
+   "from": "cron",
+   "to": "relay",
+   "label": "shared secret",
+   "classification": "auth",
+   "variant": "security"
+  },
+  {
+   "id": "store",
+   "from": "cron",
+   "to": "db",
+   "label": "changed rows + inflow",
+   "classification": "measured, derived",
+   "variant": "emphasis"
+  },
+  {
+   "id": "rain",
+   "from": "fc",
+   "to": "meteo",
+   "label": "forecast rain",
+   "classification": "weather",
+   "variant": "default"
+  },
+  {
+   "id": "run",
+   "from": "fc",
+   "to": "db",
+   "label": "one run or nothing",
+   "classification": "forecast",
+   "variant": "emphasis"
+  },
+  {
+   "id": "views",
+   "from": "api",
+   "to": "db",
+   "label": "read api.* views",
+   "classification": "read-only",
+   "variant": "default"
+  },
+  {
+   "id": "serve",
+   "from": "site",
+   "to": "api",
+   "label": "server fetch",
+   "classification": "labelled JSON",
+   "variant": "emphasis"
+  },
+  {
+   "id": "devread",
+   "from": "devs",
+   "to": "api",
+   "label": "GET /api/v1",
+   "classification": "labelled JSON",
+   "variant": "default"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "amber",
+   "title": "Labels travel with the data",
+   "items": [
+    "Every field is measured, derived or forecast; missing values stay null.",
+    "A day whose water balance does not close fails the run instead of being corrected."
+   ]
+  }
+ ]
+}

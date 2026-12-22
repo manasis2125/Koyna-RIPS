@@ -1,0 +1,20 @@
+{"schema_version":1,"diagram_type":"sequence","meta":{"title":"Hourly CWC ingest","locale":"en","output":"seq/hourly-ingest-sequence.html","quality_profile":"showcase"},
+"participants":[
+{"id":"cron","type":"backend","label":"Cron trigger","sublabel":"20 * * * *"},
+{"id":"worker","type":"backend","label":"API Worker","sublabel":"packages/ingest"},
+{"id":"relay","type":"cloud","label":"CWC relay","sublabel":"Vercel Mumbai"},
+{"id":"cwc","type":"external","label":"CWC FFS","sublabel":"032-UKDPUNE"},
+{"id":"db","type":"database","label":"Neon Postgres","sublabel":"via Hyperdrive"}
+],
+"segments":[{"from":150,"to":300,"label":"Fetch"},{"from":310,"to":470,"label":"Store and derive"}],
+"messages":[
+{"id":"m1","from":"cron","to":"worker","y":160,"label":"scheduled run","variant":"default"},
+{"id":"m2","from":"worker","to":"relay","y":190,"label":"last 10 days + secret","variant":"security"},
+{"id":"m3","from":"relay","to":"cwc","y":220,"label":"Koyna codes only","variant":"default"},
+{"id":"m4","from":"cwc","to":"relay","y":250,"label":"readings","variant":"return"},
+{"id":"m5","from":"relay","to":"worker","y":280,"label":"readings, no IPs","variant":"return"},
+{"id":"m6","from":"worker","to":"db","y":330,"label":"insert if changed (obs)","variant":"emphasis"},
+{"id":"m7","from":"worker","to":"db","y":370,"label":"wb-1.0 inflow (der)","variant":"emphasis","note":"A day that does not close fails; negative inflow is flagged"},
+{"id":"m8","from":"worker","to":"db","y":430,"label":"ops.ingest_run counts","variant":"dashed"}
+],
+"cards":[{"dot":"rose","title":"When CWC or the relay fails","items":["The run is stored as failed with its reason; nothing is filled in.","The site shows the age of the last reading instead of an old one as current."]}]}

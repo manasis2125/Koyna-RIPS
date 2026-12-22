@@ -1,0 +1,89 @@
+# Maintainer docs, built with Zensical (reads this file) and deployed to GitHub Pages by .github/workflows/docs.yml.
+site_name: Koyna RIFS
+site_description: Maintainer documentation of Koyna RIFS, the public-interest reservoir monitoring and inflow forecast for Koyna Dam.
+site_url: https://manasis2125.github.io/Koyna-RIPS/
+repo_url: https://github.com/manasis2125/Koyna-RIPS
+repo_name: manasis2125/Koyna-RIPS
+edit_uri: edit/main/docs/
+docs_dir: docs
+copyright: Code MIT · Docs and diagrams CC BY 4.0 · CWC FFS data belongs to CWC · Forecasts are not official warnings
+
+# Private notes and working plans never become pages (docs/orw/ is also git-ignored, so CI never has it).
+exclude_docs: |
+  orw/
+  superpowers/plans/
+  requirements.txt
+
+theme:
+  name: material
+  logo: assets/brand/mark.svg
+  favicon: assets/brand/mark.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-night, name: Dark theme }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-sunny, name: Light theme }
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - content.code.copy
+    - search.highlight
+
+extra_css:
+  - assets/docs.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc: { permalink: true }
+  - pymdownx.details
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Architecture:
+      - Overview: system.md
+      - Data flow: data-flow.md
+      - "Source: CWC FFS": SOURCE_CWC_FFS.md
+      - Data inventory: DATA_INVENTORY.md
+  - Models:
+      - models/index.md
+      - Water balance (wb-1.0): models/water-balance.md
+      - Mass-balance specification: MODEL_MASS_BALANCE.md
+      - GR4J and calibration: models/gr4j.md
+      - Forecast (fc-1.1, ens-1.0): models/forecast.md
+      - Hydraulics (hyd-1.0): models/hydraulics.md
+      - Lake evaporation (ew-1.0): models/lake-evaporation.md
+  - API reference: reference/api.md
+  - Operations:
+      - operations/index.md
+      - Ingest and backfill: operations/ingest.md
+      - Forecast live gate: operations/forecast-live-gate.md
+      - Admin setup: ADMIN_SETUP.md
+      - Database migrations: operations/migrations.md
+      - Deployments: operations/deployments.md
+  - Project:
+      - Project context: PROJECT_CONTEXT.md
+      - Decision log: DECISIONS.md
+      - Design specs:
+          - Database: superpowers/specs/2026-12-06-database-design.md
+          - Hydraulics: superpowers/specs/2026-12-06-hydraulics-design.md
+          - "Slice 1: live reservoir": superpowers/specs/2026-12-06-slice-1-live-reservoir-design.md
+          - "Slice 2: forecast": superpowers/specs/2026-12-11-slice-2-forecast-design.md
+          - "Slice 2B: forecast page": superpowers/specs/2026-12-13-slice-2b-forecast-page-design.md
+          - Public dashboard: superpowers/specs/2026-12-19-public-dashboard-design.md
+          - "Open source and v1": superpowers/specs/2026-12-22-open-source-v1-design.md
+      - "History: first architecture (2026-11)": ARCHITECTURE.md
+      - "History: first project structure (2026-11)": PROJECT_STRUCTURE.md
+  - Contributing: contributing.md
+  - Changelog: changelog.md
+  - License: license.md
