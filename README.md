@@ -32,7 +32,7 @@ Public forecasts are not official warnings.
 |---|---|---|
 | `apps/api` | The backend API (Cloudflare Worker, Hono) | ✅ live at https://koyna-rifs-edge.koyna-api.workers.dev: `/api/v1` and the hourly CWC ingest. The admin API is closed until its settings exist |
 | `apps/relay` | Passes CWC readings to the Worker from Vercel's Mumbai region | ✅ live since 2026-12-19 |
-| `apps/web` | The website (Next.js): public pages and `/admin` | 🟨 built, not deployed |
+| `apps/web` | The website (Next.js): public pages and `/admin`, two Vercel projects from one app | ✅ public site live at https://koyna-rifs.vercel.app (project `koyna-rifs`, since 2026-12-22). 🟨 admin project not created |
 | `packages/hydrology` | Hydrology + hydraulics in TypeScript: EAC, water balance, QC, spillway, outlet, routing | ✅ tested |
 | `packages/sources` | CWC FFS client and daily table | ✅ tested |
 | `packages/ingest` | FFS ingest (insert-if-changed) and derived inflow wb-1.0 | ✅ runs hourly in the Worker |

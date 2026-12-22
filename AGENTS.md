@@ -32,15 +32,15 @@ Build **Koyna RIFS**, a public-interest, mass-conserving reservoir monitoring an
 - Reservoir hydraulics hyd-1.0 (spillway rating, outlet capacity, powerhouse draw, level-pool routing) exists in TypeScript (authoritative) with a Python port held equal by a golden fixture; the spillway rating is **derived, design-based, unvalidated** (no gate-opening records), the powerhouse draw needs the CEA ingest, and the routing back-test is deferred.
 - Slice 1 (live reservoir) is **live**. The Worker `koyna-rifs-edge` (https://koyna-rifs-edge.koyna-api.workers.dev) runs the FFS ingest (`packages/ingest`, insert-if-changed into `obs.reading`, run counts in `ops.ingest_run`) and the derived inflow wb-1.0 (`der.inflow`) every hour (cron `20 * * * *`, 10-day window). CWC does not answer Cloudflare, so it asks `apps/relay` on Vercel (Mumbai). `npm run backfill:ffs` is the local one-time backfill.
 - Database: Neon production is at Alembic revision **0010** (0009 and 0010 applied 2026-12-20). The Hyperdrive ids in `wrangler.toml` are the real ones. Lake evaporation starts at 2026-12-11; the backfill to 2017 has not run.
-- Admin part 1 (Google sign-in through Neon Auth, `/admin` and `/api/v1/admin` with roles system admin, admin, official; local demo `npm run dev:admin`) is **deployed 2026-12-22**: the Worker serves `/api/v1/admin` (HD_ADMIN = Hyperdrive `koyna-admin`, login `rifs_admin_api_worker`), and the Vercel project `koyna-rifs-admin` (`SITE_PART=admin`) serves https://koyna-rifs-admin.vercel.app behind Vercel's login lock. Neon Auth: email/password off, Google on Neon's shared keys until our own OAuth client is added (`docs/ADMIN_SETUP.md`).
-- The public site (3D map, forecast, rain, rivers, lake, years) is deployed 2026-12-20 as Vercel project `koyna-rifs` (https://koyna-rifs.vercel.app), still behind Vercel's login lock until the public launch. Catchment v3 is 902.05 km²; the GR4J calibration still uses 895 km². WebSockets are **not built**. HEC-RAS is dropped. Next focus: GR4J inflow forecast, level-pool routing, forecast dashboard.
+- Admin part 1 (Google sign-in through Neon Auth, `/admin` and `/api/v1/admin` with roles system admin, admin, official; local demo `npm run dev:admin`) is **built and tested locally, not deployed**; its SQL (revision 0010) is applied, but the admin API stays closed (404) until the login role, Hyperdrive config, Neon Auth settings and website variables exist (`docs/ADMIN_SETUP.md`).
+- The public site (3D map, forecast, rain, rivers, lake, years) is **live** at https://koyna-rifs.vercel.app (Vercel project `koyna-rifs`, root `apps/web`, Mumbai, 2026-12-22). It answers 404 on every admin address; the admin area is a separate Vercel project (`SITE_PART=admin`) that does not exist yet. Catchment v3 is 902.05 km²; the GR4J calibration still uses 895 km². WebSockets are **not built**. HEC-RAS is dropped. Next focus: GR4J inflow forecast, level-pool routing, forecast dashboard.
 
 ## Where things live
 
 | Path | What |
 |---|---|
 | `apps/api` | Hono API on Cloudflare Worker — health, EAC, lookup, backcalc, `/api/v1` reservoir + status, hourly FFS cron |
-| `apps/web` | Next.js frontend — public site on live API data; official + admin not built |
+| `apps/web` | Next.js frontend — public site (live) and admin area (built, not deployed), one app deployed as two Vercel projects |
 | `packages/hydrology` | EAC curves, water balance, QC, metrics |
 | `packages/sources` | CWC FFS client + daily table |
 | `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 |
