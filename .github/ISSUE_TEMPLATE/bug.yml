@@ -1,0 +1,27 @@
+name: Bug
+description: Something on the site, the API or in the code does not work as it should.
+labels: [bug]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Page address, API endpoint, or file and command.
+      placeholder: https://koyna-rifs.vercel.app/forecast
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Do not paste keys, tokens, connection strings or personal data.
+  - type: input
+    id: when
+    attributes:
+      label: When (date and time, IST)

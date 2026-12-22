@@ -1,0 +1,22 @@
+name: Idea or feature
+description: Suggest something new for the site, the API, the models or the docs.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need, and who is it for?
+      description: Reporters, engineers, researchers, officials, maintainers…
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Project rules
+      options:
+        - label: I understand that measured, derived and forecast numbers stay labelled and that forecasts are not official warnings.
+          required: true

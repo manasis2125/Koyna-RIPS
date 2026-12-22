@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use Koyna RIFS, its data or its methods, please cite it as below."
+title: "Koyna RIFS: reservoir inflow monitoring and forecasting for Koyna Dam"
+type: software
+authors:
+  - family-names: Udupi
+    given-names: Satwik Kamlakar
+  - family-names: Sutar
+    given-names: Manasi
+repository-code: "https://github.com/manasis2125/Koyna-RIPS"
+url: "https://koyna-rifs.vercel.app"
+abstract: >-
+  Public-interest monitoring and forecasting for Koyna (Shivsagar) Dam, Maharashtra, India. Measured CWC FFS
+  readings, a mass-conserving water balance that derives inflow, and a daily GR4J inflow and level forecast from
+  bias-corrected ECMWF rain. Forecasts are not official warnings.
+keywords:
+  - hydrology
+  - reservoir
+  - inflow forecasting
+  - water balance
+  - GR4J
+  - Koyna Dam
+  - Maharashtra
+license: MIT
+version: 1.0.0

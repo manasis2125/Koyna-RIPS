@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Official flood warnings (CWC FFS)
+    url: https://ffs.india-water.gov.in/
+    about: Koyna RIFS forecasts are not official warnings. For warnings follow CWC and the Maharashtra Water Resources Department.
+  - name: Security problem
+    url: https://github.com/manasis2125/Koyna-RIPS/security/advisories/new
+    about: Report vulnerabilities privately, not as an issue.
+  - name: Live site
+    url: https://koyna-rifs.vercel.app
+    about: Current level, inflow and the 4-day forecast.

@@ -1,0 +1,24 @@
+name: Data question
+description: A figure looks wrong, a label is missing, or you want to know where a number comes from.
+labels: [question, science]
+body:
+  - type: input
+    id: figure
+    attributes:
+      label: Which figure
+      description: Page or endpoint, the date, and the value you see.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of number (as labelled on the site)
+      options: [measured (CWC), derived (our water balance), forecast (model), not labelled, not sure]
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question or what you compared it with
+    validations:
+      required: true
