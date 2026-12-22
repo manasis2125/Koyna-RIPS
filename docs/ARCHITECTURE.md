@@ -1,5 +1,9 @@
 # Koyna RIFS — Architecture
 
+!!! note "History"
+    This page records the first plan (November 2026) and is kept for the record. The current system is described in
+    [Architecture](system.md) and the [decision log](DECISIONS.md).
+
 > **Superseded in part:** hosting moved to the serverless option (Cloudflare Worker + GitHub Actions + Neon Postgres/Neon Auth + R2 + Vercel; no VM). See PROJECT_STRUCTURE.md. Hydrology sections below remain valid.
 
 **RIFS** = Reservoir Inflow Forecasting System for Koyna Dam (Koyna river, Krishna basin, Satara, Maharashtra).

@@ -1,5 +1,9 @@
 # Project Structure (v2, approved 2026-11-22)
 
+!!! note "History"
+    This page records the first plan (November 2026) and is kept for the record. The current system is described in
+    [Architecture](system.md) and the [decision log](DECISIONS.md).
+
 **Target:** a 90-hour inflow forecast (hourly; ECMWF HRES is hourly to +90 h) for Koyna reservoir, the forecast reservoir level, and a 3D terrain view
 showing how water moves through the catchment into the reservoir.
 

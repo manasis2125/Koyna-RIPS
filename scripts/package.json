@@ -8,6 +8,7 @@
     "backfill:ffs": "tsx backfill-ffs.ts",
     "validate:backcalc": "tsx validate-backcalc.ts",
     "golden:hydraulics": "tsx hydraulics-golden.ts",
+    "docs:api": "tsx docs-api.ts ../apps/api/openapi.json ../docs/reference/api.md",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc -p ."
   },

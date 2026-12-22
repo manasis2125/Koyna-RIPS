@@ -1,0 +1,13 @@
+# Operations
+
+Runbooks for the live system. Secrets are never written in these pages, only the names of the settings that hold them.
+
+| Job | Schedule | Where | Runbook |
+|---|---|---|---|
+| CWC FFS ingest and derived inflow | hourly, `20 * * * *` | Cloudflare Worker `koyna-rifs-edge` | [Ingest and backfill](ingest.md) |
+| Daily forecast and ensemble | 08:30, 10:30, 12:30 UTC | GitHub Actions `forecast.yml` | [Forecast live gate](forecast-live-gate.md) |
+| Database changes | when needed | your computer, Neon branch first | [Database migrations](migrations.md) |
+| Site, relay and Worker releases | when needed | Vercel CLI, Wrangler | [Deployments](deployments.md) |
+| Admin access | when needed | Neon Auth, Postgres invite list | [Admin setup](../ADMIN_SETUP.md) |
+
+Health at a glance: `GET /api/v1/status` on the API, and the admin site's run ledger.

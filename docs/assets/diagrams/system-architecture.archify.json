@@ -1,0 +1,30 @@
+{"schema_version":1,"diagram_type":"architecture","meta":{"title":"Koyna RIFS system","locale":"en","output":"sys/system-architecture.html","quality_profile":"showcase"},"layout":{"mode":"auto"},
+"components":[
+{"id":"people","type":"external","icon":"person","label":"Public and journalists","sublabel":"Phone or browser"},
+{"id":"officials","type":"external","icon":"person","label":"Officials and admins","sublabel":"Invited, or CWC/WRD gov.in"},
+{"id":"web","type":"frontend","label":"Public site","sublabel":"Vercel koyna-rifs · installable"},
+{"id":"admin","type":"frontend","label":"Admin site","sublabel":"Vercel koyna-rifs-admin"},
+{"id":"auth","type":"security","label":"Neon Auth","sublabel":"Google sign-in sessions"},
+{"id":"worker","type":"backend","label":"API Worker","sublabel":"Cloudflare koyna-rifs-edge","detail":"Hono app: public API /api/v1, admin API /api/v1/admin (401 without a valid sign-in), hourly cron 20 * * * * for the CWC FFS ingest and derived inflow wb-1.0. Reaches Neon through Hyperdrive."},
+{"id":"relay","type":"cloud","label":"CWC relay","sublabel":"Vercel Mumbai · stores nothing","detail":"Closed without the shared secret, serves Koyna's codes for at most 31 days, drops operator IPs. Exists because CWC does not answer Cloudflare or GitHub."},
+{"id":"cwc","type":"external","label":"CWC FFS","sublabel":"Station 032-UKDPUNE · measured"},
+{"id":"neon","type":"database","label":"Neon Postgres","sublabel":"obs · der · fc · ops · api views","detail":"obs = measured, der = derived, fc = forecast, ops = runs and audit; the public API reads only the api.* views. Admin reads go through row-level security."},
+{"id":"forecast","type":"backend","icon":"clock","label":"Daily forecast","sublabel":"GitHub Actions · GR4J","detail":"forecast.yml at 08:30, 10:30 and 12:30 UTC: fc-1.1 (ECMWF IFS HRES, bias-corrected), ens-1.0 range, lake evaporation ew-1.0. One write transaction per run or nothing."},
+{"id":"meteo","type":"external","label":"Open-Meteo","sublabel":"ECMWF HRES and ensemble"}
+],
+"connections":[
+{"id":"browse","from":"people","to":"web","label":"Browse, install"},
+{"id":"signin","from":"officials","to":"admin","label":"Open admin"},
+{"id":"session","from":"admin","to":"auth","label":"Google sign-in","variant":"security"},
+{"id":"live","from":"web","to":"worker","label":"Server reads /api/v1","variant":"emphasis","detail":"The browser calls only the site's own /live/* pass-through (CSP connect-src 'self'); the site's server calls the Worker."},
+{"id":"adminapi","from":"admin","to":"worker","label":"Admin API + token","variant":"security","detail":"Every admin request sends the person's 15-minute token; the Worker verifies it and reads the invite list on each request."},
+{"id":"ask","from":"worker","to":"relay","label":"Hourly, shared secret","variant":"security"},
+{"id":"fetch","from":"relay","to":"cwc","label":"Fetch Koyna readings"},
+{"id":"write","from":"worker","to":"neon","label":"Insert if changed, wb-1.0","variant":"emphasis"},
+{"id":"rain","from":"forecast","to":"meteo","label":"Forecast rain"},
+{"id":"fcwrite","from":"forecast","to":"neon","label":"One run per day","variant":"emphasis"}
+],
+"cards":[
+{"dot":"cyan","title":"Who writes","items":["Only the Worker writes measured and derived rows; only the forecast job writes forecasts.","The websites never touch the database."]},
+{"dot":"amber","title":"Three kinds of number","items":["Measured (CWC), derived (water balance), forecast (model) stay labelled end to end.","Forecasts are not official warnings."]}
+]}

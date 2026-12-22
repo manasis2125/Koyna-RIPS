@@ -1,0 +1,15 @@
+/* Koyna RIFS colours: deep teal tile, water blue, amber for forecasts. */
+:root, [data-md-color-scheme="default"] {
+  --md-primary-fg-color: #123c4d;
+  --md-primary-fg-color--light: #1d4e63;
+  --md-primary-fg-color--dark: #0b2632;
+  --md-accent-fg-color: #2b8fbf;
+}
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #0b2632;
+  --md-accent-fg-color: #3fa9d6;
+}
+.koyna-label { font-weight: 600; padding: 0 .3em; border-radius: .2em; }
+.koyna-label.measured { background: #3fa9d633; }
+.koyna-label.derived { background: #9db4bc44; }
+.koyna-label.forecast { background: #f2a54144; }
