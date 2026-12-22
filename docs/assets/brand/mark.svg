@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Koyna RIFS">
+  <rect width="32" height="32" rx="7" fill="#123c4d"/>
+  <path d="M3 19 H20 V29 Q20 29 3 29Z" fill="#3fa9d6"/>
+  <path d="M19 6 H23 L29 29 H19Z" fill="#e9f1f4"/>
+  <path d="M5 15 L15 10" fill="none" stroke="#f2a541" stroke-width="2.6" stroke-linecap="round"/>
+</svg>
