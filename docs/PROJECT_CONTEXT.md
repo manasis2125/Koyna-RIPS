@@ -120,7 +120,7 @@ Rules:
 |---|---|---|
 | `apps/api` | Hono Worker API | ✅ live: health, EAC, lookup, backcalc; `/api/v1` reservoir, rain, evaporation, forecast, status + hourly FFS cron through `apps/relay` |
 | `apps/relay` | CWC relay on Vercel, Mumbai | ✅ live since 2026-12-19 |
-| `apps/web` | Next.js frontend | 🟨 Public site on live API data: home with the 3D map and figures, and pages for rain, rivers, lake, forecast, years, the project and the API. Not deployed. Admin part 1 built (Google sign-in, `/admin`), not deployed |
+| `apps/web` | Next.js frontend | 🟨 Public site on live API data: home with the 3D map and figures, and pages for rain, rivers, lake, forecast, years, the project and the API. Deployed (Vercel `koyna-rifs`, login-locked until launch). Admin deployed as Vercel `koyna-rifs-admin` (Google sign-in, login-locked) |
 | `packages/hydrology` | EAC, water balance, QC, metrics, hydraulics hyd-1.0 (spillway, outlet, powerhouse, routing; derived/unvalidated; Python port in `models/koyna_model/hydraulics.py`) | ✅ tested |
 | `packages/sources` | CWC FFS client + daily table | ✅ tested |
 | `packages/ingest` | FFS ingest core (insert-if-changed) + derived inflow wb-1.0 (`der.inflow`); `npm run backfill:ffs` local backfill | ✅ runs hourly in the Worker, through the Mumbai relay |
