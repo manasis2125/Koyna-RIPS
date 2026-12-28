@@ -136,13 +136,13 @@ Rules:
 | `.github/workflows/ci.yml` | typecheck + test + API build check + web build + no-literals guard | ✅ |
 | `.github/workflows/docs.yml` + `mkdocs.yml` | Docs site (Zensical) on GitHub Pages, API page generated from `openapi.json`, Archify diagrams | ✅ built; 🟨 Pages must be enabled by the repo admin |
 
-**Release:** v1.0.0 on 2026-12-22 (`CHANGELOG.md`). Code MIT, docs CC BY 4.0. The public site is installable and its offline page shows no figures. Open work is in milestone `Monsoon 2027`.
+**Release:** v1.0.1 on 2026-12-28, v1.0.0 on 2026-12-22 (`CHANGELOG.md`). Code MIT, docs CC BY 4.0. The public site is installable and its offline page shows no figures. Open work is in milestone `Monsoon 2027`.
 
 **Current validation:** back-calculated monsoon inflow vs CWC `FIN`: NSE **0.87** daily, **0.95** on 3-day means; KGE 0.93; volume ratio 0.97 (772 / 644 days).
 
 **Current model:** lumped daily GR4J calibrated on ECMWF IFS × rain multiplier **m = 1.49** (x1 582 mm, x3 20 mm, x4 1.86 d); validation 2025–26 KGE **0.76**, NSE **0.79** (3-day 0.86). Forecast-rain bias per lead day: ECMWF IFS primary (k ≈ 1.65–1.79), GFS secondary (k 2.5–3.6, weak NSE); inflow hindcast lead day 1/2/3 KGE **0.76/0.71/0.71** vs persistence 0.70/0.55/0.38. IMD is timing-only.
 
-**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) the CWC fetch depends on one Vercel region (Mumbai); when the stored level is too old the forecast is flagged `stale_start` and has inflow but no levels; (g) Slice 2A forecast runs daily (`.github/workflows/forecast.yml`); bias factors and band are optimistic (in-sample, day-0 lead mismatch) with a refit due before monsoon 2027; (h) admin is built but not set up; WebSockets not built.
+**Open/blocking:** (a) powerhouse draw: CEA source found, scraper not built; (b) EAC table short (615–660.5 m); (c) no gauge network; (d) release scenarios undefined; (e) semi-distributed 19-unit and hourly models not built; (f) the CWC fetch depends on one Vercel region (Mumbai); when the stored level is too old the forecast is flagged `stale_start` and has inflow but no levels; (g) Slice 2A forecast runs daily (`.github/workflows/forecast.yml`); GitHub often starts it hours late, so a late run asks for the 00 UTC weather run by name (2026-12-28), and 23–27 December 2026 have no forecast; bias factors and band are optimistic (in-sample, day-0 lead mismatch) with a refit due before monsoon 2027; (h) admin is built but not set up; WebSockets not built.
 
 ## 9. Hydrology invariants
 

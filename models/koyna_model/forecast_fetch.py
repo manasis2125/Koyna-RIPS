@@ -21,6 +21,7 @@ import pandas as pd
 from koyna_model.forecast_time import cwc_day_of, lead_of
 
 FORECAST_API = "https://api.open-meteo.com/v1/forecast"
+SINGLE_RUNS_API = "https://single-runs-api.open-meteo.com/v1/forecast"  # one named run, also after a newer one is out
 ARCHIVE_API = "https://archive-api.open-meteo.com/v1/archive"
 META_URL = "https://api.open-meteo.com/data/{model}/static/meta.json"
 VARS = ("precipitation", "et0_fao_evapotranspiration")
@@ -75,8 +76,8 @@ def _call(get: GetJson, url: str) -> object:
         raise FetchError("fetch_failed") from None
 
 
-def model_run_utc(get: GetJson, model: str = "ecmwf_ifs025", *, now_utc: datetime) -> datetime:
-    """Latest model run initialisation (UTC). Must be a 00 UTC run, not older than 30 h."""
+def latest_run_utc(get: GetJson, model: str, *, now_utc: datetime) -> datetime:
+    """Initialisation time (UTC) of the newest published run, whatever its hour. Not older than 30 h."""
     if now_utc.tzinfo is None:
         raise ValueError("naive datetime not allowed; pass tz-aware")
     meta = _call(get, meta_url(model))
@@ -86,9 +87,36 @@ def model_run_utc(get: GetJson, model: str = "ecmwf_ifs025", *, now_utc: datetim
         raise FetchError("bad_meta") from None
     run = datetime.fromtimestamp(ts, tz=timezone.utc)
     age = now_utc.astimezone(timezone.utc) - run
-    if (run.hour, run.minute, run.second) != (0, 0, 0) or age > MAX_RUN_AGE or age < timedelta(0):
+    if age > MAX_RUN_AGE or age < timedelta(0):
         raise FetchError("stale_model_run")
     return run
+
+
+def model_run_utc(get: GetJson, model: str = "ecmwf_ifs025", *, now_utc: datetime) -> datetime:
+    """Latest model run initialisation (UTC). Must be a 00 UTC run, not older than 30 h."""
+    run = latest_run_utc(get, model, now_utc=now_utc)
+    if (run.hour, run.minute, run.second) != (0, 0, 0):
+        raise FetchError("stale_model_run")
+    return run
+
+
+def day_run_utc(get: GetJson, model: str, *, now_utc: datetime) -> tuple[datetime, bool]:
+    """(00 UTC run of the newest run's day, replaced). replaced: a later run of that day is already out, so the 00 UTC
+    run must be requested by name (single_run). Not older than 30 h.
+
+    Why: GitHub can start a scheduled job hours late. The forecast must still use the 00 UTC run, because the bias
+    factors, the lead days and the start state all belong to it.
+    """
+    latest = latest_run_utc(get, model, now_utc=now_utc)
+    run = latest.replace(hour=0, minute=0, second=0, microsecond=0)
+    if now_utc.astimezone(timezone.utc) - run > MAX_RUN_AGE:
+        raise FetchError("stale_model_run")
+    return run, latest != run
+
+
+def run_params(run_init: datetime) -> dict:
+    """Query parameters that pin a SINGLE_RUNS_API request to one run."""
+    return {"run": run_init.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M"), "forecast_days": 6}
 
 
 def fetch_points(get: GetJson, base: str, pts: pd.DataFrame, extra: dict, hourly: tuple[str, ...] = VARS) -> list[dict]:
@@ -147,9 +175,12 @@ def daily_sums(hr: pd.DataFrame) -> pd.DataFrame:
 
 
 def forecast_window(get: GetJson, points: pd.DataFrame, model: str, run_init: datetime,
-                    past_days: int = 1, units: pd.DataFrame | None = None,
+                    past_days: int = 1, units: pd.DataFrame | None = None, single_run: bool = False,
                     ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame | None]:
     """One forecast request -> (leads, past, unit_rain).
+
+    single_run: a newer run has replaced run_init, so the leads and unit_rain come from a second request that names
+    run_init. The past days still come from the stitched series: a single run has no hours before its own start.
 
     leads: CWC-day rain/ET0 for leads 0..3 (columns rain_mm, et0_mm, lead_day; NaN where incomplete).
     past: CWC days up to and including the run's UTC date (columns rain_mm, et0_mm; NaN where incomplete).
@@ -163,14 +194,17 @@ def forecast_window(get: GetJson, points: pd.DataFrame, model: str, run_init: da
         raise ValueError("past_days must be >= 1")
     frames = [point_frame(h, VARS) for h in fetch_points(
         get, FORECAST_API, points, {"models": model, "past_days": int(past_days), "forecast_days": 6})]
-    hr = weighted(frames, points.cw)
-    day = daily_sums(hr).rename(columns=OUT_COLS)
+    day = stitched = daily_sums(weighted(frames, points.cw)).rename(columns=OUT_COLS)
+    if single_run:
+        frames = [point_frame(h, VARS) for h in fetch_points(
+            get, SINGLE_RUNS_API, points, {"models": model, **run_params(run_init)})]
+        day = daily_sums(weighted(frames, points.cw)).rename(columns=OUT_COLS)
     base = run_init.astimezone(timezone.utc).date()
     idx = [base + timedelta(days=1 + k) for k in range(4)]
     out = day.reindex(idx)
     out.index.name = "date"
     out["lead_day"] = [lead_of(run_init, d) for d in idx]
-    past = day[day.index <= base][["rain_mm", "et0_mm"]]
+    past = stitched[stitched.index <= base][["rain_mm", "et0_mm"]]
     return out[["rain_mm", "et0_mm", "lead_day"]], past, _unit_rain(frames, points, units, idx)
 
 

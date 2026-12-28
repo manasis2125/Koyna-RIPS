@@ -7,6 +7,22 @@ ew-1.0) are separate from the software version and are named on every figure.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-28
+
+### Fixed
+
+- **A late GitHub trigger no longer loses the day's forecast.** The runner asks for the 00 UTC weather run by name when a
+  newer one is already out. No forecast exists for 23 to 27 December 2026, when every trigger started after 15:00 UTC.
+- A fifth trigger at 04:30 UTC, so that a day on which GitHub is about seven hours late can still get its range.
+- The service worker cached nothing in production, because the build renamed one of its functions. It also no longer
+  keeps one copy per query of the offline page. (#56, #57)
+- The dataset description for search engines no longer puts CWC readings under our CC BY 4.0 license. (#56)
+- The admin site's `robots.txt` tells crawlers to stay out, and the public pages name their canonical address. (#57)
+
+### Known limits
+
+- The ensemble cannot be requested by run, so a day whose runs all start after a newer ensemble is out has no range.
+
 ## [1.0.0] - 2026-12-22
 
 The first public release. Forecasts are not official warnings; follow the Central Water Commission and the
@@ -57,5 +73,6 @@ Maharashtra Water Resources Department for flood warnings.
 - Derived inflow is net of the western powerhouse draw until the CEA report is ingested (#22).
 - The spillway rating is design-based and unvalidated; there are no gate-opening records.
 
-[Unreleased]: https://github.com/manasis2125/Koyna-RIPS/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/manasis2125/Koyna-RIPS/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/manasis2125/Koyna-RIPS/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/manasis2125/Koyna-RIPS/releases/tag/v1.0.0

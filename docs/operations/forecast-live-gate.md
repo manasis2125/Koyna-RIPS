@@ -4,10 +4,11 @@ The daily forecast runs in GitHub Actions (`.github/workflows/forecast.yml`) and
 
 1. **Deploy order.** The FFS ingest must be running, so that `api.reservoir_daily` has rows up to yesterday. Without
    them the run fails `no_cwc_level`.
-2. **Run window.** The workflow fires at 08:30, 10:30 and 12:30 UTC. The runner accepts Open-Meteo's latest run only
-   when it is the 00 UTC run, which is the case from about 07:50 to about 13:50 UTC. A manual dispatch works only in
-   that window; after it, that day is lost (`stale_model_run`) and `/api/v1/forecast/latest` reports `stale: true`
-   until the next good run.
+2. **Run window.** The workflow fires at 04:30, 08:30, 10:30, 12:30 and 14:30 UTC. The runner always uses the 00 UTC run, which
+   appears between about 06:30 and 07:50 UTC. When Open-Meteo already serves a newer run, the runner asks for the 00 UTC run by name
+   (Single Runs API), so a late trigger or a manual dispatch works until about 06:00 UTC the next morning. After that
+   the day is lost (`stale_model_run`) and `/api/v1/forecast/latest` reports `stale: true` until the next good run.
+   The ensemble range has no such request: a late day has no range.
 3. **Cold start.** A first run needs at least 180 contiguous complete archive days (else `archive_short`).
 4. **Dormant schedules.** GitHub disables scheduled workflows in a public repository after 60 days without activity.
    Watch for GitHub's email and re-enable the workflow in the Actions tab, or push a commit.

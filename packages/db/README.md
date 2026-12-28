@@ -51,9 +51,9 @@ on 2026-12-20; 4 and 5 are open.
 1. **Deploy order.** Slice 1 must be live first: 0005 applied and the FFS ingest running, so that
    `api.reservoir_daily` has rows up to yesterday. Without them the first forecast run fails `no_cwc_level`.
    Then apply 0006 (test branch first, then production), create `rifs_forecast_worker`, set the secret.
-2. **Run window.** `.github/workflows/forecast.yml` fires at 08:30, 10:30 and 12:30 UTC. The runner accepts
-   only Open-Meteo's latest run when it is the 00 UTC run, which is the case from about 07:50 to about 13:50 UTC.
-   A manual dispatch works only inside that window; after ~13:50 UTC that day is lost (`stale_model_run`, no
+2. **Run window.** `.github/workflows/forecast.yml` fires at 04:30, 08:30, 10:30, 12:30 and 14:30 UTC. The runner always uses
+   the 00 UTC run and asks for it by name when Open-Meteo already serves a newer one, so a late trigger or a manual
+   dispatch works until about 06:00 UTC the next morning. After that the day is lost (`stale_model_run`, no
    `fc.run` row) and `/api/v1/forecast/latest` reports `stale: true` until the next good run.
 3. **First run is a cold start.** It needs at least 180 contiguous complete archive days ending at the newest
    archive day (else `archive_short`).

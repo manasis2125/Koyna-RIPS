@@ -37,7 +37,7 @@ import pandas as pd
 
 from .evaporation import lake_evaporation
 from .forecast_core import advance, forecast_inflow, route_scenarios, state_from_json, state_to_json
-from .forecast_fetch import FetchError, GetJson, archive_daily, forecast_window, http_get_json, model_run_utc
+from .forecast_fetch import FetchError, GetJson, archive_daily, day_run_utc, forecast_window, http_get_json
 from .forecast_time import cwc_day_end_utc, last_complete_cwc_day
 from .gr4j import GR4J
 from .hydraulics import HYDRAULICS_METHOD_VERSION
@@ -344,8 +344,12 @@ def _cold_days(present: set, start: date, t: date) -> list[date]:
 
 
 def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, hyd: dict,
-            model_run: datetime, cwc: dict | None, versions: dict, steps: Steps | None = None) -> tuple[dict, list, list, list, list]:
-    """All network reads and model work for one run; returns (run state+inputs, rain, inflow, level, evaporation rows)."""
+            model_run: datetime, cwc: dict | None, versions: dict, steps: Steps | None = None,
+            replaced: bool = False) -> tuple[dict, list, list, list, list]:
+    """All network reads and model work for one run; returns (run state+inputs, rain, inflow, level, evaporation rows).
+
+    replaced: a newer weather run is already out, so model_run is requested by name.
+    """
     steps = steps or Steps(None)
     t = model_run.astimezone(timezone.utc).date()  # issue day: lead k = t+1+k (spec §6.1)
     if last_complete_cwc_day(now_utc) < t:
@@ -375,7 +379,8 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
     # one forecast request: leads 0..3 plus, if needed, the provisional days' short-lead rain
     now_d = now_utc.astimezone(timezone.utc).date()
     past_days = max(1, (now_d - prov_days[0]).days + 1) if prov_days else 1  # hours of day d start at d-1 02:30 UTC
-    leads, past, unit_rain = forecast_window(get, refs.points, MODEL, model_run, past_days=past_days, units=refs.units)
+    leads, past, unit_rain = forecast_window(get, refs.points, MODEL, model_run, past_days=past_days, units=refs.units,
+                                             single_run=replaced)
 
     steps.end({"rain_mm": [_round(v) for v in leads["rain_mm"]]})
 
@@ -409,7 +414,7 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
     evap_rows, evap_tag = [], None
     steps.begin("Lake evaporation")
     try:  # the lake evaporation is a side product: its weather request must not fail the inflow forecast
-        ew = lake_evaporation(get, refs.lake_points, MODEL, past_days=1)
+        ew = lake_evaporation(get, refs.lake_points, MODEL, past_days=1, single_run=model_run if replaced else None)
         evap_rows = [(vt[k], _f(ew.get(d)), _volume(ew.get(d), a_lake)) for k, d in enumerate(lead_days)]
     except Exception as e:
         evap_tag = _tag(e)
@@ -439,7 +444,7 @@ def compute(store: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataF
         # stable public key: api.forecast_latest shows only whitelisted entries of this list
         "flags": sorted(k for k, v in run_flags.items() if v),
         "above_frl": any("above_frl" in f for fl in level_flags.values() for f in fl),
-        "level_flags": level_flags, "et0_mm": [_f(v) for v in et], "evaporation_tag": evap_tag,
+        "level_flags": level_flags, "late_start": replaced, "et0_mm": [_f(v) for v in et], "evaporation_tag": evap_tag,
     }
     state = {"checkpoint": {"day": _iso(ck_day), "state": state_to_json(ck_state)} if ck_day else None,
              "run": {"day": _iso(t), "state": state_to_json(run_state)}}
@@ -454,12 +459,12 @@ def run(db: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, h
     steps = Steps(db)
     steps.begin("Find weather run")
     try:
-        mru = model_run_utc(get, MODEL, now_utc=now_utc)
-        steps.end({"weather_run": mru.isoformat()})
+        mru, replaced = day_run_utc(get, MODEL, now_utc=now_utc)
+        steps.end({"weather_run": mru.isoformat(), "late_start": replaced})
     except Exception as e:  # no model run time: fc.run.model_run_utc is NOT NULL, so no row can be written
         tag = _tag(e)
         steps.end(error=tag)
-        # A late trigger finds the 06 UTC run instead. That loses nothing if today's 00 UTC run is already stored.
+        # No usable weather run loses nothing if today's 00 UTC run is already stored.
         if tag == "stale_model_run" and not force:
             today = now_utc.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
             try:
@@ -479,7 +484,7 @@ def run(db: Store, get: GetJson, now_utc: datetime, refs, curve: pd.DataFrame, h
         steps.begin("Read lake level")
         cwc = db.latest_cwc(mru.astimezone(timezone.utc).date())
         steps.end({"cwc_day": _iso(cwc["day"]), "level_m": _f(cwc.get("level_m"))} if cwc else None)
-        body, rain, inflow, level, evap = compute(db, get, now_utc, refs, curve, hyd, mru, cwc, versions or {}, steps)
+        body, rain, inflow, level, evap = compute(db, get, now_utc, refs, curve, hyd, mru, cwc, versions or {}, steps, replaced)
         steps.begin("Save results")
         rid = db.write_ok({**base, **body}, rain, inflow, level, evap)
         if rid is None:

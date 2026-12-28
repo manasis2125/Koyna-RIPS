@@ -1,16 +1,20 @@
 name: Forecast
 # Daily ECMWF -> GR4J -> level scenarios -> Neon fc.* (models/koyna_model/forecast_run.py), then lake evaporation
 # (evaporation.py) and the ensemble range (forecast_ensemble.py).
-# Triggers 08:30, 10:30, 12:30 and 14:30 UTC (14:00 to 20:00 IST). On Open-Meteo the 00 UTC HRES run (9 km) appears
-# at about 06:30 UTC and the 06 UTC run replaces it about six hours later; the runner accepts only the 00 UTC run.
+# Triggers 04:30, 08:30, 10:30, 12:30 and 14:30 UTC (10:00 to 20:00 IST). The 04:30 one is there for the days when
+# GitHub starts everything about seven hours late: it then runs near noon UTC, when the 00 UTC ensemble is out too.
+# On time it finds yesterday's forecast already stored and skips. On Open-Meteo the 00 UTC HRES run (9 km) appears
+# at about 06:30 UTC and the 06 UTC run replaces it about six hours later. The runner always uses the 00 UTC run: when
+# a newer one is already out it asks for the 00 UTC run by name, because GitHub can start a schedule hours late.
 # The 00 UTC ensemble appears at about 10:50 UTC (checked 2026-12-19), so the range normally comes with the 12:30
-# trigger; before that the ensemble step reports skipped and exits 0. Once a run is ok, later triggers skip it.
-# Only `force` writes a new pipeline_version of the main run. A missed day cannot be recovered; the next day's run
-# starts from the checkpoint.
+# trigger; before that, and once a newer ensemble is out, the ensemble step reports skipped and exits 0. Once a run is ok, later triggers skip it.
+# Only `force` writes a new pipeline_version of the main run. A day with no run before
+# about 06:00 UTC the next morning is lost; the next day's run starts from the checkpoint.
 # GitHub disables scheduled workflows in a public repo after 60 days without repository activity: re-enable it
 # in the Actions tab (runbook: packages/db/README.md, "Forecast live gate").
 on:
   schedule:
+    - cron: "30 4 * * *"
     - cron: "30 8 * * *"
     - cron: "30 10 * * *"
     - cron: "30 12 * * *"

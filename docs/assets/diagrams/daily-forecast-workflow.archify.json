@@ -3,7 +3,7 @@
 "mainPath":["trigger","window","state","rain","gr4j","route","write"],
 "nodes":[
 {"id":"trigger","lane":"gh","type":"backend","icon":"clock","label":"forecast.yml","sublabel":"08:30, 10:30, 12:30 UTC"},
-{"id":"window","lane":"gh","type":"security","icon":"decision","label":"00 UTC run ready?","sublabel":"about 07:50–13:50 UTC"},
+{"id":"window","lane":"gh","type":"security","icon":"decision","label":"00 UTC run ready?","sublabel":"from about 07:50 UTC"},
 {"id":"state","lane":"model","type":"backend","label":"Start state","sublabel":"last complete CWC day"},
 {"id":"rain","lane":"model","type":"backend","label":"ECMWF HRES rain","sublabel":"× lead-day factors"},
 {"id":"gr4j","lane":"model","type":"backend","label":"GR4J inflow","sublabel":"lumped, daily"},
