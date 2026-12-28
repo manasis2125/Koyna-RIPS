@@ -11,7 +11,7 @@ to each table.
 |---|---|---|---|
 | `apps/relay` | Vercel, Mumbai (`bom1`) | Passes CWC FFS readings to the Worker, because CWC does not answer Cloudflare or GitHub. Closed without a shared secret, Koyna's codes only, at most 31 days, stores nothing. | nothing |
 | `apps/api` (`koyna-rifs-edge`) | Cloudflare Worker (Hono) | Hourly cron `20 * * * *`: FFS ingest and derived inflow wb-1.0. Public API `/api/v1`, admin API `/api/v1/admin` (401 without a valid sign-in). | `obs.*`, `der.*`, `ops.*` through Hyperdrive |
-| `models/` | GitHub Actions (`forecast.yml`, 08:30, 10:30, 12:30, 14:30 UTC) | ECMWF rain, GR4J inflow, level scenarios, ensemble range, lake evaporation. | `fc.*`, `der.lake_evaporation` |
+| `models/` | GitHub Actions (`forecast.yml`, 04:30, 08:30, 10:30, 12:30, 14:30 UTC) | ECMWF rain, GR4J inflow, level scenarios, ensemble range, lake evaporation. | `fc.*`, `der.lake_evaporation` |
 | Neon Postgres | Neon | System of record: `obs` measured, `der` derived, `fc` forecast, `ops` runs and audit, `api.*` views the public API reads. Row-level security for the admin role. | — |
 | `apps/web` | Vercel, two projects | Public site `koyna-rifs` (open, installable) and admin site `koyna-rifs-admin` (`SITE_PART=admin`, Google sign-in through Neon Auth, invite list in Postgres). Browser calls stay on the site's own origin (`connect-src 'self'`). | nothing directly |
 

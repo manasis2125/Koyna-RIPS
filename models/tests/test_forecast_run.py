@@ -450,7 +450,8 @@ def test_late_trigger_still_forecasts_from_the_00_utc_run():
     on_time = FakeStore()
     assert go(on_time).status == "ok"
     for late, newest in ((timedelta(hours=16), timedelta(hours=6)), (timedelta(hours=20), timedelta(hours=12)),
-                         (timedelta(hours=24, minutes=30), timedelta(hours=18))):  # the last one: after midnight UTC
+                         (timedelta(hours=24, minutes=30), timedelta(hours=18)),  # after midnight UTC
+                         (timedelta(hours=28, minutes=30), timedelta(hours=18))):  # the 04:30 trigger, on time
         st, now = FakeStore(), RUN + late
         om = FakeOM(run=RUN + newest, now=now)
         res = go(st, om, now=now)

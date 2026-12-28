@@ -136,7 +136,7 @@ Rules:
 | `.github/workflows/ci.yml` | typecheck + test + API build check + web build + no-literals guard | ✅ |
 | `.github/workflows/docs.yml` + `mkdocs.yml` | Docs site (Zensical) on GitHub Pages, API page generated from `openapi.json`, Archify diagrams | ✅ built; 🟨 Pages must be enabled by the repo admin |
 
-**Release:** v1.0.0 on 2026-12-22 (`CHANGELOG.md`). Code MIT, docs CC BY 4.0. The public site is installable and its offline page shows no figures. Open work is in milestone `Monsoon 2027`.
+**Release:** v1.0.1 on 2026-12-28, v1.0.0 on 2026-12-22 (`CHANGELOG.md`). Code MIT, docs CC BY 4.0. The public site is installable and its offline page shows no figures. Open work is in milestone `Monsoon 2027`.
 
 **Current validation:** back-calculated monsoon inflow vs CWC `FIN`: NSE **0.87** daily, **0.95** on 3-day means; KGE 0.93; volume ratio 0.97 (772 / 644 days).
 

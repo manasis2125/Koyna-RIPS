@@ -4,7 +4,7 @@ The daily forecast runs in GitHub Actions (`.github/workflows/forecast.yml`) and
 
 1. **Deploy order.** The FFS ingest must be running, so that `api.reservoir_daily` has rows up to yesterday. Without
    them the run fails `no_cwc_level`.
-2. **Run window.** The workflow fires at 08:30, 10:30, 12:30 and 14:30 UTC. The runner always uses the 00 UTC run, which
+2. **Run window.** The workflow fires at 04:30, 08:30, 10:30, 12:30 and 14:30 UTC. The runner always uses the 00 UTC run, which
    appears between about 06:30 and 07:50 UTC. When Open-Meteo already serves a newer run, the runner asks for the 00 UTC run by name
    (Single Runs API), so a late trigger or a manual dispatch works until about 06:00 UTC the next morning. After that
    the day is lost (`stale_model_run`) and `/api/v1/forecast/latest` reports `stale: true` until the next good run.

@@ -5,7 +5,7 @@
 
 ## fc-1.1: the main forecast
 
-Runs daily in GitHub Actions (`.github/workflows/forecast.yml`, 08:30, 10:30, 12:30 and 14:30 UTC) and writes to Neon.
+Runs daily in GitHub Actions (`.github/workflows/forecast.yml`, 04:30, 08:30, 10:30, 12:30 and 14:30 UTC) and writes to Neon.
 
 1. Start from the GR4J state of the last complete CWC day.
 2. Take ECMWF IFS HRES rain (9 km grid) for the next days, per sub-basin, and correct it per lead day with factors
