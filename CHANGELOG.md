@@ -7,6 +7,11 @@ ew-1.0) are separate from the software version and are named on every figure.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A late GitHub trigger no longer loses the day's forecast.** The runner asks for the 00 UTC weather run by name when a
+  newer one is already out. No forecast exists for 23 to 27 December 2026, when every trigger started after 15:00 UTC.
+
 ## [1.0.0] - 2026-12-22
 
 The first public release. Forecasts are not official warnings; follow the Central Water Commission and the

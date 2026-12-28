@@ -15,7 +15,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from koyna_model import forecast_run as fr  # noqa: E402
-from koyna_model.forecast_fetch import ARCHIVE_API, FetchError  # noqa: E402
+from koyna_model.forecast_fetch import ARCHIVE_API, SINGLE_RUNS_API, FetchError  # noqa: E402
 from koyna_model.forecast_refs import load_forecast_refs  # noqa: E402
 from koyna_model.hydraulics import load_params  # noqa: E402
 
@@ -35,7 +35,8 @@ class FakeOM:
     """Fake Open-Meteo. Archive hours end at archive_until (labels <= it); forecast past/leads are constant."""
 
     def __init__(self, run=RUN, now=NOW, archive_until=datetime(2026, 7, 13, 2, 0), rain=5.0, et=3.0,
-                 fc_rain=20.0, fc_et=2.5, fail_forecast=None, archive_gaps=(), fail_evap=None):
+                 fc_rain=20.0, fc_et=2.5, fail_forecast=None, archive_gaps=(), fail_evap=None, newer_rain=None):
+        self.newer_rain = newer_rain  # rain of the stitched series when a newer run has replaced `run`
         self.fail_evap = fail_evap
         self.run, self.now, self.archive_until = run, now, archive_until
         self.archive_gaps = {g.strftime("%Y-%m-%dT%H:%M") for g in archive_gaps}  # archive hour labels left out
@@ -58,9 +59,14 @@ class FakeOM:
             if self.fail_forecast is not None:
                 raise self.fail_forecast
             today = datetime.combine(self.now.date(), datetime.min.time())
-            first = today - timedelta(days=int(q["past_days"][0]))
+            if url.startswith(SINGLE_RUNS_API):
+                today = first = datetime.fromisoformat(q["run"][0])
+            else:
+                first = today - timedelta(days=int(q["past_days"][0]))
             last = today + timedelta(days=int(q["forecast_days"][0])) - timedelta(hours=1)
             r, e = self.fc_rain, self.fc_et
+            if self.newer_rain is not None and not url.startswith(SINGLE_RUNS_API):
+                r = self.newer_rain
         times = []
         t = first
         while t <= last:
@@ -433,15 +439,37 @@ def test_late_trigger_skips_when_todays_run_is_ok():
     res = go(st, newer, now=late)
     assert (res.status, res.tag, res.model_run_utc) == ("skipped", "already_ok", RUN), res
     assert len(st.runs) == 1
-    # the day is really lost: no run, a failed run, or only yesterday's run must still fail the job
-    assert go(FakeStore(), newer, now=late).tag == "stale_model_run"
+    # a failed row is not done, and --force asks for a new run
     st.runs[0]["status"] = "failed"
-    assert go(st, newer, now=late).status == "failed"
-    st.runs[0]["status"] = "ok"
-    nxt = late + timedelta(days=1)
-    assert go(st, FakeOM(run=RUN + timedelta(days=1, hours=6), now=nxt), now=nxt).status == "failed"
-    # --force asks for a new run, so it must not be reported as done
-    assert go(st, newer, now=late, force=True).status == "failed"
+    assert go(st, newer, now=late).status == "ok"
+    assert go(st, newer, now=late, force=True).status == "ok" and len(st.runs) == 2
+
+
+def test_late_trigger_still_forecasts_from_the_00_utc_run():
+    """23 to 27 Dec 2026: GitHub started every trigger after 15:00 UTC and each day was lost."""
+    on_time = FakeStore()
+    assert go(on_time).status == "ok"
+    for late, newest in ((timedelta(hours=16), timedelta(hours=6)), (timedelta(hours=20), timedelta(hours=12)),
+                         (timedelta(hours=24, minutes=30), timedelta(hours=18))):  # the last one: after midnight UTC
+        st, now = FakeStore(), RUN + late
+        om = FakeOM(run=RUN + newest, now=now)
+        res = go(st, om, now=now)
+        assert (res.status, res.model_run_utc) == ("ok", RUN), (late, res)
+        assert st.runs[0]["issued_at"] == now and st.runs[0]["inputs"]["late_start"] is True
+        assert (st.rain, st.inflow, st.level, st.evap) == (on_time.rain, on_time.inflow, on_time.level, on_time.evap)
+    assert on_time.runs[0]["inputs"]["late_start"] is False
+    # the days ahead never come from the newer run
+    now = RUN + timedelta(hours=16)
+    st = FakeStore()
+    assert go(st, FakeOM(run=RUN + timedelta(hours=6), now=now, newer_rain=90.0), now=now).status == "ok"
+    assert st.rain == on_time.rain
+
+
+def test_too_old_day_still_fails_without_row():
+    """The next morning, before that day's 00 UTC run is out: yesterday's run is over 30 h old."""
+    st, now = FakeStore(), RUN + timedelta(hours=31)
+    res = go(st, FakeOM(run=RUN + timedelta(hours=18), now=now), now=now)
+    assert (res.status, res.tag) == ("failed", "stale_model_run") and st.runs == []
 
 
 def test_evaporation_failure_does_not_fail_the_forecast():

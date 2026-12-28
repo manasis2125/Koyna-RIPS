@@ -5,7 +5,7 @@
 
 ## fc-1.1: the main forecast
 
-Runs daily in GitHub Actions (`.github/workflows/forecast.yml`, 08:30, 10:30 and 12:30 UTC) and writes to Neon.
+Runs daily in GitHub Actions (`.github/workflows/forecast.yml`, 08:30, 10:30, 12:30 and 14:30 UTC) and writes to Neon.
 
 1. Start from the GR4J state of the last complete CWC day.
 2. Take ECMWF IFS HRES rain (9 km grid) for the next days, per sub-basin, and correct it per lead day with factors
@@ -15,7 +15,7 @@ Runs daily in GitHub Actions (`.github/workflows/forecast.yml`, 08:30, 10:30 and
    These are never predictions of what operators will do.
 4. Write the whole run in one transaction, or nothing. Running twice on the same ECMWF run is a no-op.
 
-A run can only succeed between about 07:50 and 13:50 UTC, when Open-Meteo's latest run is the 00 UTC one; see the
+A run always uses the 00 UTC weather run, also when it starts late and a newer one is out; see the
 [forecast live gate](../operations/forecast-live-gate.md).
 
 ## ens-1.0: the range

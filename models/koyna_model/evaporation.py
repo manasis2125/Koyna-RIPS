@@ -19,7 +19,7 @@ import numpy as np
 import pandas as pd
 
 from . import et
-from .forecast_fetch import ARCHIVE_API, FORECAST_API, GetJson, fetch_points, http_get_json, point_frame
+from .forecast_fetch import ARCHIVE_API, FORECAST_API, SINGLE_RUNS_API, GetJson, fetch_points, http_get_json, point_frame, run_params
 from .forecast_time import cwc_day_of, last_complete_cwc_day
 
 METHOD_VERSION = "ew-1.0"  # Penman 1956 daily, albedo 0.06, no heat storage
@@ -29,15 +29,21 @@ RECENT_DAYS = 10
 
 
 def lake_evaporation(get: GetJson, lake: pd.DataFrame, model: str = MODEL, *, past_days: int = 1,
-                     window: tuple[date, date] | None = None) -> dict[date, float]:
-    """mm per CWC day over the lake. A day exists only if every point has all 24 hours of every variable."""
+                     window: tuple[date, date] | None = None, single_run: datetime | None = None) -> dict[date, float]:
+    """mm per CWC day over the lake. A day exists only if every point has all 24 hours of every variable.
+
+    window: past days from the archive. single_run: the days ahead from that model run, not from the newest one.
+    """
+    api = ARCHIVE_API if window else SINGLE_RUNS_API if single_run else FORECAST_API
     extra = {"models": model, "wind_speed_unit": "ms", "elevation": ",".join(f"{v:.0f}" for v in lake.elev_m)}
     if window:
         a, b = window
         extra |= {"start_date": (a - timedelta(days=1)).isoformat(), "end_date": b.isoformat()}
+    elif single_run:
+        extra |= run_params(single_run)
     else:
         extra |= {"past_days": past_days, "forecast_days": 6}
-    hourly = fetch_points(get, ARCHIVE_API if window else FORECAST_API, lake, extra, MET_VARS)
+    hourly = fetch_points(get, api, lake, extra, MET_VARS)
     total: dict[date, float] = {}
     count: dict[date, int] = {}
     for p, h in zip(lake.itertuples(), hourly):
