@@ -9,7 +9,8 @@ CORS_ORIGIN = "http://localhost:3000"
 CWC_RELAY_URL = "https://koyna-cwc-relay.vercel.app"
 # Neon Auth of the production branch (not a secret): the admin API checks sign-in tokens against it.
 NEON_AUTH_BASE_URL = "https://ep-spring-base-bivwoyk3.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth"
-# The admin's "Run forecast" button starts .github/workflows/forecast.yml here; it also needs the Worker secret
+# The hourly job (08:20, 11:20 and 12:20 UTC, src/cron.ts) and the admin's "Run forecast" button start
+# .github/workflows/forecast.yml here; both need the Worker secret
 # GITHUB_DISPATCH_TOKEN (fine-grained, this repository only, "Actions: read and write").
 GITHUB_REPO = "manasis2125/Koyna-RIPS"
 

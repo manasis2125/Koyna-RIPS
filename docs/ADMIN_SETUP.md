@@ -102,9 +102,11 @@ come from `data/private/admin-people.json`, which git ignores:
 
 - **Run CWC ingest** works as soon as the admin API works. It uses the same login as the hourly run. Cloudflare stops
   background work about 30 seconds after the answer, so a very slow CWC day can cut a run short; the hourly run repeats it.
-- **Run forecast** needs a GitHub token. Create a fine-grained token for this one repository with only
-  "Actions: read and write", then run `npx wrangler secret put GITHUB_DISPATCH_TOKEN` in `apps/api` and set
-  `GITHUB_REPO = "owner/name"` under `[vars]` in `wrangler.toml`. Without both, the button is shown as not connected.
+- **Run forecast** needs a GitHub token. The hourly job uses the same token to start the forecast on time. The owner of the
+  repository creates a fine-grained token for this one repository with only "Actions: read and write", then runs
+  `npx wrangler secret put GITHUB_DISPATCH_TOKEN` in `apps/api` and sets `GITHUB_REPO = "owner/name"` under `[vars]` in
+  `wrangler.toml`. Without both, the button is shown as not connected. When the token expires, both stop until a new one
+  is set the same way; GitHub's own late schedule still runs.
 - Whoever presses a button is written to `ops.audit` and shows in the system log.
 
 ## What the admin SQL adds for watching the system

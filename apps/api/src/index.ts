@@ -1,6 +1,6 @@
 /**
  * Cloudflare Worker entry — Koyna RIFS backend.
- * Today: REST API and hourly CWC FFS ingest (cron). Next: inbound webhooks, GitHub workflow triggers.
+ * Today: REST API, hourly CWC FFS ingest and the daily forecast start (cron). Next: inbound webhooks.
  */
 import { buildReservoirCurves, EacCurve } from "@koyna/hydrology";
 import eacCsv from "../../../data/reference/koyna_eac.csv";
@@ -11,7 +11,7 @@ import { neonAuthVerifier } from "./admin/verify.js";
 import { createApp, type RecordRequest } from "./app.js";
 import { safeErrorTag } from "@koyna/ingest";
 import { relayFetcher } from "@koyna/sources";
-import { runScheduledIngest } from "./cron.js";
+import { runScheduledIngest, startForecastIfDue } from "./cron.js";
 
 /** Minimal Workers runtime shapes (no @cloudflare/workers-types dependency). */
 interface Hyperdrive {
@@ -19,6 +19,8 @@ interface Hyperdrive {
 }
 interface ScheduledEvent {
   cron: string;
+  /** The planned time in ms, not the time the run really began. */
+  scheduledTime: number;
 }
 interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
@@ -35,7 +37,7 @@ interface Env {
   CWC_RELAY_URL?: string;
   /** Worker secret; the same value is set on the relay. */
   CWC_RELAY_SECRET?: string;
-  /** "owner/name"; with the secret below it lets an admin start the forecast workflow. */
+  /** "owner/name"; with the secret below the hourly job and an admin can start the forecast workflow. */
   GITHUB_REPO?: string;
   GITHUB_DISPATCH_TOKEN?: string;
 }
@@ -70,6 +72,19 @@ async function ingest(env: Env) {
     console.error("ffs ingest error", safeErrorTag(e));
   } finally {
     await client.end().catch(() => undefined);
+  }
+}
+
+const forecastStarter = (env: Env) =>
+  env.GITHUB_REPO && env.GITHUB_DISPATCH_TOKEN ? githubForecast(env.GITHUB_REPO, env.GITHUB_DISPATCH_TOKEN) : undefined;
+
+/** GitHub's own schedule stays as the backup, so a refusal is logged and nothing else. */
+async function startForecast(env: Env, scheduledAt: Date) {
+  try {
+    const r = await startForecastIfDue(scheduledAt, forecastStarter(env));
+    if (r !== "not_due") console.log(`forecast start ${r}`);
+  } catch (e) {
+    console.error("forecast start error", safeErrorTag(e));
   }
 }
 
@@ -115,7 +130,7 @@ export default {
           getDb: connector(env.HD_ADMIN), verify: neonAuthVerifier(env.NEON_AUTH_BASE_URL), checks: outsideChecks(env),
           actions: {
             ingest: () => ingest(env),
-            forecast: env.GITHUB_REPO && env.GITHUB_DISPATCH_TOKEN ? githubForecast(env.GITHUB_REPO, env.GITHUB_DISPATCH_TOKEN) : undefined,
+            forecast: forecastStarter(env),
           },
         }
         : undefined,
@@ -124,7 +139,8 @@ export default {
     return app.fetch(request, env, ctx as never);
   },
 
-  scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(ingest(env));
+  scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+    // The ingest goes first and never throws: the forecast starts from the newest lake level.
+    ctx.waitUntil(ingest(env).then(() => startForecast(env, new Date(event.scheduledTime))));
   },
 };

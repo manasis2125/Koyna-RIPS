@@ -3,7 +3,8 @@ name: Forecast
 # (evaporation.py) and the ensemble range (forecast_ensemble.py).
 # Triggers 04:30, 08:30, 10:30, 12:30 and 14:30 UTC (10:00 to 20:00 IST). The 04:30 one is there for the days when
 # GitHub starts everything about seven hours late: it then runs near noon UTC, when the 00 UTC ensemble is out too.
-# On time it finds yesterday's forecast already stored and skips. On Open-Meteo the 00 UTC HRES run (9 km) appears
+# On time it finds yesterday's forecast already stored and skips. The Cloudflare Worker also starts this workflow at
+# 08:20, 11:20 and 12:20 UTC (apps/api/src/cron.ts); the schedule here is the backup. On Open-Meteo the 00 UTC HRES run (9 km) appears
 # at about 06:30 UTC and the 06 UTC run replaces it about six hours later. The runner always uses the 00 UTC run: when
 # a newer one is already out it asks for the 00 UTC run by name, because GitHub can start a schedule hours late.
 # The 00 UTC ensemble appears at about 10:50 UTC (checked 2026-12-19), so the range normally comes with the 12:30

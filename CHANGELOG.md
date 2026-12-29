@@ -7,6 +7,11 @@ ew-1.0) are separate from the software version and are named on every figure.
 
 ## [Unreleased]
 
+### Added
+
+- The Worker's hourly job starts the forecast on GitHub at 08:20, 11:20 and 12:20 UTC, because GitHub starts its own
+  schedule 5 to 11 hours late. It needs the Worker secret `GITHUB_DISPATCH_TOKEN`; GitHub's schedule stays as the backup.
+
 ## [1.0.1] - 2026-12-28
 
 ### Fixed
