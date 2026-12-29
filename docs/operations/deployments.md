@@ -15,6 +15,6 @@ Only production addresses are public; Vercel preview deployments stay behind Ver
 ## After a site deploy
 
 - Every public page answers 200; every admin address on the public site answers 404.
-- `/manifest.webmanifest`, `/sw.js`, `/robots.txt` and `/sitemap.xml` answer 200 on the public site and 404 on the
-  admin site.
+- `/manifest.webmanifest`, `/sw.js` and `/sitemap.xml` answer 200 on the public site and 404 on the admin site.
+- `/robots.txt` answers 200 on both; on the admin site it says `Disallow: /`.
 - The `Content-Security-Policy` header is unchanged.

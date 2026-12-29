@@ -273,6 +273,13 @@
      "source": ".github/workflows/forecast.yml"
     },
     {
+     "name": "Forecast start by the Worker",
+     "value": "8, 11, 12",
+     "unit": "hour, UTC",
+     "meaning": "Hourly runs (at 20 past) that also start the forecast on GitHub",
+     "source": "apps/api/src/cron.ts"
+    },
+    {
      "name": "Forecast time limit",
      "value": 10,
      "unit": "min",
