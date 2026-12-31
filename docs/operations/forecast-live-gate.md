@@ -13,6 +13,7 @@ The daily forecast runs in GitHub Actions (`.github/workflows/forecast.yml`) and
    GitHub to start the workflow at 08:20, 11:20 and 12:20 UTC (`apps/api/src/cron.ts`). It needs the Worker secret
    `GITHUB_DISPATCH_TOKEN` ([Admin setup](../ADMIN_SETUP.md), "Let the admin area start runs"). Without it, or when GitHub
    refuses, GitHub's schedule is the backup. The Worker log says `forecast start started`, `not_connected` or an error.
+   Live since 2026-12-31: the first start, at 08:20 UTC, had the day's forecast ready by 08:23 UTC.
 3. **Cold start.** A first run needs at least 180 contiguous complete archive days (else `archive_short`).
 4. **Dormant schedules.** GitHub disables scheduled workflows in a public repository after 60 days without activity.
    Watch for GitHub's email and re-enable the workflow in the Actions tab, or push a commit. The Worker cannot start a disabled workflow.
