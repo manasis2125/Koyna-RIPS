@@ -43,16 +43,16 @@ export async function checkOutside(c: OutsideCheck): Promise<CheckResult> {
   }
 }
 
-/** Starts .github/workflows/forecast.yml. The token needs "Actions: write" on this one repository and nothing else. */
-export function githubForecast(repo: string, token: string, fetchImpl: typeof fetch = fetch) {
-  return async (force: boolean) => {
-    const r = await fetchImpl(`https://api.github.com/repos/${repo}/actions/workflows/forecast.yml/dispatches`, {
+/** Starts a workflow in .github/workflows. The token needs "Actions: write" on this one repository and nothing else. */
+export function githubWorkflow(repo: string, token: string, file: string, fetchImpl: typeof fetch = fetch) {
+  return async (inputs: Record<string, string> = {}) => {
+    const r = await fetchImpl(`https://api.github.com/repos/${repo}/actions/workflows/${file}/dispatches`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "koyna-rifs-worker",
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ ref: "main", inputs: { force: String(force) } }),
+      body: JSON.stringify({ ref: "main", inputs }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) throw new Error(`GitHub HTTP ${r.status}`);

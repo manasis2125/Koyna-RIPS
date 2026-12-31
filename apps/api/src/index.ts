@@ -1,17 +1,17 @@
 /**
  * Cloudflare Worker entry — Koyna RIFS backend.
- * Today: REST API, hourly CWC FFS ingest and the daily forecast start (cron). Next: inbound webhooks.
+ * Today: REST API, hourly CWC FFS ingest, and the forecast and health check starts (cron). Next: inbound webhooks.
  */
 import { buildReservoirCurves, EacCurve } from "@koyna/hydrology";
 import eacCsv from "../../../data/reference/koyna_eac.csv";
 import curveCsv from "../../../data/reference/koyna_reservoir_curve.csv";
 import pg from "pg";
-import { githubForecast, type OutsideCheck } from "./admin/control.js";
+import { githubWorkflow, type OutsideCheck } from "./admin/control.js";
 import { neonAuthVerifier } from "./admin/verify.js";
 import { createApp, type RecordRequest } from "./app.js";
 import { safeErrorTag } from "@koyna/ingest";
 import { relayFetcher } from "@koyna/sources";
-import { runScheduledIngest, startForecastIfDue } from "./cron.js";
+import { FORECAST_START_HOURS_UTC, HEALTH_CHECK_HOURS_UTC, runScheduledIngest, startIfDue } from "./cron.js";
 
 /** Minimal Workers runtime shapes (no @cloudflare/workers-types dependency). */
 interface Hyperdrive {
@@ -37,7 +37,7 @@ interface Env {
   CWC_RELAY_URL?: string;
   /** Worker secret; the same value is set on the relay. */
   CWC_RELAY_SECRET?: string;
-  /** "owner/name"; with the secret below the hourly job and an admin can start the forecast workflow. */
+  /** "owner/name"; with the secret below the hourly job can start the GitHub workflows, and an admin the forecast. */
   GITHUB_REPO?: string;
   GITHUB_DISPATCH_TOKEN?: string;
 }
@@ -75,16 +75,16 @@ async function ingest(env: Env) {
   }
 }
 
-const forecastStarter = (env: Env) =>
-  env.GITHUB_REPO && env.GITHUB_DISPATCH_TOKEN ? githubForecast(env.GITHUB_REPO, env.GITHUB_DISPATCH_TOKEN) : undefined;
+const workflowStarter = (env: Env, file: string) =>
+  env.GITHUB_REPO && env.GITHUB_DISPATCH_TOKEN ? githubWorkflow(env.GITHUB_REPO, env.GITHUB_DISPATCH_TOKEN, file) : undefined;
 
 /** GitHub's own schedule stays as the backup, so a refusal is logged and nothing else. */
-async function startForecast(env: Env, scheduledAt: Date) {
+async function startWorkflow(name: string, hoursUtc: number[], scheduledAt: Date, start?: () => Promise<void>) {
   try {
-    const r = await startForecastIfDue(scheduledAt, forecastStarter(env));
-    if (r !== "not_due") console.log(`forecast start ${r}`);
+    const r = await startIfDue(scheduledAt, hoursUtc, start);
+    if (r !== "not_due") console.log(`${name} start ${r}`);
   } catch (e) {
-    console.error("forecast start error", safeErrorTag(e));
+    console.error(`${name} start error`, safeErrorTag(e));
   }
 }
 
@@ -120,6 +120,7 @@ let app: ReturnType<typeof createApp> | undefined;
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    const forecast = workflowStarter(env, "forecast.yml");
     // env captured at first fetch: the Hyperdrive string is fixed per deployment.
     app ??= createApp(
       curves,
@@ -130,7 +131,7 @@ export default {
           getDb: connector(env.HD_ADMIN), verify: neonAuthVerifier(env.NEON_AUTH_BASE_URL), checks: outsideChecks(env),
           actions: {
             ingest: () => ingest(env),
-            forecast: forecastStarter(env),
+            forecast: forecast && ((force) => forecast({ force: String(force) })),
           },
         }
         : undefined,
@@ -141,6 +142,10 @@ export default {
 
   scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     // The ingest goes first and never throws: the forecast starts from the newest lake level.
-    ctx.waitUntil(ingest(env).then(() => startForecast(env, new Date(event.scheduledTime))));
+    const at = new Date(event.scheduledTime);
+    ctx.waitUntil(ingest(env).then(() => Promise.all([
+      startWorkflow("forecast", FORECAST_START_HOURS_UTC, at, workflowStarter(env, "forecast.yml")),
+      startWorkflow("health check", HEALTH_CHECK_HOURS_UTC, at, workflowStarter(env, "health.yml")),
+    ])));
   },
 };
