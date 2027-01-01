@@ -12,6 +12,8 @@ ew-1.0) are separate from the software version and are named on every figure.
 - The Worker's hourly job starts the forecast on GitHub at 08:20, 11:20 and 12:20 UTC, because GitHub starts its own
   schedule 5 to 11 hours late. It needs the Worker secret `GITHUB_DISPATCH_TOKEN`; GitHub's schedule stays as the backup.
   Live since 2026-12-31.
+- Alerts: a health check opens a GitHub issue when the lake level is older than 50 hours, the CWC fetch stops, a day has no
+  forecast or no range, or the API is down, and closes it when all is fine again. (#19)
 
 ### Security
 

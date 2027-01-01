@@ -280,6 +280,13 @@
      "source": "apps/api/src/cron.ts"
     },
     {
+     "name": "Health check start by the Worker",
+     "value": "3, 9, 13, 21",
+     "unit": "hour, UTC",
+     "meaning": "Hourly runs (at 20 past) that also start the health check on GitHub",
+     "source": "apps/api/src/cron.ts"
+    },
+    {
      "name": "Forecast time limit",
      "value": 10,
      "unit": "min",

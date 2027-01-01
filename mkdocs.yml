@@ -68,6 +68,7 @@ nav:
       - operations/index.md
       - Ingest and backfill: operations/ingest.md
       - Forecast live gate: operations/forecast-live-gate.md
+      - Alerts: operations/alerts.md
       - Admin setup: ADMIN_SETUP.md
       - Database migrations: operations/migrations.md
       - Deployments: operations/deployments.md

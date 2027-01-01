@@ -82,6 +82,7 @@ def build() -> dict:
         {"name": "Schedule and ingest", "parameters": [
             p("Forecast times", ", ".join(_find(".github/workflows/forecast.yml", r'cron: "([^"]+)"')), "cron, UTC", "GitHub Actions; the first good run of the day counts", ".github/workflows/forecast.yml"),
             p("Forecast start by the Worker", _find("apps/api/src/cron.ts", r"FORECAST_START_HOURS_UTC = \[([\d, ]+)\]")[0], "hour, UTC", "Hourly runs (at 20 past) that also start the forecast on GitHub", "apps/api/src/cron.ts"),
+            p("Health check start by the Worker", _find("apps/api/src/cron.ts", r"HEALTH_CHECK_HOURS_UTC = \[([\d, ]+)\]")[0], "hour, UTC", "Hourly runs (at 20 past) that also start the health check on GitHub", "apps/api/src/cron.ts"),
             p("Forecast time limit", int(_find(".github/workflows/forecast.yml", r"timeout-minutes: (\d+)")[0]), "min", "The job is stopped after this", ".github/workflows/forecast.yml"),
             p("CWC ingest time", _find("apps/api/wrangler.toml", r'crons = \["([^"]+)"\]')[0], "cron, UTC", "Cloudflare Worker, every hour", "apps/api/wrangler.toml"),
             p("Ingest window", int(_find("apps/api/src/cron.ts", r"windowStart\(now, (\d+)\)")[0]), "days", "Days read again each hour, because CWC revises values", "apps/api/src/cron.ts"),

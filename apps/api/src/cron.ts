@@ -1,4 +1,4 @@
-/** Hourly CWC FFS ingest and the daily forecast start, run from the Worker `scheduled` handler. */
+/** Hourly CWC FFS ingest, and the starts of the forecast and the health check, run from the Worker `scheduled` handler. */
 import type { ReservoirCurves } from "@koyna/hydrology";
 import { ingestFfs, stepLog, windowStart, type Db, type Fetcher, type IngestCounts } from "@koyna/ingest";
 
@@ -24,13 +24,20 @@ export async function runScheduledIngest(
  */
 export const FORECAST_START_HOURS_UTC = [8, 11, 12];
 
-/** Asks for a normal (not forced) forecast run when one is due. Throws when GitHub refuses. */
-export async function startForecastIfDue(
+/**
+ * Hourly runs that also start the health check (scripts/health-check.ts): 08:50, 14:50, 18:50 and 02:50 IST. 09: today's
+ * forecast must be there. 13: its range too.
+ */
+export const HEALTH_CHECK_HOURS_UTC = [3, 9, 13, 21];
+
+/** Starts a GitHub workflow in the given hours. Throws when GitHub refuses. */
+export async function startIfDue(
   scheduledAt: Date,
-  start: ((force: boolean) => Promise<void>) | undefined,
+  hoursUtc: number[],
+  start: (() => Promise<void>) | undefined,
 ): Promise<"not_due" | "not_connected" | "started"> {
-  if (!FORECAST_START_HOURS_UTC.includes(scheduledAt.getUTCHours())) return "not_due";
+  if (!hoursUtc.includes(scheduledAt.getUTCHours())) return "not_due";
   if (!start) return "not_connected";
-  await start(false);
+  await start();
   return "started";
 }
